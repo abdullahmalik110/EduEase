@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import type { DB } from "@/db";
-import { certificates, results, schools, students, subjects, users, verificationRequests, type L10n } from "@/db/schema";
+import { certificates, results, schools, students, subjects, teachers, users, verificationRequests, type L10n, type VerifyKind } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
 import type { Actor, TeacherActor } from "./auth";
@@ -39,12 +39,38 @@ export function verifiedScores(db: DB, studentId: number): { terms: TermScore[];
     const total = group.reduce((sum, r) => sum + r.result.total, 0);
     return { classLevel, year, term, percent: percent(marks, total) };
   });
-  const latest = [...byTerm.values()].at(-1) ?? [];
+  // The newest approved mark in each subject. Using the newest term alone would let
+  // one early subject stand in for the whole average.
+  const newest = new Map(rows.map((r) => [r.subject.id, r]));
+  const latest = [...newest.values()]
+    .sort((a, b) => a.subject.id - b.subject.id)
+    .map((r) => ({ subject: r.subject.name, code: r.subject.code, exact: (r.result.marks / r.result.total) * 100 }));
   return {
     terms,
-    latest: latest.map((r) => ({ subject: r.subject.name, code: r.subject.code, percent: percent(r.result.marks, r.result.total) })),
-    average: terms.at(-1)?.percent ?? null,
+    latest: latest.map(({ exact, ...s }) => ({ ...s, percent: Math.round(exact) })),
+    average: latest.length ? Math.round(latest.reduce((sum, s) => sum + s.exact, 0) / latest.length) : null,
   };
+}
+
+/** Why an admin approved or rejected something, for the people it affects. */
+function decisionReason(db: DB, kind: VerifyKind, targetId: number): string | null {
+  const request = db
+    .select({ reason: verificationRequests.reason })
+    .from(verificationRequests)
+    .where(and(eq(verificationRequests.kind, kind), eq(verificationRequests.targetId, targetId)))
+    .orderBy(desc(verificationRequests.id))
+    .get();
+  return request?.reason ?? null;
+}
+
+/** For a teacher who cannot work yet: what was rejected and why. Empty while checks are still open. */
+export function rejectionsFor(db: DB, actor: TeacherActor): string[] {
+  const teacher = db.select().from(teachers).where(eq(teachers.id, actor.teacherId)).get();
+  const school = db.select().from(schools).where(eq(schools.id, actor.schoolId)).get();
+  return [
+    teacher?.status === "rejected" ? decisionReason(db, "teacher", actor.teacherId) : null,
+    school?.status === "rejected" ? decisionReason(db, "school", actor.schoolId) : null,
+  ].filter((reason) => reason !== null);
 }
 
 export function studentProfile(db: DB, actor: Actor, studentId: number) {
@@ -64,7 +90,12 @@ export function studentProfile(db: DB, actor: Actor, studentId: number) {
     .orderBy(desc(results.year), desc(results.term), asc(subjects.id), asc(results.id))
     .all();
   const awards = db.select().from(certificates).where(eq(certificates.studentId, studentId)).orderBy(desc(certificates.issuedOn)).all();
-  return { ...student, ...verifiedScores(db, studentId), results: all, certificates: awards };
+  return {
+    ...student,
+    ...verifiedScores(db, studentId),
+    results: all.map((r) => ({ ...r, reason: r.result.status === "rejected" ? decisionReason(db, "result", r.result.id) : null })),
+    certificates: awards.map((c) => ({ ...c, reason: c.status === "rejected" ? decisionReason(db, "certificate", c.id) : null })),
+  };
 }
 
 export function studentsForTeacher(db: DB, actor: TeacherActor) {

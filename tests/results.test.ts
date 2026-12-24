@@ -12,7 +12,7 @@ beforeEach(() => {
 const idOf = (name: string) =>
   db.select({ id: students.id }).from(students).innerJoin(users, eq(users.id, students.userId)).where(eq(users.name, name)).get()!.id;
 const input = (studentId: number) => ({
-  studentId, subjectId: db.select().from(subjects).get()!.id, classLevel: 6, year: 2026, term: 3, marks: 80, total: 100,
+  studentId, subjectId: db.select().from(subjects).get()!.id, classLevel: 6, year: 2026, term: 3, marks: 100, total: 100,
 });
 
 describe("who can see a student", () => {
@@ -42,7 +42,8 @@ describe("uploading", () => {
     uploadResult(db, actor(db, "teacher", "teacher"), input(id));
     expect(verifiedScores(db, id)).toEqual(before);
     db.update(results).set({ status: "approved" }).where(eq(results.studentId, id)).run();
-    expect(verifiedScores(db, id).average).toBe(80);
+    // Only English changes, from 79 to 100. The other four subjects still count.
+    expect(verifiedScores(db, id).average).toBe(82);
   });
   it("refuses impossible marks, future years and duplicates", () => {
     const sana = actor(db, "teacher", "teacher");

@@ -20,6 +20,7 @@ export const ERROR_CODES = [
   "alreadyDecided",
   "reasonNeeded",
   "tooLong",
+  "tooManyQuestions",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

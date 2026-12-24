@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -44,5 +45,7 @@ export async function finish(work: () => void | string | Promise<void | string>,
     if (!(error instanceof AppError)) throw error;
     target = withOutcome(onError, { error: error.code });
   }
+  // Returning to the page we came from would otherwise show the copy kept in the browser.
+  revalidatePath("/", "layout");
   redirect(target);
 }
