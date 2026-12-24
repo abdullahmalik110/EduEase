@@ -14,6 +14,7 @@ import { Dock } from "./Dock";
 import { SideBar } from "./SideBar";
 import { Logo } from "./Logo";
 import { TopBar } from "./TopBar";
+import { UrduText } from "./UrduText";
 
 export type Views = Partial<Record<ViewId, () => ReactNode>>;
 interface Props { portal: Portal; views: Views; /** Shown over every view, such as the student's companion. */ extras?: ReactNode }
@@ -89,6 +90,7 @@ function Frame({ views, extras }: Omit<Props, "portal">) {
         </div>
       </div>
       {extras}
+      {portal === "student" && <UrduText />}
       <Dock />
       <Toasts />
     </>

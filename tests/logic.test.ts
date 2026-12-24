@@ -571,6 +571,10 @@ describe("Urdu", () => {
     expect(translate("ur", "Something with no Urdu yet")).toBe("Something with no Urdu yet");
     expect(translate("en", "Passport")).toBe("Passport");
   });
+  it("covers the student app's buttons, quiz room, rewards and programmes, with no blank entry", () => {
+    for (const en of ["Send complaint", "Start quiz", "Use my points", "Young Scientist Award", "Log out", "Apply with my CV"]) expect(URDU[en]).toBeTruthy();
+    for (const ur of Object.values(URDU)) expect(ur.trim().length).toBeGreaterThan(0);
+  });
   it("keeps every gap in the Urdu text", () => {
     for (const [en, ur] of Object.entries(URDU)) expect(ur.match(/\{\w+\}/g) ?? []).toEqual(en.match(/\{\w+\}/g) ?? []);
   });

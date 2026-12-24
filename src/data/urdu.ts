@@ -1,5 +1,8 @@
-/** Urdu for the student app's main screens, keyed by the English text. Anything missing stays in English. */
+import { URDU_SCREENS } from "./urduScreens";
+
+/** Urdu for the student app, keyed by the English text. Anything missing stays in English. */
 export const URDU: Record<string, string> = {
+  ...URDU_SCREENS,
   // Navigation
   Passport: "پاسپورٹ",
   Pathways: "راستے",

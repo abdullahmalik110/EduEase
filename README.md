@@ -133,9 +133,11 @@ Matching can miss an issue described in very different words, so every complaint
 
 ## Urdu
 
-The student app has an *اردو* button in the top bar. It switches navigation, headings and the main cards to Urdu and lays
-the page out right to left. Text that has no Urdu yet stays in English, so nothing is ever blank (`src/data/urdu.ts`).
-The choice is kept in this browser. The other four apps stay in English.
+The student app has an *اردو* button in the top bar. It switches every screen of the student app to Urdu, right to left:
+navigation, buttons, cards, empty states, the quiz room, school, rewards, support, programme names and the companion's
+fixed replies (`src/data/urdu.ts`, `src/data/urduScreens.ts`, and `src/components/shell/UrduText.tsx`, which swaps any
+on-screen text that has an Urdu entry and puts the English back when switched off). Names, numbers, signed records,
+the career tree and quiz questions stay as written. The choice is kept in this browser. The other four apps stay in English.
 
 ## The language model
 
