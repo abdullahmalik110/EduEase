@@ -6,8 +6,8 @@ import { appendBlock } from "./crypto";
 import { pointBalance } from "./eligibility";
 import { DAY, HOUR } from "./format";
 import type {
-  AccountId, AgentRun, CaseEvent, Cohort, Complaint, ComplaintKind, FundingBlock, Homework, Mark, Notice, PortalTab, Presence,
-  QuizCheck, SchoolAspect, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
+  AccountId, AgentRun, CaseEvent, Cohort, Complaint, ComplaintKind, FundingBlock, FoundationView, GovernmentView, Homework, Mark, Notice, Portal, Presence,
+  QuizCheck, RecordAccess, SchoolAspect, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
   TeacherRating, ViewId, WatchEvent,
 } from "./types";
 import { WARNING_LIMIT, warnings } from "./watch";
@@ -19,17 +19,25 @@ export interface Toast {
 }
 
 export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "companion", "support"];
-export const STAFF_VIEWS: StaffView[] = ["classes", "concerns", "feedback", "checks"];
+export const STAFF_VIEWS: StaffView[] = ["overview", "classes", "concerns", "feedback", "checks"];
+export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "requests", "schools", "complaints", "funding"];
+export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "groups", "ledger"];
 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
+const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS };
 /** Each account can open only its own views. */
-export const viewsFor = (id: AccountId): ViewId[] => (isStudent(id) ? STUDENT_VIEWS : STAFF_VIEWS);
+export const viewsFor = (id: AccountId): ViewId[] => VIEWS_BY_PORTAL[accountById(id).portal];
+
+/** Decisions that belong to one portal. Anyone else who tries is ignored. */
+const ONLY: Partial<Record<Action["type"], Portal>> = {
+  "case-approve": "government", "case-visit": "government", "case-reveal": "government", task: "government", access: "government",
+  fund: "foundation", "marks-add": "school", register: "school", "notice-add": "school", "homework-add": "school", "check-accept": "school", "check-retake": "school",
+};
 
 export interface AppState {
   /** Null when signed out. */
   account: AccountId | null;
   view: ViewId;
-  portalTab: PortalTab;
   studentId: StudentId;
   students: Record<StudentId, Student>;
   cases: SupportCase[];
@@ -58,13 +66,15 @@ export interface AppState {
   teacherRatings: TeacherRating[];
   complaints: Complaint[];
   quizChecks: QuizCheck[];
+  /** Newest first. */
+  access: RecordAccess[];
   toasts: Toast[];
 }
 
 export type Action =
   | { type: "restore"; state: AppState }
   | { type: "reset"; now: number }
-  | { type: "view"; view: ViewId; tab?: PortalTab }
+  | { type: "view"; view: ViewId }
   | { type: "sign-in"; id: AccountId }
   | { type: "sign-out" }
   | { type: "homework"; id: string }
@@ -95,20 +105,21 @@ export type Action =
   | { type: "case-reveal"; id: string; now: number }
   | { type: "case-withdraw"; id: string; now: number }
   | { type: "task"; id: string; status: SchoolTask["status"]; now: number }
-  | { type: "fund"; cohortId: string; students: number; foundation: string; now: number }
+  | { type: "fund"; cohortId: string; students: number; now: number }
+  | { type: "access"; personId: string; reason: string; now: number }
   | { type: "sheet"; delta: 1 | -1 }
   | { type: "toast-close"; id: string };
 
 export function initialState(now: number): AppState {
   const cohorts = seedCohorts();
   return {
-    account: null, view: "passport", portalTab: "request", studentId: "hamza", students: seedStudents(now),
+    account: null, view: "passport", studentId: "hamza", students: seedStudents(now),
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
     quizBest: { hamza: {}, ayesha: {} }, redeemed: { hamza: [], ayesha: [] },
     recovery: { hamza: true, ayesha: true }, announced: { hamza: [], ayesha: [] },
     popup: [], run: null, sheets: 0, passportNews: false, schoolNews: false, toasts: [],
     marks: seedMarks(now), register: seedToday(), homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
-    reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now), quizChecks: [],
+    reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now), quizChecks: [], access: [],
   };
 }
 
@@ -143,9 +154,11 @@ function commitRun(state: AppState): AppState {
 const news = (state: AppState, c: SupportCase): AppState =>
   c.studentId === state.studentId && state.view !== "passport" ? { ...state, passportNews: true } : state;
 
-const mySchool = (state: AppState) => accountById(state.account ?? state.studentId).schoolId;
+const portalOf = (state: AppState): Portal | undefined => (state.account ? accountById(state.account).portal : undefined);
+const mySchool = (state: AppState) => accountById(state.account ?? state.studentId).schoolId ?? state.students[state.studentId].schoolId;
 const schoolNews = (state: AppState, mine: boolean): AppState => (mine && state.view !== "school" ? { ...state, schoolNews: true } : state);
 const event = (at: number, actor: string, text: string): CaseEvent => ({ at, actor, text });
+const holds = (state: AppState, c: Complaint) => (c.handler === "district" ? portalOf(state) === "government" : portalOf(state) === "school" && mySchool(state) === c.schoolId);
 const office = (c: Complaint) => (c.handler === "district" ? "District officer" : "School");
 
 function changeComplaint(
@@ -167,9 +180,17 @@ export function averageMark(marks: Mark[], personId: string, courseId?: string) 
   return mine.length ? Math.round(mine.reduce((sum, m) => sum + (m.got / m.of) * 100, 0) / mine.length) : undefined;
 }
 
+/** Average of every student in the class, in one course or in all. */
+export function classAverage(marks: Mark[], roster: { id: string }[], courseId?: string) {
+  const each = roster.map((p) => averageMark(marks, p.id, courseId)).filter((n) => n !== undefined);
+  return each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : undefined;
+}
+
 export const schoolOf = (state: AppState) => SCHOOLS[mySchool(state)];
 
 export function reducer(state: AppState, action: Action): AppState {
+  const owner = ONLY[action.type];
+  if (owner && portalOf(state) !== owner) return state;
   const student = state.students[state.studentId];
   switch (action.type) {
     case "restore":
@@ -179,16 +200,17 @@ export function reducer(state: AppState, action: Action): AppState {
     case "view":
       if (!state.account || !viewsFor(state.account).includes(action.view)) return state;
       return {
-        ...state, view: action.view, portalTab: action.tab ?? state.portalTab,
+        ...state, view: action.view,
         passportNews: action.view === "passport" ? false : state.passportNews,
         schoolNews: action.view === "school" ? false : state.schoolNews,
       };
     case "sign-in":
       return {
         ...state, account: action.id, studentId: isStudent(action.id) ? action.id : state.studentId,
-        view: viewsFor(action.id)[0]!, portalTab: "request", run: null, popup: [], toasts: [],
-        passportNews: isStudent(action.id) && action.id === state.studentId && state.passportNews,
-        schoolNews: isStudent(action.id) && action.id === state.studentId && state.schoolNews,
+        view: viewsFor(action.id)[0]!, run: null, popup: [], toasts: [],
+        // Officers and donors change things while the student is away, so the red dots wait for that student.
+        passportNews: (!isStudent(action.id) || action.id === state.studentId) && state.passportNews,
+        schoolNews: (!isStudent(action.id) || action.id === state.studentId) && state.schoolNews,
       };
     case "sign-out":
       return { ...commitRun(reducer(state, { type: "run-skip" })), account: null, run: null, popup: [], toasts: [], sheets: 0 };
@@ -288,7 +310,12 @@ export function reducer(state: AppState, action: Action): AppState {
         task.school,
       );
     }
+    case "access": {
+      const entry: RecordAccess = { id: `ac-${action.now}`, personId: action.personId, actor: accountById(state.account!).role, reason: action.reason, at: action.now };
+      return { ...state, access: [entry, ...state.access], passportNews: state.passportNews || action.personId === state.studentId };
+    }
     case "fund": {
+      const foundation = accountById(state.account!).org!;
       const cohort = state.cohorts.find((c) => c.id === action.cohortId);
       if (!cohort) return state;
       const count = Math.min(Math.floor(action.students), cohort.students - cohort.funded);
@@ -300,11 +327,11 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         cohorts: state.cohorts.map((c) => (c.id === cohort.id ? { ...c, funded: c.funded + count } : c)),
         funding: appendBlock(state.funding, {
-          at: action.now, foundation: action.foundation, cohortId: cohort.id, students: count,
+          at: action.now, foundation, cohortId: cohort.id, students: count,
           tuition: cohort.tuitionPerTerm * count, stipend: cohort.stipendPerTerm * count,
         }),
         cases: state.cases.map((c) => paid.has(c.id)
-          ? { ...c, status: "funded", events: [...c.events, { at: action.now, actor: action.foundation, text: "Funded for one term. Fees go to the school and the stipend to the guardian" }] }
+          ? { ...c, status: "funded", events: [...c.events, { at: action.now, actor: foundation, text: "Funded for one term. Fees go to the school and the stipend to the guardian" }] }
           : c),
       };
       const mine = next.cases.find((c) => paid.has(c.id) && c.studentId === state.studentId);
@@ -351,10 +378,10 @@ export function reducer(state: AppState, action: Action): AppState {
       return toast({ ...state, complaints: [complaint, ...state.complaints] }, "complaint", `Complaint ${complaint.id} sent`, direct ? "Your school can't see it. The district officer has 24 hours." : "Your school has 72 hours to answer.");
     }
     case "complaint-start":
-      return changeComplaint(state, action.id, (c) => ({ ...c, status: "working" }), (c) => event(action.now, office(c), "Started work"), (c) => c.status === "sent");
+      return changeComplaint(state, action.id, (c) => ({ ...c, status: "working" }), (c) => event(action.now, office(c), "Started work"), (c) => c.status === "sent" && holds(state, c));
     case "complaint-answer":
       return action.text.trim()
-        ? changeComplaint(state, action.id, (c) => ({ ...c, status: "answered" }), (c) => event(action.now, office(c), action.text.trim()), (c) => c.status === "sent" || c.status === "working")
+        ? changeComplaint(state, action.id, (c) => ({ ...c, status: "answered" }), (c) => event(action.now, office(c), action.text.trim()), (c) => (c.status === "sent" || c.status === "working") && holds(state, c))
         : state;
     case "complaint-close":
       return toast(changeComplaint(state, action.id, (c) => ({ ...c, status: "closed" }), () => event(action.now, "Student", "Confirmed as solved"), (c) => c.status === "answered"), "complaint", "Complaint closed", "Thank you for telling us.");

@@ -12,13 +12,22 @@ import { Orb } from "../agent/Orb";
 import { TraceDrawer } from "../agent/TraceDrawer";
 import { PassportView } from "../passport/PassportView";
 import { PathwaysView } from "../pathways/PathwaysView";
+import { GivingView } from "../foundation/GivingView";
+import { GroupsView } from "../foundation/GroupsView";
+import { LedgerView } from "../foundation/LedgerView";
+import { ComplaintsView } from "../government/ComplaintsView";
+import { DistrictView } from "../government/DistrictView";
+import { FundingView } from "../government/FundingView";
+import { RequestsView } from "../government/RequestsView";
+import { SchoolsView } from "../government/SchoolsView";
 import { SignIn } from "../auth/SignIn";
-import { PortalView } from "../portal/PortalView";
 import { SchoolView } from "../school/SchoolView";
 import { ClassesView } from "../staff/ClassesView";
 import { ConcernsView } from "../staff/ConcernsView";
 import { FeedbackView } from "../staff/FeedbackView";
+import { OverviewView } from "../staff/OverviewView";
 import { QuizChecksView } from "../staff/QuizChecksView";
+import { SupportView } from "../support/SupportView";
 import { SETTLE } from "../ui/motion";
 import { Toasts } from "../ui/Toasts";
 import { Ambient } from "./Ambient";
@@ -26,8 +35,10 @@ import { Dock } from "./Dock";
 import { TopBar } from "./TopBar";
 
 const VIEWS: Record<ViewId, () => React.ReactNode> = {
-  passport: PassportView, pathways: PathwaysView, companion: CompanionView, support: PortalView, school: SchoolView,
-  classes: ClassesView, concerns: ConcernsView, feedback: FeedbackView, checks: QuizChecksView,
+  passport: PassportView, pathways: PathwaysView, companion: CompanionView, support: SupportView, school: SchoolView,
+  overview: OverviewView, classes: ClassesView, concerns: ConcernsView, feedback: FeedbackView, checks: QuizChecksView,
+  district: DistrictView, requests: RequestsView, schools: SchoolsView, complaints: ComplaintsView, funding: FundingView,
+  giving: GivingView, groups: GroupsView, ledger: LedgerView,
 };
 const viewFromHash = () => {
   const id = window.location.hash.slice(1);

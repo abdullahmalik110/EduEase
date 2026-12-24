@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Lock, LogOut, RotateCcw, School, Star, UsersRound } from "lucide-react";
+import { Landmark, Lock, LogOut, RotateCcw, School, Sprout, Star, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { accountById } from "@/data/schools";
 import { ageAt, formatNationalId } from "@/lib/format";
@@ -32,6 +32,7 @@ export function TopBar() {
   const [open, setOpen] = useState(false);
   if (!state.account) return null;
   const account = accountById(state.account);
+  const Mark = { student: School, school: School, government: Landmark, foundation: Sprout }[account.portal];
   const asStudent = isStudent(state.account);
   return (
     <header className="sticky top-0 z-30 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -48,7 +49,7 @@ export function TopBar() {
             </motion.span>
           </>
         ) : (
-          <span className="glass-inset mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold"><School size={15} className="shrink-0 text-leaf" aria-hidden /><span className="truncate">{schoolOf(state).name}</span></span>
+          <span className="glass-inset mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold"><Mark size={15} className="shrink-0 text-leaf" aria-hidden /><span className="truncate">{account.org ?? schoolOf(state).name}</span></span>
         )}
         <motion.button type="button" whileHover={{ scale: 1.04 }} whileTap={{ scaleX: 1.06, scaleY: 0.94 }} transition={LIQUID} onClick={() => setOpen(true)} aria-label={`Account menu for ${account.name}`} className="liquid-clear grid size-11 shrink-0 place-items-center rounded-full text-sm font-bold">
           {initials(account.name)}

@@ -1,11 +1,28 @@
 export type StudentView = "passport" | "pathways" | "school" | "companion" | "support";
-export type StaffView = "classes" | "concerns" | "feedback" | "checks";
-export type ViewId = StudentView | StaffView;
-export type PortalTab = "request" | "government" | "foundation";
+export type StaffView = "overview" | "classes" | "concerns" | "feedback" | "checks";
+export type GovernmentView = "district" | "requests" | "schools" | "complaints" | "funding";
+export type FoundationView = "giving" | "groups" | "ledger";
+export type ViewId = StudentView | StaffView | GovernmentView | FoundationView;
+
+/** Four separate ways in. Each opens its own dashboard and nothing else. */
+export type Portal = "student" | "school" | "government" | "foundation";
 
 export type StudentId = "hamza" | "ayesha";
 export type StaffId = "staff-township" | "staff-samanabad";
-export type AccountId = StudentId | StaffId;
+export type OfficeId = "gov-lahore";
+export type FoundationId = "org-roshan" | "org-taleem";
+export type AccountId = StudentId | StaffId | OfficeId | FoundationId;
+
+export interface Account {
+  id: AccountId;
+  portal: Portal;
+  name: string;
+  role: string;
+  /** Set for students and school staff. */
+  schoolId?: SchoolId;
+  /** The office or foundation the person works for. */
+  org?: string;
+}
 export type SchoolId = "township" | "samanabad";
 
 export type RecordKind = "exam" | "attendance" | "certificate" | "quiz";
@@ -45,7 +62,9 @@ export interface Student {
   sciencePercent: number;
   guardian: { name: string; relation: string; phoneMasked: string };
   cohortId: string;
-  goalId: GoalId;
+  goalId: FieldId;
+  /** Where the student stands on the career tree. */
+  stopId: string;
   records: RecordClaim[];
   ledger: PointEntry[];
 }
@@ -195,27 +214,54 @@ export interface Quiz {
   questions: QuizQuestion[];
 }
 
-export type GoalId = "doctor" | "ai" | "civil" | "technician";
+export type FieldId = "health" | "computing" | "engineering" | "business" | "law" | "teaching" | "trades";
 
-export interface CareerNode {
+/** One place a student can be: a school group, a degree or a job. */
+export interface CareerStop {
   id: string;
+  /** 0 is classes 9 and 10, 1 is after matric, 2 is a degree or training, 3 is work. */
+  level: 0 | 1 | 2 | 3;
   title: string;
   note: string;
   duration: string;
   subjects: string[];
-  target: number;
-  entry: string;
   about: string;
-  alt?: boolean;
+  /** Merit Points to aim for in EduEase. Not an admission rule. */
+  target: number;
 }
 
-export interface CareerGoal {
-  id: GoalId;
+export interface RuleSource {
+  label: string;
+  url: string;
+  /** "official" is the body's own page. "news" is a press report of its decision. */
+  kind: "official" | "news";
+}
+
+export interface CareerRoute {
+  from: string;
+  to: string;
+  /** "switch" changes field and needs an extra step. */
+  how: "direct" | "test" | "switch";
+  needs: string;
+  /** Left out when it is the usual route and each college sets its own marks. */
+  source?: RuleSource;
+}
+
+export interface ClosedRoute {
+  from: string;
+  to: string;
+  why: string;
+  source: RuleSource;
+}
+
+export interface CareerField {
+  id: FieldId;
   title: string;
   tagline: string;
-  /** Top to bottom. Each inner list is one row of the tree. */
-  levels: CareerNode[][];
-  links: [string, string][];
+  /** The jobs this field leads to. The tree shows every route that reaches one of them. */
+  ends: string[];
+  /** Other exits worth showing from the same tree. */
+  exits?: string[];
 }
 
 export type AgentStageId = "triage" | "matching" | "workflow";
@@ -260,6 +306,15 @@ export interface AgentRun {
   reply: string;
   safety: boolean;
   suggestView?: StudentView;
+}
+
+/** Written each time an officer opens a student's record. The student sees it too. */
+export interface RecordAccess {
+  id: string;
+  personId: string;
+  actor: string;
+  reason: string;
+  at: number;
 }
 
 export interface Teacher {

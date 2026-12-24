@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { GOALS } from "@/data/careers";
+import { CLOSED, FIELDS, ROUTES, STOPS, SWITCHES } from "@/data/careers";
 import { PROGRAMMES, seedCohorts, seedFunding } from "@/data/mockData";
 import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
+import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
 import { firstBrokenBlock, signRecord, verifyRecord } from "@/lib/crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "@/lib/eligibility";
@@ -29,15 +30,10 @@ describe("seed data", () => {
     const chain = seedFunding(NOW, cohorts);
     for (const c of cohorts) expect(chain.filter((b) => b.cohortId === c.id).reduce((n, b) => n + b.students, 0)).toBe(c.funded);
   });
-  it("has quizzes and career trees with no dangling references", () => {
+  it("has quizzes with four different options", () => {
     for (const quiz of Object.values(QUIZZES)) for (const q of quiz.questions) {
       expect(new Set(q.options).size).toBe(4);
       expect(q.options[q.answer]).toBeDefined();
-    }
-    for (const goal of GOALS) {
-      const known = goal.levels.flat().map((n) => n.id);
-      for (const [a, b] of goal.links) expect(known).toEqual(expect.arrayContaining([a, b]));
-      for (const id of goal.levels.slice(1).flat().map((n) => n.id)) expect(goal.links.some(([, to]) => to === id)).toBe(true);
     }
   });
 });
@@ -132,17 +128,18 @@ describe("full journey", () => {
   });
   it("takes a hardship request from the student to a funded term", () => {
     let s = initialState(NOW);
-    s = play(s, { type: "run", run: buildAskRun({ text: "I lost my father" }, ctx(s)) }, { type: "run-close" }, { type: "sign-in", id: "hamza" }, { type: "view", view: "support", tab: "government" });
+    s = play(s, { type: "run", run: buildAskRun({ text: "I lost my father" }, ctx(s)) }, { type: "run-close" }, { type: "sign-in", id: "gov-lahore" });
     const id = s.cases[0]!.id;
     const before = s.cohorts.find((c) => c.id === "LHR-09-10")!;
     s = play(s, { type: "case-visit", id, now: NOW }, { type: "case-approve", id, now: NOW });
     expect(s.cases[0]!.status).toBe("approved");
     expect(s.passportNews).toBe(true);
     expect(s.cohorts.find((c) => c.id === "LHR-09-10")!.students).toBe(before.students + 1);
-    s = play(s, { type: "fund", cohortId: "LHR-09-10", students: 1, foundation: "Roshan Kal Foundation", now: NOW });
+    s = play(s, { type: "sign-in", id: "org-roshan" }, { type: "fund", cohortId: "LHR-09-10", students: 1, now: NOW });
+    expect(s.funding.at(-1)!.foundation).toBe("Roshan Kal Foundation");
     expect(s.cases[0]!.status).toBe("funded");
     expect(firstBrokenBlock(s.funding)).toBe(-1);
-    s = play(s, { type: "fund", cohortId: "LHR-09-10", students: 999, foundation: "x", now: NOW });
+    s = play(s, { type: "fund", cohortId: "LHR-09-10", students: 999, now: NOW });
     const after = s.cohorts.find((c) => c.id === "LHR-09-10")!;
     expect(after.funded).toBe(after.students);
   });
@@ -156,9 +153,22 @@ describe("accounts", () => {
     const student = play(initialState(NOW), { type: "sign-in", id: "hamza" });
     expect(play(student, { type: "view", view: "checks" }).view).toBe("passport");
     const staff = play(student, { type: "sign-in", id: "staff-township" });
-    expect(staff.view).toBe("classes");
-    expect(play(staff, { type: "view", view: "passport" }).view).toBe("classes");
+    expect(staff.view).toBe("overview");
+    expect(play(staff, { type: "view", view: "passport" }).view).toBe("overview");
     expect(play(staff, { type: "sign-out" }).account).toBeNull();
+  });
+  it("opens a different dashboard for each portal and ignores the wrong person", () => {
+    const s = initialState(NOW);
+    expect((["hamza", "staff-township", "gov-lahore", "org-roshan"] as const).map((id) => play(s, { type: "sign-in", id }).view)).toEqual(["passport", "overview", "district", "giving"]);
+    const donor = play(s, { type: "sign-in", id: "org-roshan" });
+    expect(play(donor, { type: "case-approve", id: s.cases[0]!.id, now: NOW })).toEqual(donor);
+    const officer = play(s, { type: "sign-in", id: "gov-lahore" });
+    expect(play(officer, { type: "fund", cohortId: "LHR-09-10", students: 1, now: NOW })).toEqual(officer);
+  });
+  it("logs every opened record and tells the student", () => {
+    const s = play(initialState(NOW), { type: "sign-in", id: "gov-lahore" }, { type: "access", personId: "hamza", reason: "Child safety", now: NOW }, { type: "sign-in", id: "hamza" });
+    expect(s.access).toHaveLength(1);
+    expect(s.passportNews).toBe(true);
   });
 });
 
@@ -184,13 +194,39 @@ describe("school", () => {
     expect(s.complaints[0]).toMatchObject({ handler: "school", authorName: "A student" });
     s = play(s, { type: "complaint-close", id, now: NOW });
     expect(s.complaints[0]!.status).toBe("sent");
-    s = play(s, { type: "complaint-answer", id, text: "Fixed", now: NOW }, { type: "complaint-reopen", id, now: NOW });
+    s = play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", id, text: "Fixed", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-reopen", id, now: NOW });
     expect(s.complaints[0]).toMatchObject({ handler: "district", status: "sent" });
-    s = play(s, { type: "complaint-answer", id, text: "New pump fitted", now: NOW }, { type: "complaint-close", id, now: NOW });
+    expect(play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", id, text: "No", now: NOW }).complaints[0]!.status).toBe("sent");
+    s = play(s, { type: "sign-in", id: "gov-lahore" }, { type: "complaint-answer", id, text: "New pump fitted", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-close", id, now: NOW });
     expect(s.complaints[0]!.status).toBe("closed");
   });
   it("sends complaints about staff past the school", () => {
     expect(play(hamza, { type: "complaint-add", kind: "conduct", detail: "A teacher shouts at us", hideName: true, now: NOW }).complaints[0]!.handler).toBe("district");
+  });
+});
+
+describe("career tree", () => {
+  const known = new Set(STOPS.map((s) => s.id));
+  it("joins only real stops, always forward, and leaves none cut off", () => {
+    const level = new Map(STOPS.map((s) => [s.id, s.level]));
+    for (const r of ROUTES) expect(level.get(r.to)!, `${r.from} to ${r.to}`).toBeGreaterThan(level.get(r.from)!);
+    for (const s of STOPS) {
+      if (s.level > 0) expect(ROUTES.some((r) => r.to === s.id), s.id).toBe(true);
+      if (s.level < 3) expect(ROUTES.some((r) => r.from === s.id), s.id).toBe(true);
+    }
+    for (const id of [...FIELDS.flatMap((f) => [...f.ends, ...(f.exits ?? [])]), ...CLOSED.flatMap((c) => [c.from, c.to])]) expect(known.has(id)).toBe(true);
+    expect(new Set(ROUTES.map((r) => `${r.from}-${r.to}`)).size).toBe(ROUTES.length);
+  });
+  it("lets Pre-Medical change to computing and keeps MBBS closed without Biology", () => {
+    for (const s of SWITCHES) expect(ROUTES.find((r) => r.from === s.from && r.to === s.to)?.source, s.label).toBeDefined();
+    expect(treeFromStop("premed").columns.flat()).toEqual(expect.arrayContaining(["mbbs", "bscs", "ai-eng"]));
+    for (const c of CLOSED) expect(treeFromStop(c.from).columns.flat()).not.toContain(c.to);
+  });
+  it("shows the way out of medicine and lights only connected stops", () => {
+    const tree = treeForField("health");
+    expect(tree.columns.flat()).toContain("bscs");
+    expect([...throughStop(tree, "mbbs")].sort()).toEqual(["arts", "doctor", "mbbs", "premed", "sci-bio", "sci-cs"]);
+    for (const f of FIELDS) expect(treeForField(f.id).columns.flat()).toEqual(expect.arrayContaining(f.ends));
   });
 });
 

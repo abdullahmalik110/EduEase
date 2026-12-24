@@ -13,7 +13,7 @@ export function PathwaysView() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[32px] leading-tight font-extrabold sm:text-4xl">{tab === "map" ? "Where can this lead?" : "Find your weak spots"}</h1>
+        <h1 className="text-[32px] leading-tight font-extrabold sm:text-4xl">{tab === "map" ? "Where can you go from here?" : "Find your weak spots"}</h1>
         <Segmented id="pathways-tab" label="Pathways" value={tab} onChange={setTab} options={[{ value: "map", label: "Career map", icon: <Route size={16} /> }, { value: "quiz", label: "Quizzes", icon: <PencilLine size={16} /> }]} />
       </div>
       <AnimatePresence mode="wait">

@@ -99,7 +99,7 @@ function Masked({ text }: { text: string }) {
 
 function Outcome({ run }: { run: AgentRun }) {
   const { dispatch, apply } = useApp();
-  const go = (view: StudentView, tab?: "request" | "government") => { dispatch({ type: "run-close" }); dispatch({ type: "view", view, tab }); };
+  const go = (view: StudentView) => { dispatch({ type: "run-close" }); dispatch({ type: "view", view }); };
   const listed = [...run.matches.map((id) => ({ id, ok: true })), ...run.nearMisses.map((id) => ({ id, ok: false }))];
   const filed = run.newCase ?? run.existingCaseId;
   return (
@@ -111,10 +111,7 @@ function Outcome({ run }: { run: AgentRun }) {
         </div>
       )}
       {filed && (
-        <div className="mt-4 flex flex-wrap gap-3">
-          <LiquidButton className="flex-auto whitespace-nowrap" onClick={() => go("passport")}>See it on my passport</LiquidButton>
-          <LiquidButton tone="clear" className="flex-auto whitespace-nowrap" onClick={() => go("support", "government")}>Open reviewer queue</LiquidButton>
-        </div>
+        <LiquidButton className="mt-4 w-full" onClick={() => go("passport")}>See it on my passport</LiquidButton>
       )}
       {listed.length > 0 && (
         <>
@@ -132,7 +129,7 @@ function Outcome({ run }: { run: AgentRun }) {
           </ul>
         </>
       )}
-      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!, run.suggestView === "support" ? "request" : undefined)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Passport", companion: "Open Companion" }[run.suggestView]}</LiquidButton>}
+      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Passport", companion: "Open Companion" }[run.suggestView]}</LiquidButton>}
     </motion.section>
   );
 }

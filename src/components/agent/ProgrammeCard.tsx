@@ -49,7 +49,7 @@ export function ProgrammeCard({ match }: { match: MatchResult }) {
         </button>
         {existing ? <LiquidButton size="sm" tone="clear" onClick={() => dispatch({ type: "view", view: "passport" })}>See status</LiquidButton>
           : eligible ? <LiquidButton size="sm" aria-label={`Apply for ${p.title} in one tap`} onClick={() => apply(p.id)}><Zap size={15} fill="currentColor" aria-hidden /> Apply in one tap</LiquidButton>
-          : privateNeed && <LiquidButton size="sm" tone="clear" onClick={() => dispatch({ type: "view", view: "support", tab: "request" })}>Ask privately</LiquidButton>}
+          : privateNeed && <LiquidButton size="sm" tone="clear" onClick={() => dispatch({ type: "view", view: "support" })}>Ask privately</LiquidButton>}
       </div>
     </motion.li>
   );

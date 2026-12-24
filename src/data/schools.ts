@@ -1,6 +1,7 @@
 import { DAY, HOUR } from "@/lib/format";
+import { FOUNDATIONS } from "./mockData";
 import type {
-  AccountId, Complaint, ComplaintKind, Course, Homework, Mark, Notice, Presence, School, SchoolAspect, SchoolId,
+  Account, AccountId, Complaint, ComplaintKind, Course, Homework, Mark, Notice, Presence, School, SchoolAspect, SchoolId,
   SchoolReview, TeacherRating,
 } from "@/lib/types";
 
@@ -60,10 +61,13 @@ export const SCHOOLS: Record<SchoolId, School> = {
   },
 };
 
-export const ACCOUNTS: { id: AccountId; name: string; role: string; schoolId: SchoolId }[] = [
-  { id: "hamza", name: "Hamza Tariq", role: "Student, class 9", schoolId: "township" },
-  { id: "ayesha", name: "Ayesha Siddiqui", role: "Student, FSc second year", schoolId: "samanabad" },
-  ...Object.values(SCHOOLS).map((s) => ({ id: s.staff.id as AccountId, name: s.staff.name, role: `${s.staff.role}, ${s.area.split(",")[0]}`, schoolId: s.id })),
+export const ACCOUNTS: Account[] = [
+  { id: "hamza", portal: "student", name: "Hamza Tariq", role: "Student, class 9", schoolId: "township" },
+  { id: "ayesha", portal: "student", name: "Ayesha Siddiqui", role: "Student, FSc second year", schoolId: "samanabad" },
+  ...Object.values(SCHOOLS).map((s): Account => ({ id: s.staff.id, portal: "school", name: s.staff.name, role: `${s.staff.role}, ${s.area.split(",")[0]}`, schoolId: s.id })),
+  { id: "gov-lahore", portal: "government", name: "Nadia Rehman", role: "District education officer", org: "District Education Office, Lahore" },
+  { id: "org-roshan", portal: "foundation", name: "Omar Siddique", role: "Roshan Kal Foundation", org: FOUNDATIONS[0] },
+  { id: "org-taleem", portal: "foundation", name: "Hira Malik", role: "Taleem Dost Trust", org: FOUNDATIONS[1] },
 ];
 
 export const accountById = (id: AccountId) => ACCOUNTS.find((a) => a.id === id)!;

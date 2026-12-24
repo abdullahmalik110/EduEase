@@ -23,30 +23,43 @@ npm start
 
 Other checks: `npm test` and `npm run typecheck`.
 
-Choose a demo account on the sign-in page. There are no passwords.
+Four separate sign-ins open four separate dashboards. There are no passwords in the demo.
 
-| Account | Who | What they can do |
+| Sign-in | Account | What they see |
 | --- | --- | --- |
-| Hamza Tariq | Student, class 9 | Everything a student sees |
-| Ayesha Siddiqui | Student, 18, second year | University grants and a job match |
-| Naveed Akhtar | Class teacher, Township | Marks, register, homework, notices, complaints, quiz checks |
-| Rabia Aslam | Class tutor, Samanabad | The same, for the other school |
+| Student | Hamza Tariq, class 9 | Passport, career tree, quizzes, school, companion, private support |
+| Student | Ayesha Siddiqui, 18, second year | The same, with university grants and a job match |
+| School | Naveed Akhtar, Township | School overview, marks, register, homework, notices, complaints, reviews, quiz checks |
+| School | Rabia Aslam, Samanabad | The same, for the other school |
+| Government | Nadia Rehman, district officer | Every school, student, request, complaint and payment |
+| Foundation | Omar Siddique, Roshan Kal | Its own giving, groups of students to fund, the public ledger |
+| Foundation | Hira Malik, Taleem Dost | The same, for the other foundation |
 
 The round button at the top right logs out, switches account or resets the demo.
+The reducer checks the account too, so a donor can't approve a request and an officer can't fund a group.
+
+The government account can open any student's record, but not silently. The officer picks a reason, the opening is logged,
+and the student sees it on their passport. A private hardship reason and the name on an anonymous complaint stay hidden.
 
 ## Five-minute demo
 
-1. **Passport.** Sign in as Hamza. The District Merit Stipend pops up with the reasons he matches. Close it.
+1. **Student.** Sign in as Hamza. The District Merit Stipend pops up with the reasons he matches. Close it.
 2. **Verified CV.** Choose *Preview the CV*, then *Test it: change a mark to 98%*. The signature fails at once.
-3. **School.** See lessons, homework, attendance, courses and marks. Leave a review, then send a complaint.
-4. **Teacher.** Switch to Naveed. Publish a mark and answer the complaint. Switch back to Hamza: the mark is there,
-   and only Hamza can close the complaint. *No, send it higher* passes it to the district officer.
-5. **Pathways.** Open *Quizzes* and start Physics. Turn on the camera and microphone, then hold up a phone to see a warning.
-   Three or more right answers unlock the Young Scientist Award.
-6. **Companion.** Send "I am in 9th grade, lost my father, and need school fee support".
+3. **Pathways.** In *Medicine*, tap a step to light up its routes. Then tap *Pre-Medical to Computer Science* under *Can I change field?*
+   Quizzes with camera supervision are in the second tab.
+4. **Companion.** Send "I am in 9th grade, lost my father, and need school fee support".
    The reason is sealed under a tag and the request goes to a person.
-7. **Support.** *Government*: request a field visit, approve it, and answer the raised complaint.
-   *Foundations*: fund one student, then edit an old ledger entry to see the chain break.
+5. **Government.** Switch to Nadia. Open *Requests*, ask for a field visit, then approve. Look at *Schools*, *Complaints* and *Funding*.
+6. **Foundation.** Switch to Omar. Fund one student in *Classes 9 and 10*, then edit an old ledger entry to see the chain break.
+7. **School.** Switch to Naveed to publish a mark, answer a complaint and read reviews.
+8. **Student.** Back to Hamza: the request reads *Funded for a term*, and the new mark is in *School*.
+
+## Career tree
+
+`src/data/careers.ts` holds 42 stops and the routes between them, from classes 9 and 10 to a job. Students can explore by career,
+or see everything still open from where they are. Each route says what it needs, and most name their source.
+Rules were compared with those sources on 24 December 2026. "Press report" marks a rule read in the news, not on the official site.
+Routes with no source are the usual practice and say so. Rules change every year, so check them before real students rely on this.
 
 ## Supervised quizzes
 
@@ -92,13 +105,15 @@ src/components/ui/        glass cards, liquid buttons, tabs, sheets, rings
 src/components/shell/     top bar, floating dock, page transitions
 src/components/passport/  passport card, merit points, ledger, Verified CV
 src/components/pathways/  career tree, quizzes and the supervised quiz room
-src/components/auth/      sign-in and account list
+src/components/auth/      four sign-ins and the account list
 src/components/school/    marks, courses, reviews, complaints
-src/components/staff/     class tools, complaints, reviews, quiz checks
+src/components/staff/     school overview, class tools, complaints, reviews, quiz checks
 src/components/agent/     companion, match popup, live trace
-src/components/portal/    private request, government desk, foundation gateway
+src/components/support/   private request for help
+src/components/government/ district dashboard, requests, schools, complaints, funding
+src/components/foundation/ giving, groups, public ledger
 src/data/                 mockData.ts, schools.ts, careers.ts, quizzes.ts
-src/lib/                  agent, eligibility, signatures, camera checks, state
+src/lib/                  agent, eligibility, career routes, signatures, camera checks, state
 public/vision/            vision models, served by the app itself
 tests/                    logic tests
 ```

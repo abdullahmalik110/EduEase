@@ -28,7 +28,8 @@ export function seedStudents(now: number): Record<StudentId, Student> {
       sciencePercent: 82,
       guardian: { name: "Sadia Tariq", relation: "Mother", phoneMasked: "0301 ••• ••42" },
       cohortId: "LHR-09-10",
-      goalId: "doctor",
+      goalId: "health",
+      stopId: "sci-bio",
       records: [
         { id: "HZ-01", subject: "Hamza Tariq", kind: "exam", title: "Class 9, first term", issuer: "Govt. Boys High School, Township", result: "462 of 550", percent: 84, issuedAt: ago(38) },
         { id: "HZ-02", subject: "Hamza Tariq", kind: "exam", title: "Class 8 annual result", issuer: "School Education Department", result: "405 of 500", percent: 81, issuedAt: ago(236) },
@@ -62,7 +63,8 @@ export function seedStudents(now: number): Record<StudentId, Student> {
       sciencePercent: 86,
       guardian: { name: "Imran Siddiqui", relation: "Father", phoneMasked: "0333 ••• ••18" },
       cohortId: "LHR-11-12",
-      goalId: "doctor",
+      goalId: "health",
+      stopId: "premed",
       records: [
         { id: "AY-01", subject: "Ayesha Siddiqui", kind: "exam", title: "FSc Part I result", issuer: BOARD, result: "Grade A+", percent: 85, issuedAt: ago(74) },
         { id: "AY-02", subject: "Ayesha Siddiqui", kind: "exam", title: "Matric Science result", issuer: BOARD, result: "Grade A+", percent: 91, issuedAt: ago(502) },

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ClipboardCheck, HandHeart, IdCard, MessageSquareWarning, NotebookPen, Route, School, Sparkles, Star } from "lucide-react";
+import { Banknote, ClipboardCheck, FileCheck, HandHeart, IdCard, LayoutDashboard, MessageSquareWarning, NotebookPen, Route, ScrollText, School, Sparkles, Star, UsersRound } from "lucide-react";
 import { schoolOf, viewsFor } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
@@ -13,10 +13,19 @@ const ITEMS: { id: ViewId; label: string; Icon: typeof IdCard }[] = [
   { id: "school", label: "School", Icon: School },
   { id: "companion", label: "Companion", Icon: Sparkles },
   { id: "support", label: "Support", Icon: HandHeart },
+  { id: "overview", label: "Overview", Icon: LayoutDashboard },
   { id: "classes", label: "Class", Icon: NotebookPen },
   { id: "concerns", label: "Complaints", Icon: MessageSquareWarning },
   { id: "feedback", label: "Reviews", Icon: Star },
-  { id: "checks", label: "Quiz checks", Icon: ClipboardCheck },
+  { id: "checks", label: "Quizzes", Icon: ClipboardCheck },
+  { id: "district", label: "District", Icon: LayoutDashboard },
+  { id: "requests", label: "Requests", Icon: FileCheck },
+  { id: "schools", label: "Schools", Icon: School },
+  { id: "complaints", label: "Complaints", Icon: MessageSquareWarning },
+  { id: "funding", label: "Funding", Icon: Banknote },
+  { id: "giving", label: "My giving", Icon: LayoutDashboard },
+  { id: "groups", label: "Groups", Icon: UsersRound },
+  { id: "ledger", label: "Ledger", Icon: ScrollText },
 ];
 
 export function Dock() {
@@ -27,6 +36,9 @@ export function Dock() {
     passport: state.passportNews, school: state.schoolNews,
     checks: state.quizChecks.some((c) => c.status === "held" && state.students[c.studentId].schoolId === schoolOf(state).id),
     concerns: state.complaints.some((c) => c.handler === "school" && c.status === "sent" && c.schoolId === schoolOf(state).id),
+    requests: state.cases.some((c) => c.studentId && c.status === "review"),
+    complaints: state.complaints.some((c) => c.handler === "district" && c.status === "sent"),
+    groups: state.cases.some((c) => c.studentId && c.kind === "hardship" && c.status === "approved"),
   };
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">

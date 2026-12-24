@@ -1,61 +1,84 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BrainCircuit, Landmark, Stethoscope, Wrench } from "lucide-react";
-import { useState } from "react";
-import { GOALS } from "@/data/careers";
-import { formatNumber } from "@/lib/format";
+import { Briefcase, BrainCircuit, Cog, ExternalLink, GraduationCap, Scale, Shuffle, Stethoscope, Wrench } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { FIELDS, SECOND_STARTS, STOPS, stopById, SWITCHES } from "@/data/careers";
+import { treeForField, treeFromStop } from "@/lib/careers";
 import { useApp } from "@/lib/store";
-import type { CareerNode, GoalId } from "@/lib/types";
-import { Bar } from "../ui/Bar";
+import type { FieldId } from "@/lib/types";
+import { Glass, Stagger } from "../ui/Glass";
 import { SETTLE } from "../ui/motion";
-import { Pill } from "../ui/Pill";
 import { Segmented } from "../ui/Segmented";
+import { Sheet } from "../ui/Sheet";
 import { CareerTree } from "./CareerTree";
+import { StopDetails } from "./StopDetails";
 
-const ICONS: Record<GoalId, typeof Wrench> = { doctor: Stethoscope, ai: BrainCircuit, civil: Landmark, technician: Wrench };
+const ICONS: Record<FieldId, typeof Wrench> = { health: Stethoscope, computing: BrainCircuit, engineering: Cog, business: Briefcase, law: Scale, teaching: GraduationCap, trades: Wrench };
+const STARTS = STOPS.filter((s) => s.level < 2);
 
 export function CareerExplorer() {
   const { student, earned } = useApp();
-  const [goalId, setGoalId] = useState<GoalId>(student.goalId);
-  const goal = GOALS.find((g) => g.id === goalId)!;
-  const stage = student.classLevel >= 11 ? 1 : 0;
-  // Classes 9 and 10 are shared by every goal. College groups are not, so only the student's own route is marked.
-  const hereId = stage === 0 || goalId === student.goalId ? goal.levels[stage]?.[0]?.id : undefined;
+  const [mode, setMode] = useState<"field" | "from">("field");
+  const [fieldId, setFieldId] = useState<FieldId>(student.goalId);
+  const [fromId, setFromId] = useState(student.stopId);
   const [picked, setPicked] = useState<string>();
-  const nodes = goal.levels.flat();
-  const selected = nodes.find((n) => n.id === picked) ?? goal.levels[2]![0]!;
+  const [sheet, setSheet] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  const field = FIELDS.find((f) => f.id === fieldId)!;
+  const tree = useMemo(() => (mode === "field" ? treeForField(fieldId) : treeFromStop(fromId)), [mode, fieldId, fromId]);
+  const inTree = (id?: string) => !!id && tree.columns.some((c) => c.includes(id));
+  const selectedId = inTree(picked) ? picked! : mode === "field" ? field.ends[0]! : fromId;
+
+  const show = (id: string) => {
+    setPicked(id);
+    // Wide screens show the details beside the tree. Small ones open them on top.
+    if (!window.matchMedia("(min-width: 1024px)").matches) setSheet(true);
+  };
+  const startFrom = (from: string, to: string) => {
+    setMode("from");
+    setFromId(from);
+    show(to);
+    top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const follow = (id: string) => {
+    if (inTree(id)) show(id);
+    else startFrom(selectedId, id);
+  };
 
   return (
     <>
-      <Segmented id="goal-chip" kind="chips" label="Career goal" value={goalId} onChange={(id) => { setGoalId(id); setPicked(undefined); }}
-        options={GOALS.map((g) => { const Icon = ICONS[g.id]; return { value: g.id, label: g.title, icon: <Icon size={17} /> }; })} />
-      <p className="mt-2 text-lg text-soft">{goal.tagline}</p>
-      <div className="mt-4 grid items-start gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-8"><CareerTree key={goal.id} goal={goal} selectedId={selected.id} hereId={hereId} earned={earned} onSelect={setPicked} /></div>
-        <div className="lg:sticky lg:top-24 lg:col-span-4">
-          <AnimatePresence mode="wait"><Details key={selected.id} node={selected} earned={earned} /></AnimatePresence>
+      <Segmented id="career-mode" label="How to explore" value={mode} onChange={(m) => { setMode(m); setPicked(undefined); }} options={[{ value: "field", label: "By career" }, { value: "from", label: "From where I am" }]} />
+      {mode === "field" ? (
+        <Segmented id="field-chip" kind="chips" label="Career field" value={fieldId} onChange={(id) => { setFieldId(id); setPicked(undefined); }}
+          options={FIELDS.map((f) => { const Icon = ICONS[f.id]; return { value: f.id, label: f.title, icon: <Icon size={17} /> }; })} />
+      ) : (
+        <Segmented id="from-chip" kind="chips" label="Starting point" value={fromId} onChange={(id) => { setFromId(id); setPicked(undefined); }}
+          options={STARTS.map((s) => ({ value: s.id, label: s.level === 0 ? `${s.title.replace(" Science", "")}, ${s.note.replace("with ", "").replace(" group", "")}` : s.title }))} />
+      )}
+      <p className="text-lg text-soft">{mode === "field" ? field.tagline : `Everything still open after ${stopById(fromId).title}.`}</p>
+      <div ref={top} className="mt-4 grid scroll-mt-24 items-start gap-5 lg:grid-cols-12">
+        <div className="grid gap-5 lg:col-span-8">
+          <CareerTree key={mode === "field" ? fieldId : `from-${fromId}`} tree={tree} selectedId={selectedId} hereId={student.stopId} follow={inTree(picked)} onSelect={show} />
+          <Glass initial="hidden" animate="show">
+            <h2 className="flex items-center gap-2 text-xl font-bold"><Shuffle size={20} className="text-iris" aria-hidden /> Can I change field?</h2>
+            <ul className="mt-3 flex flex-wrap gap-2.5">{SWITCHES.map((s) => <li key={s.label}><button type="button" onClick={() => startFrom(s.from, s.to)} className="liquid-clear min-h-11 rounded-full px-4 text-left text-sm font-semibold">{s.label}</button></li>)}</ul>
+          </Glass>
+          <Stagger className="grid gap-4 sm:grid-cols-3">
+            {SECOND_STARTS.map((s) => (
+              <Glass key={s.title} className="p-5!"><h3 className="font-bold">{s.title}</h3><p className="mt-1.5 text-[15px]">{s.text}</p><a href={s.source.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-start gap-1.5 text-sm font-semibold text-leaf hover:underline"><ExternalLink size={14} className="mt-0.5 shrink-0" aria-hidden />{s.source.label}</a></Glass>
+            ))}
+          </Stagger>
+        </div>
+        <div className="hidden lg:sticky lg:top-24 lg:col-span-4 lg:block">
+          <AnimatePresence mode="wait">
+            <motion.section key={selectedId} aria-live="polite" initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SETTLE} className="glass max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-[28px] p-6">
+              <StopDetails id={selectedId} earned={earned} onOpen={follow} />
+            </motion.section>
+          </AnimatePresence>
         </div>
       </div>
+      <Sheet open={sheet} onClose={() => setSheet(false)} title="About this step"><StopDetails key={selectedId} id={selectedId} earned={earned} onOpen={follow} /></Sheet>
     </>
-  );
-}
-
-function Details({ node, earned }: { node: CareerNode; earned: number }) {
-  const left = node.target - earned;
-  return (
-    <motion.section aria-live="polite" initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SETTLE} className="glass rounded-[28px] p-6">
-      <div className="flex flex-wrap gap-2"><Pill tone={node.alt ? "iris" : "leaf"}>{node.alt ? "Another route" : "Main route"}</Pill><Pill>{node.duration}</Pill></div>
-      <h2 className="mt-3 text-2xl font-extrabold">{node.title}</h2>
-      <p className="font-semibold text-soft">{node.note}</p>
-      <p className="mt-3 leading-relaxed">{node.about}</p>
-      <h3 className="mt-5 text-sm font-bold">Subjects</h3>
-      <ul className="mt-2 flex flex-wrap gap-2">{node.subjects.map((s) => <li key={s}><Pill tone="sky">{s}</Pill></li>)}</ul>
-      <h3 className="mt-5 text-sm font-bold">To get in</h3>
-      <p className="mt-1 text-[15px]">{node.entry}</p>
-      <h3 className="mt-5 flex justify-between text-sm font-bold">Merit Points target <span className="tabular-nums">{formatNumber(node.target)}</span></h3>
-      <Bar className="mt-2" value={earned / node.target} label="Progress to the point target" />
-      <p className="mt-2 text-sm text-soft">{left > 0 ? `${formatNumber(left)} points to go. Quizzes, grades and attendance all count.` : "You have reached this target."}</p>
-    </motion.section>
   );
 }
