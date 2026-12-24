@@ -2,6 +2,7 @@
 
 import { NotebookPen } from "lucide-react";
 import { formatNumber } from "@/lib/format";
+import { issuesOf } from "@/lib/complaints";
 import { averageMark, classAverage, schoolOf, unitOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { isOpen, schoolRating } from "@/lib/summary";
@@ -17,6 +18,7 @@ export function OverviewView() {
   const school = schoolOf(state);
   const go = (view: ViewId) => dispatch({ type: "view", view });
   const complaints = state.complaints.filter((c) => c.schoolId === school.id && c.handler === "school" && isOpen(c));
+  const pressing = issuesOf(complaints).filter((i) => i.urgency === "emergency" || i.urgency === "high").length;
   const held = state.quizChecks.filter((c) => c.status === "held" && state.students[c.studentId].schoolId === school.id);
   const claims = state.claims.filter((c) => c.status === "waiting" && school.roster.some((p) => p.id === c.personId));
   const rows = school.roster.map((p) => ({ ...p, average: averageMark(state.marks, p.id) ?? 0 })).sort((a, b) => a.average - b.average);
@@ -25,7 +27,7 @@ export function OverviewView() {
       <Heading title={school.name}>{school.area}. Head: {school.head}. {formatNumber(school.studentCount)} students.</Heading>
       <Stagger className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat value={`${classAverage(state.marks, school.roster)}%`} label="Class average" note={school.className} onOpen={() => go("classes")} />
-        <Stat value={complaints.length} label="Complaints to answer" note={complaints.length ? "The clock is running" : "None waiting"} onOpen={() => go("concerns")} />
+        <Stat value={complaints.length} label="Complaints to answer" note={pressing ? `${pressing} urgent` : complaints.length ? "None urgent" : "None waiting"} alert={pressing > 0} onOpen={() => go("concerns")} />
         <Stat value={schoolRating(state.reviews, school.id) ?? "None"} label="Student rating" note="Out of 5" onOpen={() => go("feedback")} />
         <Stat value={held.length + claims.length} label="To verify" note="Certificates and quizzes" onOpen={() => go("checks")} />
       </Stagger>

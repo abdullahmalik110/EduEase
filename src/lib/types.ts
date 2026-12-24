@@ -491,6 +491,11 @@ export interface TeacherRating {
 export type ComplaintKind = "teaching" | "fees" | "facilities" | "records" | "safety" | "conduct";
 export type ComplaintStatus = "sent" | "working" | "answered" | "closed";
 
+export type Urgency = "emergency" | "high" | "medium" | "low";
+
+/** A photo or video sent with a complaint. The file itself is kept by src/lib/evidence.ts. */
+export interface Evidence { id: string; kind: "photo" | "video" }
+
 export interface Complaint {
   id: string;
   schoolId: SchoolId;
@@ -501,6 +506,11 @@ export interface Complaint {
   authorName: string;
   /** Safety and staff conduct go past the school, straight to the district officer. */
   handler: "school" | "district";
+  urgency: Urgency;
+  urgencyWhy: string[];
+  /** The AI suggests a level. Once a person changes it, their choice stands. */
+  urgencyBy: "ai" | "person";
+  evidence: Evidence[];
   status: ComplaintStatus;
   dueAt: number;
   events: CaseEvent[];

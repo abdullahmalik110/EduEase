@@ -5,6 +5,7 @@ import { boardPoints } from "@/data/rewards";
 import { DEMO_PASSWORD, findLogin, usernameOf } from "@/data/logins";
 import { ACCOUNTS } from "@/data/schools";
 import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
+import { assess, issuesOf, sameIssue } from "@/lib/complaints";
 import { gaze } from "@/lib/companion";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
@@ -199,10 +200,10 @@ describe("school", () => {
     expect(s.complaints[0]).toMatchObject({ handler: "school", authorName: "A student" });
     s = play(s, { type: "complaint-close", id, now: NOW });
     expect(s.complaints[0]!.status).toBe("sent");
-    s = play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", id, text: "Fixed", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-reopen", id, now: NOW });
+    s = play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", ids: [id], text: "Fixed", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-reopen", id, now: NOW });
     expect(s.complaints[0]).toMatchObject({ handler: "district", status: "sent" });
-    expect(play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", id, text: "No", now: NOW }).complaints[0]!.status).toBe("sent");
-    s = play(s, { type: "sign-in", id: "gov-lahore" }, { type: "complaint-answer", id, text: "New pump fitted", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-close", id, now: NOW });
+    expect(play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", ids: [id], text: "No", now: NOW }).complaints[0]!.status).toBe("sent");
+    s = play(s, { type: "sign-in", id: "gov-lahore" }, { type: "complaint-answer", ids: [id], text: "New pump fitted", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-close", id, now: NOW });
     expect(s.complaints[0]!.status).toBe("closed");
   });
   it("sends complaints about staff past the school", () => {
@@ -384,5 +385,66 @@ describe("companion", () => {
     expect(gaze(from, { x: 500, y: 900 })).toEqual({ x: 0, y: 1 });
     expect(gaze(from, { x: 626, y: 500 }, 252)).toEqual({ x: 0.5, y: 0 });
     expect(gaze(from, from)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("complaint urgency", () => {
+  const level = (detail: string, kind: "facilities" | "teaching" | "fees" | "records" | "conduct" = "facilities") => assess(kind, detail).urgency;
+  it("follows the situation described", () => {
+    expect(level("There is a gas leak in the lab")).toBe("emergency");
+    expect(level("A boy got a shock from the switch")).toBe("emergency");
+    expect(level("Sir beats students with a stick", "conduct")).toBe("emergency");
+    expect(level("Bare wires hang near the stairs")).toBe("high");
+    expect(level("Two girls fainted in assembly")).toBe("high");
+    expect(level("Washroom mein pani nahi hai")).toBe("medium");
+    expect(level("They are asking for extra money for the exam", "fees")).toBe("high");
+    expect(level("Please paint the notice board")).toBe("low");
+  });
+  it("is not fooled by a negative", () => {
+    expect(level("The wall was painted and nobody was injured")).toBe("low");
+    expect(level("The bench is old but it is not on fire")).toBe("low");
+  });
+});
+
+describe("complaints about one issue", () => {
+  const same = (a: string, b: string, kind: "facilities" | "teaching" | "fees" | "conduct" = "facilities") => sameIssue({ schoolId: "township", kind, detail: a }, { schoolId: "township", kind, detail: b });
+  it("matches different words for the same thing, in English and Roman Urdu", () => {
+    expect(same("Two fans in room 9 have not worked since October", "Room 9 ke pankhe band hain")).toBe(true);
+    expect(same("No water in the washroom", "washroom mein pani nahi")).toBe(true);
+    expect(same("The chemistry practical was cancelled again", "Chemistry practical cancelled for three weeks", "teaching")).toBe(true);
+  });
+  it("keeps different places, things and people apart", () => {
+    expect(same("The fan in room 9 is broken", "The fan in room 4 is broken")).toBe(false);
+    expect(same("The water cooler is broken", "The washroom has no water")).toBe(false);
+    expect(same("They ask for a computer fee", "The exam fee was charged twice", "fees")).toBe(false);
+    expect(same("Asif Mehmood shouts at us", "Kamran Ali shouts at us", "conduct")).toBe(false);
+  });
+  const add = (detail: string, now = NOW): Action => ({ type: "complaint-add", kind: "facilities", detail, hideName: true, now });
+  const township = (s: AppState) => issuesOf(s.complaints.filter((c) => c.schoolId === "township" && c.handler === "school"));
+  it("opens with the three fan reports as one raised issue", () => {
+    const [first] = township(initialState(NOW));
+    expect(first).toMatchObject({ students: 3, raised: true, urgency: "high" });
+  });
+  it("raises an issue at the third student, but not when one student repeats it", () => {
+    const start = { ...initialState(NOW), complaints: initialState(NOW).complaints.filter((c) => c.id !== "CP-LHR-509" && c.id !== "CP-LHR-510") };
+    const student = play(start, { type: "sign-in", id: "hamza" });
+    const twice = play(student, add("The fan in room 9 is broken"), add("Fan in room 9 still broken"), add("Room 9 fan please"));
+    expect(township(twice)[0]).toMatchObject({ students: 2, raised: false });
+    const other = { ...start.complaints[0]!, id: "X-1", detail: "Room 9 fans do not run" };
+    const third = play({ ...student, complaints: [other, ...student.complaints] }, add("The fan in room 9 is broken"));
+    const issue = township(third)[0]!;
+    expect(issue).toMatchObject({ students: 3, raised: true });
+    expect(issue.reports.every((c) => c.dueAt <= NOW + 24 * 3_600_000)).toBe(true);
+    expect(third.complaints[0]!.events.at(-1)!.actor).toBe("AI triage");
+  });
+  it("sends one answer to every report, and lets only the right office change the urgency", () => {
+    const s = initialState(NOW);
+    const ids = township(s)[0]!.reports.map((c) => c.id);
+    const change: Action = { type: "complaint-urgency", ids, urgency: "low", now: NOW };
+    expect(play(s, { type: "sign-in", id: "staff-samanabad" }, change).complaints).toEqual(s.complaints);
+    const staff = play(s, { type: "sign-in", id: "staff-township" });
+    expect(township(play(staff, change)).find((i) => i.students === 3)).toMatchObject({ urgency: "low", raised: false });
+    const done = play(staff, { type: "complaint-answer", ids, text: "New fans fitted", now: NOW });
+    expect(done.complaints.filter((c) => ids.includes(c.id)).every((c) => c.status === "answered")).toBe(true);
   });
 });

@@ -6,13 +6,14 @@ import { buildApplyRun, buildAskRun, runDone, type AskInput } from "./agent";
 import { signRecord } from "./crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "./eligibility";
 import { HOUR } from "./format";
+import { tidyEvidence } from "./evidence";
 import { demoFromAddress } from "./links";
 import { initialState, reducer, sessionOf, viewsFor, worldOf, type Action, type AppState, type Session, type World } from "./reducer";
 import { isLive } from "./summary";
 import type { HardshipReason, JobApplication, MatchResult, Portal, SignedRecord, Student, SupportCase } from "./types";
 
 /** One shared copy of the data for all five apps in this browser. */
-const WORLD_KEY = "eduease-world-2";
+const WORLD_KEY = "eduease-world-3";
 /** Each app keeps its own sign-in, so an officer and a student can be open side by side. */
 const sessionKey = (portal: Portal) => `eduease-session-1-${portal}`;
 /** Deadlines are relative to the start, so an old copy is replaced instead of showing everything late. */
@@ -100,6 +101,11 @@ function Ready({ start, portal, children }: { start: AppState; portal: Portal; c
     window.addEventListener("storage", onChange);
     return () => window.removeEventListener("storage", onChange);
   }, []);
+
+  // Files of complaints that no longer exist, once when the app opens.
+  useEffect(() => {
+    void tidyEvidence(new Set(start.complaints.flatMap((c) => c.evidence.map((e) => e.id))), Date.now()).catch(() => undefined);
+  }, [start]);
 
   const { run } = state;
   const running = run !== null && !runDone(run);

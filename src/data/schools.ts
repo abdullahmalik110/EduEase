@@ -169,10 +169,21 @@ export const COMPLAINT_KINDS: Record<ComplaintKind, { label: string; hint: strin
   conduct: { label: "How staff behave", hint: "Goes to the district officer", direct: true },
 };
 
-export const HOURS_TO_ANSWER = { school: 72, district: 48, urgent: 24 };
+/** The urgency is worked out from the words, the same way as for a new complaint. */
+export type ComplaintSeed = Omit<Complaint, "urgency" | "urgencyWhy" | "urgencyBy" | "evidence">;
 
-export function seedComplaints(now: number): Complaint[] {
+export function seedComplaints(now: number): ComplaintSeed[] {
   return [
+    {
+      id: "CP-LHR-510", schoolId: "township", kind: "facilities", handler: "school", status: "sent", hideName: true, authorName: "A student",
+      detail: "The fans in room 9 are off again and it gets too hot to write.", dueAt: now + 21 * HOUR,
+      events: [{ at: now - 3 * HOUR, actor: "Student", text: "Complaint sent" }],
+    },
+    {
+      id: "CP-LHR-509", schoolId: "township", kind: "facilities", handler: "school", status: "sent", hideName: true, authorName: "A student",
+      detail: "Room 9 ke pankhe band hain.", dueAt: now + 21 * HOUR,
+      events: [{ at: now - 26 * HOUR, actor: "Student", text: "Complaint sent" }],
+    },
     {
       id: "CP-LHR-508", schoolId: "township", kind: "facilities", handler: "school", status: "sent", hideName: true, authorName: "A student",
       detail: "Two fans in room 9 have not worked since October.", dueAt: now + 21 * HOUR,

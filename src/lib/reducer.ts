@@ -1,17 +1,19 @@
-import { accountById, COMPLAINT_KINDS, HOURS_TO_ANSWER, SCHOOLS, seedClaims, seedComplaints, seedHomework, seedMarks, seedNotices, seedReviews, seedTeacherRatings, seedToday } from "@/data/schools";
+import { accountById, COMPLAINT_KINDS, SCHOOLS, seedClaims, seedComplaints, type ComplaintSeed, seedHomework, seedMarks, seedNotices, seedReviews, seedTeacherRatings, seedToday } from "@/data/schools";
 import { QUESTIONS_PER_QUIZ, QUIZZES, quizPoints } from "@/data/quizzes";
 import { MIN_JOB_AGE, seedApplications, seedEmployers, seedJobs } from "@/data/jobs";
 import { BOARD_CLASSES, boardPoints, defaultBands, defaultRules, MIN_TEST_TOTAL, OFFICER_FROM, POINT_RULES, seedOrders, seedRewards, TEACHER_AWARDS, testRule } from "@/data/rewards";
 import { seedCases, seedCohorts, seedFunding, seedSchoolTasks, seedStudents } from "@/data/mockData";
 import { maskRequest, runDone } from "./agent";
 import { appendBlock } from "./crypto";
+import { assess, dueAfter, issueOf, URGENCY } from "./complaints";
+import { MAX_FILES } from "./evidence";
 import { earnedPoints, pointBalance } from "./eligibility";
-import { personName } from "./summary";
+import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
-  AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
+  AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, Evidence, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
   QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
-  TeacherRating, ViewId, WatchEvent,
+  TeacherRating, Urgency, ViewId, WatchEvent,
 } from "./types";
 import { WARNING_LIMIT, warnings } from "./watch";
 
@@ -132,9 +134,10 @@ export type Action =
   | { type: "notice-add"; title: string; body: string; now: number }
   | { type: "homework-add"; courseId: string; title: string; days: number; now: number }
   | { type: "review"; ratings: Record<SchoolAspect, number>; comment: string; teachers: Record<string, { clear: number; respectful: number }>; now: number }
-  | { type: "complaint-add"; kind: ComplaintKind; detail: string; hideName: boolean; now: number }
-  | { type: "complaint-start"; id: string; now: number }
-  | { type: "complaint-answer"; id: string; text: string; now: number }
+  | { type: "complaint-add"; kind: ComplaintKind; detail: string; hideName: boolean; evidence?: Evidence[]; now: number }
+  | { type: "complaint-urgency"; ids: string[]; urgency: Urgency; now: number }
+  | { type: "complaint-start"; ids: string[]; now: number }
+  | { type: "complaint-answer"; ids: string[]; text: string; now: number }
   | { type: "complaint-close"; id: string; now: number }
   | { type: "complaint-reopen"; id: string; now: number }
   | { type: "quiz-finish"; subject: SubjectId; correct: number; total: number; questions: string[]; events: WatchEvent[]; stopped: boolean; now: number }
@@ -159,6 +162,12 @@ export type Action =
   | { type: "sheet"; delta: 1 | -1 }
   | { type: "toast-close"; id: string };
 
+/** A complaint with the urgency that its own words call for. */
+const rated = (c: ComplaintSeed): Complaint => {
+  const { urgency, why } = assess(c.kind, c.detail);
+  return { ...c, urgency, urgencyWhy: why, urgencyBy: "ai", evidence: [] };
+};
+
 export function initialState(now: number): AppState {
   const cohorts = seedCohorts();
   return {
@@ -167,7 +176,7 @@ export function initialState(now: number): AppState {
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
     quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
     marks: seedMarks(now), register: seedToday(), units: {}, homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
-    reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now), quizChecks: [], claims: seedClaims(now), access: [],
+    reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now).map(rated), quizChecks: [], claims: seedClaims(now), access: [],
     pointRules: defaultRules(), boardBands: defaultBands(), rewards: seedRewards(), orders: seedOrders(now),
     employers: seedEmployers(), jobs: seedJobs(now), applications: seedApplications(now),
   };
@@ -240,6 +249,8 @@ const portalOf = (state: AppState): Portal | undefined => (state.account ? accou
 const mySchool = (state: AppState) => accountById(state.account ?? state.studentId).schoolId ?? state.students[state.studentId].schoolId;
 const event = (at: number, actor: string, text: string): CaseEvent => ({ at, actor, text });
 const holds = (state: AppState, c: Complaint) => (c.handler === "district" ? portalOf(state) === "government" : portalOf(state) === "school" && mySchool(state) === c.schoolId);
+/** After a school could not solve it. */
+const DISTRICT_HOURS = 48;
 const office = (c: Complaint) => (c.handler === "district" ? "District officer" : "School");
 
 function changeComplaint(
@@ -249,6 +260,21 @@ function changeComplaint(
   if (!found || !allowed(found)) return state;
   const next = { ...change(found), events: [...found.events, note(found)] };
   return ping({ ...state, complaints: state.complaints.map((c) => (c.id === id ? next : c)) }, found.studentId, "school");
+}
+
+/** When a new report is the one that lifts an issue, every report in it gets the shorter deadline and a line in its history. */
+function raiseIssue(next: AppState, before: AppState, added: Complaint, now: number): AppState {
+  const issue = issueOf(next.complaints, added);
+  if (!issue?.raised) return next;
+  const old = issue.reports.filter((c) => c.id !== added.id);
+  const already = old.some((c) => issueOf(before.complaints, c)?.raised);
+  const dueAt = Math.min(issue.dueAt, dueAfter(issue.urgency, now));
+  const ids = new Set(issue.reports.map((c) => c.id));
+  const line = event(now, "AI triage", `${issue.students} students report this. Moved up to ${URGENCY[issue.urgency].label}`);
+  return {
+    ...next,
+    complaints: next.complaints.map((c) => (!ids.has(c.id) ? c : { ...c, dueAt, events: already && c.id !== added.id ? c.events : [...c.events, line] })),
+  };
 }
 
 /** Supervised tries used so far. A retake given by a teacher does not count. */
@@ -629,29 +655,37 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "complaint-add": {
       const direct = !!COMPLAINT_KINDS[action.kind].direct;
-      const complaint: Complaint = {
-        id: `CP-LHR-${512 + state.complaints.length}`, schoolId: student.schoolId, studentId: student.id, kind: action.kind,
-        detail: maskRequest(action.detail.trim(), [], ""), hideName: action.hideName, authorName: action.hideName ? "A student" : student.name,
-        handler: direct ? "district" : "school", status: "sent",
-        dueAt: action.now + (direct ? HOURS_TO_ANSWER.urgent : HOURS_TO_ANSWER.school) * HOUR,
+      const detail = maskRequest(action.detail.trim(), [], "");
+      const seed = rated({
+        id: `CP-LHR-${512 + state.complaints.length}`, schoolId: student.schoolId, studentId: student.id, kind: action.kind, detail,
+        hideName: action.hideName, authorName: action.hideName ? "A student" : student.name, handler: direct ? "district" : "school", status: "sent", dueAt: 0,
         events: [{ at: action.now, actor: "Student", text: direct ? "Complaint sent straight to the district officer" : "Complaint sent" }],
-      };
-      return toast({ ...state, complaints: [complaint, ...state.complaints] }, "complaint", `Complaint ${complaint.id} sent`, direct ? "Your school can't see it. The district officer has 24 hours." : "Your school has 72 hours to answer.");
+      });
+      const complaint: Complaint = { ...seed, dueAt: dueAfter(seed.urgency, action.now), evidence: (action.evidence ?? []).slice(0, MAX_FILES) };
+      const next = raiseIssue({ ...state, complaints: [complaint, ...state.complaints] }, state, complaint, action.now);
+      // Reports about safety or staff are private, so the student is told only about their own.
+      const { urgency, students } = direct ? { urgency: seed.urgency, students: 1 } : issueOf(next.complaints, complaint)!;
+      return toast(next, "complaint", `Complaint ${complaint.id} sent`, `${direct ? "Your school can't see it. " : students > 1 ? `Added to ${students - 1} other ${students === 2 ? "report" : "reports"} of this issue. ` : ""}Urgency: ${URGENCY[urgency].label}. Answer within ${URGENCY[urgency].hours} hours.`);
     }
+    case "complaint-urgency":
+      return action.ids.reduce((next, id) => changeComplaint(next, id,
+        (c) => ({ ...c, urgency: action.urgency, urgencyBy: "person", dueAt: dueAfter(action.urgency, action.now) }),
+        (c) => event(action.now, office(c), `Set the urgency to ${URGENCY[action.urgency].label}`), (c) => isOpen(c) && holds(state, c)), state);
     case "complaint-start":
-      return changeComplaint(state, action.id, (c) => ({ ...c, status: "working" }), (c) => event(action.now, office(c), "Started work"), (c) => c.status === "sent" && holds(state, c));
-    case "complaint-answer":
-      return action.text.trim()
-        ? changeComplaint(state, action.id, (c) => ({ ...c, status: "answered" }), (c) => event(action.now, office(c), action.text.trim()), (c) => (c.status === "sent" || c.status === "working") && holds(state, c))
-        : state;
+      return action.ids.reduce((next, id) => changeComplaint(next, id, (c) => ({ ...c, status: "working" }), (c) => event(action.now, office(c), "Started work"), (c) => c.status === "sent" && holds(state, c)), state);
+    case "complaint-answer": {
+      const text = action.text.trim();
+      if (!text) return state;
+      return action.ids.reduce((next, id) => changeComplaint(next, id, (c) => ({ ...c, status: "answered" }), (c) => event(action.now, office(c), text), (c) => isOpen(c) && holds(state, c)), state);
+    }
     case "complaint-close":
       return toast(changeComplaint(state, action.id, (c) => ({ ...c, status: "closed" }), () => event(action.now, "Student", "Confirmed as solved"), (c) => c.status === "answered"), "complaint", "Complaint closed", "Thank you for telling us.");
     case "complaint-reopen":
       return toast(changeComplaint(
         state, action.id,
-        (c) => ({ ...c, status: "sent", handler: "district", dueAt: action.now + HOURS_TO_ANSWER.district * HOUR }),
+        (c) => ({ ...c, status: "sent", handler: "district", dueAt: action.now + Math.min(DISTRICT_HOURS, URGENCY[c.urgency].hours) * HOUR }),
         () => event(action.now, "Student", "Said it is not solved. Sent to the district officer"), (c) => c.status === "answered",
-      ), "complaint", "Sent to the district officer", "They have 48 hours to answer.");
+      ), "complaint", "Sent to the district officer", "They answer within 48 hours, or sooner if it is urgent.");
     case "quiz-finish": {
       const held = action.stopped || warnings(action.events) >= WARNING_LIMIT;
       const check: QuizCheck = {

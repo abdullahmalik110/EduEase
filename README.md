@@ -90,6 +90,19 @@ Every entry has a fixed id, so the same day, test, unit or result is never paid 
 An officer verifies each employer and approves each job before students see it. Applicants must be 18.
 An employer sees a name, class, average, points and the signed records, never an ID number, income or support request.
 
+## Complaints
+
+- **Urgency.** `src/lib/complaints.ts` reads what the student wrote and sets Emergency (4 hours to answer), High (24), Medium (72) or Low (120).
+  It looks for danger, injury, a missing basic need, money being asked for, a close date, how many are affected and for how long.
+  These are fixed rules on English and Roman Urdu, not a language model, and the reason is always shown. The school or officer can change the level.
+- **Same issue.** Open complaints at one school about the same thing, room or person are shown as one issue. Three different students move it up one level,
+  to High at most, and shorten the deadline. One student who writes many times counts once. One answer goes to all of them.
+- **Photos and videos.** Up to 4 files, 30 MB for a video. Photos are made smaller and lose their hidden location. Videos are kept as they are.
+  Files stay in this browser (IndexedDB), so another device can't see them. A real service needs private storage and a check of each file.
+- A complaint about safety or staff never reaches the school, and its student isn't told whether others reported the same.
+
+Matching can miss an issue described in very different words, so every complaint is still listed on its own.
+
 ## The companion's face
 
 The companion looks towards the mouse, the finger or the focused control, and reacts to what is pressed: happy for a button,

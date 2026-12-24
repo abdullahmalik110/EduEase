@@ -3,6 +3,7 @@
 import { FileClock, MessageSquareWarning, School } from "lucide-react";
 import { SCHOOLS } from "@/data/schools";
 import { formatAgo, formatNumber, maskName } from "@/lib/format";
+import { issuesOf } from "@/lib/complaints";
 import { classAverage } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { isOpen, isPending, personName, schoolRating } from "@/lib/summary";
@@ -20,6 +21,7 @@ export function DistrictView() {
   const go = (view: ViewId) => dispatch({ type: "view", view });
   const requests = state.cases.filter(isPending);
   const complaints = state.complaints.filter(isOpen);
+  const issues = issuesOf(complaints);
   const tasks = state.tasks.filter((t) => t.status !== "done");
   const given = state.funding.reduce((sum, b) => sum + b.tuition + b.stipend, 0);
   const students = state.cohorts.reduce((sum, c) => sum + c.students, 0);
@@ -28,7 +30,7 @@ export function DistrictView() {
   const note = (items: { dueAt: number }[]) => (late(items) ? `${late(items)} late` : "All on time");
   const urgent = [
     ...requests.map((c) => ({ id: c.id, dueAt: c.dueAt, title: c.programmeTitle, detail: `${c.classLabel}, ${c.area}`, view: "requests" as const, Icon: FileClock })),
-    ...complaints.map((c) => ({ id: c.id, dueAt: c.dueAt, title: c.detail, detail: SCHOOLS[c.schoolId].name, view: "complaints" as const, Icon: MessageSquareWarning })),
+    ...issues.map((i) => ({ id: i.lead.id, dueAt: i.dueAt, title: i.lead.detail, detail: `${SCHOOLS[i.lead.schoolId].name}${i.students > 1 ? `, ${i.students} students` : ""}`, view: "complaints" as const, Icon: MessageSquareWarning })),
     ...tasks.map((t) => ({ id: t.id, dueAt: t.dueAt, title: t.title, detail: t.school, view: "schools" as const, Icon: School })),
   ].sort((a, b) => a.dueAt - b.dueAt).slice(0, 5);
   return (
