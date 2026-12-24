@@ -3,6 +3,7 @@
  * Keyed by the exact English text on screen. Names, numbers, programme rules from records and the career tree stay as they are.
  */
 export const URDU_SCREENS: Record<string, string> = {
+  "You're offline. Everything you do is saved on this device. Ask AI uses its fixed rules until you're back online.": "آپ آف لائن ہیں۔ آپ جو کچھ کرتے ہیں اس آلے پر محفوظ رہتا ہے۔ انٹرنیٹ واپس آنے تک Ask AI اپنے طے شدہ اصول استعمال کرتا ہے۔",
   "Stop listening": "سننا بند کریں",
   "Speak instead of typing": "لکھنے کے بجائے بولیں",
   "Listening. Speak now, then check the words before you send.": "سن رہا ہوں۔ اب بولیں، پھر بھیجنے سے پہلے الفاظ دیکھ لیں۔",

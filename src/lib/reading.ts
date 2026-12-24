@@ -48,6 +48,8 @@ export function cleanReading(raw: unknown): ModelReading | undefined {
  */
 export async function readWithModel(masked: string): Promise<{ reading?: ModelReading; asked: boolean }> {
   if (ONE_FILE || typeof fetch !== "function") return { asked: false };
+  // With no connection the fixed rules answer at once, instead of waiting for a request that can't go.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return { asked: false };
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), WAIT_MS);
   try {

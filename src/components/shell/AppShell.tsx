@@ -7,6 +7,7 @@ import { useLang, useT } from "@/lib/language";
 import { AppProvider, useApp } from "@/lib/store";
 import type { Portal, ViewId } from "@/lib/types";
 import { SignIn } from "../auth/SignIn";
+import { Offline } from "./Offline";
 import { SETTLE } from "../ui/motion";
 import { Toasts } from "../ui/Toasts";
 import { Ambient } from "./Ambient";
@@ -73,6 +74,7 @@ function Frame({ views, extras }: Omit<Props, "portal">) {
   return (
     <>
       <TopBar />
+      <div className="px-3"><Offline /></div>
       <div className={office ? "mx-auto flex max-w-7xl gap-2 lg:px-6" : ""}>
         {office && <SideBar />}
         <div className="min-w-0 flex-1">

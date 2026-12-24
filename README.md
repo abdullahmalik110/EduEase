@@ -178,6 +178,16 @@ Both use the browser's own speech features and nothing goes to our server, but s
 their maker's online service, and the app says so next to the microphone. Where a browser has neither feature, the
 buttons don't show.
 
+## Working without internet
+
+After the first visit, EduEase keeps working with no connection (`public/sw.js`). Pages are always fetched fresh while
+online, and the saved copy is used only when the network doesn't answer, so a new version is never hidden. The vision
+models are saved after first use, so a supervised quiz also works offline. When the phone is offline, a notice says so
+and *Ask AI* answers from its fixed rules at once. A student can also add EduEase to the home screen.
+
+In this prototype all data already lives on the device, so there is nothing to upload later. A pilot with a server would
+keep changes made offline in a queue and send them when the connection is back; that part is planned, not built.
+
 ## Tools for schools, the district and donors
 
 - **School, Needs help.** An early-warning list from marks and today's register: low average, a weak subject, a drop on
