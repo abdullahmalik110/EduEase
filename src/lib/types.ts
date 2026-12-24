@@ -1,11 +1,11 @@
-export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "support";
-export type StaffView = "overview" | "classes" | "concerns" | "feedback" | "checks";
-export type GovernmentView = "district" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
-export type FoundationView = "giving" | "groups" | "ledger";
+export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "support" | "settings";
+export type StaffView = "overview" | "watch" | "classes" | "concerns" | "feedback" | "checks";
+export type GovernmentView = "district" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
+export type FoundationView = "giving" | "impact" | "groups" | "ledger";
 export type EmployerView = "hiring" | "applicants" | "posts";
 export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView;
 
-/** Five separate apps. Each has its own address, sign-in and dashboard. */
+/** One app with five roles. Each role has its own address, sign-in and dashboard. */
 export type Portal = "student" | "school" | "government" | "foundation" | "employer";
 
 export type StudentId = "hamza" | "ayesha";
@@ -173,6 +173,8 @@ export interface JobApplication {
   average: number;
   /** Strong areas only, each with its level. */
   strengths: string[];
+  /** The student chose not to show their strengths to employers. */
+  strengthsHidden?: boolean;
   records: string[];
   status: ApplicationStatus;
   at: number;
@@ -545,4 +547,14 @@ export interface QuizCheck {
   status: "clear" | "held" | "accepted" | "retake";
   points: number;
   at: number;
+}
+
+/** What a student may change about their own account. Signed records, name and school are not here, because they can't change. */
+export interface StudentPrefs {
+  /** Employers who get an application see the student's strong areas. */
+  shareStrengths: boolean;
+  /** New matches pop up by themselves. */
+  popups: boolean;
+  /** The student's own number for alerts, kept masked. Empty when not given. */
+  phone: string;
 }

@@ -19,7 +19,8 @@ export function Dock() {
   const waiting = useWaiting();
   const t = useT();
   const [more, setMore] = useState(false);
-  const views = state.account ? viewsFor(state.account) : [];
+  // Settings opens from the top bar, so the dock keeps its six places.
+  const views: ViewId[] = state.account ? viewsFor(state.account).filter((v) => v !== "settings") : [];
   const fits = portal === "student" || views.length <= 5;
   const shown = fits ? views : views.slice(0, 4);
   const rest = fits ? [] : views.slice(4);

@@ -65,7 +65,7 @@ export function StudentRecord({ personId, school }: { personId: string; school: 
             <p className="mt-3 text-sm text-soft">A private reason stays sealed here. Open it from the request itself.</p>
           </Glass>
         </>
-      ) : <p className="px-2 text-soft">This student has no EduEase passport yet, so only school marks are shown.</p>}
+      ) : <p className="px-2 text-soft">This student has no EduEase profile yet, so only school marks are shown.</p>}
     </Stagger>
   );
 }

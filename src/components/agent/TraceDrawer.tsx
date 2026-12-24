@@ -111,7 +111,7 @@ function Outcome({ run }: { run: AgentRun }) {
         </div>
       )}
       {filed && (
-        <LiquidButton className="mt-4 w-full" onClick={() => go("passport")}>See it on my passport</LiquidButton>
+        <LiquidButton className="mt-4 w-full" onClick={() => go("passport")}>See it on my profile</LiquidButton>
       )}
       {listed.length > 0 && (
         <>
@@ -129,7 +129,7 @@ function Outcome({ run }: { run: AgentRun }) {
           </ul>
         </>
       )}
-      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Passport", rewards: "Open Rewards", companion: "Open Companion" }[run.suggestView]}</LiquidButton>}
+      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Profile", rewards: "Open Rewards", companion: "Open Companion", settings: "Open Settings" }[run.suggestView]}</LiquidButton>}
     </motion.section>
   );
 }

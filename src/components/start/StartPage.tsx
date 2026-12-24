@@ -14,7 +14,7 @@ import { LIQUID, rise } from "../ui/motion";
 
 const ORDER: Portal[] = ["student", "government", "school", "foundation", "employer"];
 
-/** Links the five apps for a demo. Inside an app nothing leads to another one. */
+/** Links the five roles for a demo. Inside a role nothing leads to another one. */
 export function StartPage() {
   return (
     <MotionConfig reducedMotion="user">
@@ -22,7 +22,7 @@ export function StartPage() {
       <main className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-16">
         <Stagger>
           <motion.div variants={rise} className="flex items-center gap-4"><Logo className="size-14" /><h1 className="text-[40px] leading-none font-extrabold sm:text-6xl">EduEase</h1></motion.div>
-          <motion.p variants={rise} className="mt-5 max-w-2xl text-lg text-soft">Five separate apps for one school system. Tap a person to open their app with the login filled in.</motion.p>
+          <motion.p variants={rise} className="mt-5 max-w-2xl text-lg text-soft">One app for the whole school system, with five roles: student, school, government, NGO and employer. Tap a person to open their role with the login filled in.</motion.p>
           <motion.p variants={rise} className="glass mt-6 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-3xl px-5 py-3.5 text-[15px]"><KeyRound size={18} className="text-leaf" aria-hidden /> Password for every demo login: <strong className="font-mono">{DEMO_PASSWORD}</strong></motion.p>
         </Stagger>
         <Stagger className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-6">

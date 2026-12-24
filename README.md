@@ -1,6 +1,6 @@
 # EduEase
 
-One verified passport for every student in Punjab, from class 1 to a first job.
+One verified profile for every student in Punjab, from class 1 to a first job.
 A prototype for HackX 2026, built with Next.js (App Router), TypeScript, Tailwind CSS and Framer Motion.
 
 All people, schools, foundations, employers, awards and amounts are invented.
@@ -33,31 +33,31 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 On a hosted server, put `ANTHROPIC_API_KEY=...` in `.env.local` (it is never committed). `EDUEASE_MODEL` picks another model; the default is `claude-opus-5-6`.
 
-There are five separate apps. Each has its own address, sign-in, colour and screens, and none shows another's.
+EduEase is one app with five roles: student, school, government, NGO and employer. Each role has its own address, sign-in, colour and screens, and none shows another's.
 Start at http://localhost:3000. It links to every demo login. Tap a person, then *Sign in*.
 
 The username is the name in small letters with a dot, such as `nadia.rehman`. The password is `EduEase-2026` for everyone.
-A login opens only its own app.
+A login opens only its own role.
 
-| App | Address | Accounts | What they do |
+| Role | Address | Accounts | What they do |
 | --- | --- | --- | --- |
-| Student | http://localhost:3000/student | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Passport, career tree, quizzes, jobs, school, rewards, AI companion, private support |
-| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Solve reported problems, open student records, decide requests and rewards, set the points table and prices, verify employers and jobs, see every school and payment |
-| NGO | http://localhost:3000/ngo | Omar Siddique, Roshan Kal. Hira Malik, Taleem Dost | Their own giving, groups of students to fund, the public ledger |
-| School | http://localhost:3000/school | Naveed Akhtar, Township. Rabia Aslam, Samanabad | Verify certificates and quizzes, marks, register, units, homework, notices, awards, handing over rewards, complaints, reviews |
+| Student | http://localhost:3000/student | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Profile, career tree, quizzes, jobs, school, rewards, AI companion, private support, settings |
+| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Insights (schools side by side, students to watch, funding gap, report download), solve reported problems, open student records, decide requests and rewards, set the points table and prices, verify employers and jobs, see every school and payment |
+| NGO | http://localhost:3000/ngo | Omar Siddique, Roshan Kal. Hira Malik, Taleem Dost | Impact (plan a budget across groups, ledger check, board report), their own giving, groups of students to fund, the public ledger |
+| School | http://localhost:3000/school | Naveed Akhtar, Township. Rabia Aslam, Samanabad | Needs help (early warning from marks and register, weak subjects, class report), verify certificates and quizzes, marks, register, units, homework, notices, awards, handing over rewards, complaints, reviews |
 | Employers | http://localhost:3000/jobs | Kashif Raza, Punjab Public Libraries. Maryam Iqbal, Chenab Softworks | Post jobs, read checked CVs, shortlist, interview, hire |
 
-Open the apps in separate tabs of one browser. A decision in one tab shows in the others at once.
-The round button at the top right logs out, switches account in that app, or resets the demo data.
+Open the roles in separate tabs of one browser. A decision in one tab shows in the others at once.
+The round button at the top right logs out, switches account in that role, or resets the demo data.
 The reducer checks the account too, so a donor can't approve a request, an officer can't fund a group, and nobody but the student can spend their points or write in their name.
 
 The government account can open any student's record, but not silently. The officer picks a reason, the opening is logged,
-and the student sees it on their passport. A private hardship reason and the name on an anonymous complaint stay hidden.
+and the student sees it on their profile. A private hardship reason and the name on an anonymous complaint stay hidden.
 
 ## Five-minute demo
 
 1. **Student.** Sign in as Hamza. The District Merit Stipend and the Young Scientist Award pop up with the reasons he matches. Close them.
-   His passport shows *What you are strong in*: Science and Maths is Standout because of his tests and the science fair.
+   His profile shows *What you are strong in*: Science and Maths is Standout because of his tests and the science fair.
 2. **Verified CV.** Choose *Preview the CV*, then *Test it: change a mark to 98%*. The signature fails at once.
 3. **Pathways.** In *Medicine*, tap a step to light up its routes. Then tap *Pre-Medical to Computer Science* under *Can I change field?*
    Quizzes with camera supervision are in the second tab.
@@ -86,7 +86,7 @@ supervised quizzes, certificates and attendance each count, and every level show
 
 ## Points and rewards
 
-Points are for rewards only. One point is worth one rupee, so points are kept scarce. These are proposed values. The government app can change every one.
+Points are for rewards only. One point is worth one rupee, so points are kept scarce. These are proposed values. The government role can change every one.
 
 | What | Points |
 | --- | --- |
@@ -131,13 +131,34 @@ An employer sees a name, class, average, Strong areas and the signed records, ne
 
 Matching can miss an issue described in very different words, so every complaint is still listed on its own.
 
+## Student settings
+
+The gear in the student's top bar opens *Settings*. The student can change only what is theirs: Urdu or English, guardian
+recovery (if they lose their phone, their guardian can help get the profile back; off means a visit to a facilitation
+centre), whether employers see their strong areas, whether new matches pop up, and their own phone number for alerts,
+which is kept masked. Name, B-Form, date of birth, school and signed records are shown but can't be changed there,
+because they are signed. *Download my data* saves everything EduEase keeps about the student, including who opened
+their record and why.
+
+## Tools for schools, the district and donors
+
+- **School, Needs help.** An early-warning list from marks and today's register: low average, a weak subject, a drop on
+  the last test, absent or late. It suggests a step, such as extra help in Physics, and the teacher decides. Weak spots
+  by subject and a class report to download.
+- **Government, Insights.** Schools side by side with the one that most needs a visit first, students to watch with
+  masked names, everything past its deadline, the funding gap by group and a district report to download with no names.
+- **NGO, Impact.** Type a budget and EduEase splits it across groups, the least funded first. Nothing is paid until the
+  donor presses *Fund this plan* and confirms. It also checks the public ledger and downloads a report for the board.
+
+Reports are made in the browser and a cell that looks like a formula is saved as plain text.
+
 ## Urdu
 
 The student app has an *اردو* button in the top bar. It switches every screen of the student app to Urdu, right to left:
 navigation, buttons, cards, empty states, the quiz room, school, rewards, support, programme names and the companion's
 fixed replies (`src/data/urdu.ts`, `src/data/urduScreens.ts`, and `src/components/shell/UrduText.tsx`, which swaps any
 on-screen text that has an Urdu entry and puts the English back when switched off). Names, numbers, signed records,
-the career tree and quiz questions stay as written. The choice is kept in this browser. The other four apps stay in English.
+the career tree and quiz questions stay as written. The choice is kept in this browser. The other four roles stay in English.
 
 ## The language model
 
@@ -209,17 +230,17 @@ a real service must keep them on a server.
 | Quiz supervision | Real camera and microphone checks on the device. Nothing leaves it |
 | Accounts | Demo usernames and one public password, checked in the browser. They protect nothing. A real service needs a server |
 | Government, NGO, employer, school and NADRA links | Simulated. There is no payment, delivery or outside service |
-| Separate apps | Real separate pages and code. A real service also needs separate logins checked on a server |
-| Data | Shared by the five apps in this browser only. It starts again after 12 hours, or when you reset it |
+| Separate roles | Real separate pages and code. A real service also needs separate logins checked on a server |
+| Data | Shared by the five roles in this browser only. It starts again after 12 hours, or when you reset it |
 
 ## Where things are
 
 ```
-src/app/                  the start page, one page for each app, layout and global styles
-src/components/apps/      the five apps and the screens each one has
+src/app/                  the start page, one page for each role, layout and global styles
+src/components/apps/      the five roles and the screens each one has
 src/components/ui/        glass cards, liquid buttons, tabs, sheets, rings
 src/components/shell/     top bar, side bar, dock, page transitions
-src/components/passport/  passport card, points summary, ledger, Verified CV
+src/components/passport/  profile card, points summary, ledger, Verified CV
 src/components/pathways/  career tree, quizzes, the supervised quiz room, jobs
 src/components/start/     the start page that links the demo logins
 src/components/auth/      the sign-in page and its account list

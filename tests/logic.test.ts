@@ -10,6 +10,8 @@ import { gaze } from "@/lib/companion";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@/lib/agent";
 import { impactOf } from "@/lib/impact";
+import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insights";
+import { toCsv } from "@/lib/download";
 import { shareable, strengthsOf } from "@/lib/strengths";
 import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
 import { translate } from "@/lib/language";
@@ -566,7 +568,7 @@ describe("strengths profile", () => {
 
 describe("Urdu", () => {
   it("translates, fills gaps, and falls back to English", () => {
-    expect(translate("ur", "Passport")).toBe("پاسپورٹ");
+    expect(translate("ur", "Profile")).toBe("پروفائل");
     expect(translate("ur", "What do you need, {name}?", { name: "Hamza" })).toBe("Hamza، آپ کو کیا چاہیے؟");
     expect(translate("ur", "Something with no Urdu yet")).toBe("Something with no Urdu yet");
     expect(translate("en", "Passport")).toBe("Passport");
@@ -577,5 +579,71 @@ describe("Urdu", () => {
   });
   it("keeps every gap in the Urdu text", () => {
     for (const [en, ur] of Object.entries(URDU)) expect(ur.match(/\{\w+\}/g) ?? []).toEqual(en.match(/\{\w+\}/g) ?? []);
+  });
+});
+
+describe("student settings", () => {
+  it("lets only the student change their own settings, and keeps a phone number masked", () => {
+    const start = initialState(NOW);
+    expect(play(start, { type: "sign-in", id: "gov-lahore" }, { type: "prefs", patch: { shareStrengths: false } }).prefs.hamza.shareStrengths).toBe(true);
+    let s = play(start, { type: "sign-in", id: "hamza" }, { type: "prefs", patch: { phone: "12345" } });
+    expect(s.prefs.hamza.phone).toBe("");
+    s = play(s, { type: "prefs", patch: { phone: "0300 1234567" } });
+    expect(s.prefs.hamza.phone).toBe("03•• ••••567");
+    expect(JSON.stringify(s.prefs)).not.toContain("1234567");
+    expect(play(s, { type: "view", view: "settings" }).view).toBe("settings");
+    expect(play(start, { type: "sign-in", id: "gov-lahore" }, { type: "view", view: "settings" }).view).not.toBe("settings");
+  });
+
+  it("keeps strengths from employers when the student turns sharing off", () => {
+    const s = play(initialState(NOW), { type: "sign-in", id: "ayesha" }, { type: "prefs", patch: { shareStrengths: false } }, { type: "job-apply", id: "library-job", now: NOW });
+    const mine = s.applications.find((a) => a.studentId === "ayesha")!;
+    expect(mine.strengths).toEqual([]);
+    expect(mine.strengthsHidden).toBe(true);
+  });
+
+  it("opens the new screens for their own role only", () => {
+    const start = initialState(NOW);
+    expect(play(start, { type: "sign-in", id: "staff-township" }, { type: "view", view: "watch" }).view).toBe("watch");
+    expect(play(start, { type: "sign-in", id: "gov-lahore" }, { type: "view", view: "insights" }).view).toBe("insights");
+    expect(play(start, { type: "sign-in", id: "org-roshan" }, { type: "view", view: "impact" }).view).toBe("impact");
+    expect(play(start, { type: "sign-in", id: "hamza" }, { type: "view", view: "insights" }).view).not.toBe("insights");
+  });
+});
+
+describe("insights for schools, the district and donors", () => {
+  it("puts a struggling or absent student first on the watch list", () => {
+    const s = initialState(NOW);
+    const list = watchList("township", s.marks, { ...s.register, "tw-05": "absent" });
+    expect(list[0]!.score).toBeGreaterThan(0);
+    expect(list.find((w) => w.id === "tw-05")!.reasons).toContain("Absent today");
+    expect(list.at(-1)!.score).toBe(0);
+  });
+
+  it("never plans past the budget and helps the least funded group first", () => {
+    const { cohorts } = initialState(NOW);
+    const plan = planBudget(cohorts, 500000);
+    expect(plan.spent).toBeLessThanOrEqual(500000);
+    expect(plan.spent + plan.left).toBe(500000);
+    expect(plan.rows[0]!.id).toBe("LHR-RTS");
+    expect(planBudget(cohorts, 1000).rows).toHaveLength(0);
+  });
+
+  it("funds a plan only through the donor's own presses", () => {
+    let s = play(initialState(NOW), { type: "sign-in", id: "org-roshan" });
+    const before = s.funding.length;
+    for (const r of planBudget(s.cohorts, 200000).rows) s = play(s, { type: "fund", cohortId: r.id, students: r.students, now: NOW });
+    expect(s.funding.length).toBeGreaterThan(before);
+    expect(firstBrokenBlock(s.funding)).toBe(-1);
+  });
+
+  it("writes reports a spreadsheet can't run", () => {
+    expect(toCsv([["=HYPERLINK(1)", "a\"b", 5]])).toBe('\uFEFF"\'=HYPERLINK(1)","a""b","5"');
+  });
+
+  it("compares every school", () => {
+    const s = initialState(NOW);
+    expect(compareSchools(s, NOW)).toHaveLength(2);
+    expect(fundingGap(s.cohorts).students).toBe(s.cohorts.reduce((n, c) => n + c.students - c.funded, 0));
   });
 });

@@ -1,21 +1,24 @@
-import { Banknote, Briefcase, ClipboardCheck, FileCheck, Gift, HandHeart, IdCard, LayoutDashboard, MessageSquareWarning, NotebookPen, Route, School, ScrollText, Sparkles, Star, UsersRound } from "lucide-react";
+import { Banknote, Briefcase, ChartColumn, Settings, Sprout, TriangleAlert, ClipboardCheck, FileCheck, Gift, HandHeart, IdCard, LayoutDashboard, MessageSquareWarning, NotebookPen, Route, School, ScrollText, Sparkles, Star, UsersRound } from "lucide-react";
 import { schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
 
 export const NAV: Record<ViewId, { label: string; Icon: typeof IdCard }> = {
-  passport: { label: "Passport", Icon: IdCard },
+  passport: { label: "Profile", Icon: IdCard },
   pathways: { label: "Pathways", Icon: Route },
   school: { label: "School", Icon: School },
   rewards: { label: "Rewards", Icon: Gift },
   companion: { label: "Ask AI", Icon: Sparkles },
   support: { label: "Support", Icon: HandHeart },
+  settings: { label: "Settings", Icon: Settings },
   overview: { label: "Overview", Icon: LayoutDashboard },
+  watch: { label: "Needs help", Icon: TriangleAlert },
   classes: { label: "Class", Icon: NotebookPen },
   concerns: { label: "Complaints", Icon: MessageSquareWarning },
   feedback: { label: "Reviews", Icon: Star },
   checks: { label: "Verify", Icon: ClipboardCheck },
   district: { label: "District", Icon: LayoutDashboard },
+  insights: { label: "Insights", Icon: ChartColumn },
   requests: { label: "Requests", Icon: FileCheck },
   "rewards-desk": { label: "Rewards", Icon: Gift },
   schools: { label: "Schools", Icon: School },
@@ -24,6 +27,7 @@ export const NAV: Record<ViewId, { label: string; Icon: typeof IdCard }> = {
   complaints: { label: "Problems", Icon: MessageSquareWarning },
   funding: { label: "Funding", Icon: Banknote },
   giving: { label: "My giving", Icon: LayoutDashboard },
+  impact: { label: "Impact", Icon: Sprout },
   groups: { label: "Groups", Icon: UsersRound },
   ledger: { label: "Ledger", Icon: ScrollText },
   hiring: { label: "Overview", Icon: LayoutDashboard },

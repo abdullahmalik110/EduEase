@@ -4,7 +4,8 @@ import { URDU_SCREENS } from "./urduScreens";
 export const URDU: Record<string, string> = {
   ...URDU_SCREENS,
   // Navigation
-  Passport: "پاسپورٹ",
+  Profile: "پروفائل",
+  Settings: "ترتیبات",
   Pathways: "راستے",
   School: "اسکول",
   Rewards: "انعامات",

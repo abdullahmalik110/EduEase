@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Languages, Lock, LogOut, RotateCcw, Star, UsersRound } from "lucide-react";
+import { Languages, Lock, LogOut, RotateCcw, Settings, Star, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { accountById } from "@/data/schools";
 import { ageAt, formatNationalId } from "@/lib/format";
@@ -45,6 +45,10 @@ export function TopBar() {
               className="glass-inset flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-leaf-deep">
               <Languages size={15} aria-hidden /><span className="max-[379px]:sr-only">{lang === "ur" ? "English" : "اردو"}</span>
             </button>
+            <button type="button" onClick={() => dispatch({ type: "view", view: "settings" })} aria-label="Settings" aria-current={state.view === "settings" ? "page" : undefined}
+              className={`grid size-11 shrink-0 place-items-center rounded-full max-[359px]:hidden ${state.view === "settings" ? "liquid-leaf text-white" : "glass-inset text-leaf-deep"}`}>
+              <Settings size={18} aria-hidden />
+            </button>
           </>
         ) : (
           <span className="glass-inset mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold"><Mark size={15} className="shrink-0 text-leaf" aria-hidden /><span className="truncate">{account.org ?? schoolOf(state).name}</span></span>
@@ -58,6 +62,7 @@ export function TopBar() {
           <span className="liquid-clear grid size-14 shrink-0 place-items-center rounded-full text-lg font-bold">{initials(account.name)}</span>
           <div className="min-w-0"><p className="text-lg font-bold">{account.name}</p><p className="text-soft">{account.role}</p></div>
         </div>
+        {asStudent && <LiquidButton size="lg" tone="clear" className="mt-4 w-full" onClick={() => { dispatch({ type: "view", view: "settings" }); setOpen(false); }}><Settings size={18} aria-hidden /> Settings</LiquidButton>}
         <LiquidButton size="lg" className="mt-4 w-full" onClick={() => dispatch({ type: "sign-out" })}><LogOut size={18} aria-hidden /> Log out</LiquidButton>
         <h3 className="mt-7 flex items-center gap-2 font-bold"><UsersRound size={18} aria-hidden /> Switch account</h3>
         <div className="mt-3"><AccountList current={state.account} onPick={(id) => { dispatch({ type: "sign-in", id }); setOpen(false); }} /></div>

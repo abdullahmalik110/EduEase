@@ -24,13 +24,13 @@ export function PassportCard({ className = "" }: { className?: string }) {
   const recovery = state.recovery[student.id];
   const steps = [
     { title: "B-Form", note: formatDate(student.dateOfBirth + 40 * DAY), done: true },
-    { title: "EduEase passport", note: "Active", done: true },
+    { title: "EduEase profile", note: "Active", done: true },
     { title: "CNIC at 18", note: adult ? "Same number, issued" : `In ${timeUntil(adultAt)}`, done: adult },
   ];
   const mrz = [`I<PAK${student.nationalId}`, student.mrzName].map((l) => l.padEnd(30, "<"));
 
   return (
-    <Glass className={`relative flex flex-col overflow-hidden ${className}`} aria-label="Student passport">
+    <Glass className={`relative flex flex-col overflow-hidden ${className}`} aria-label="Student profile">
       <Guilloche className="absolute -top-28 -right-36 size-[500px] opacity-30 [mask-image:linear-gradient(to_right,transparent_15%,black_75%)]" />
       <div className="relative flex items-start gap-4 sm:gap-5">
         <div aria-hidden className="grid size-20 shrink-0 place-items-center rounded-[26px] bg-linear-to-br from-sky-tint via-white to-mint text-3xl font-extrabold text-leaf-deep shadow-[inset_0_2px_2px_white,0_8px_20px_-8px_rgb(24_52_88/0.3)] sm:size-24">{initials(student.name)}</div>

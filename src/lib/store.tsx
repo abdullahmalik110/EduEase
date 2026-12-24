@@ -13,9 +13,9 @@ import { initialState, reducer, sessionOf, viewsFor, worldOf, type Action, type 
 import { isLive } from "./summary";
 import type { HardshipReason, JobApplication, MatchResult, Portal, SignedRecord, Student, SupportCase } from "./types";
 
-/** One shared copy of the data for all five apps in this browser. */
+/** One shared copy of the data for all five roles in this browser. */
 // Raised when the saved shape changes (jobs and applications now carry strengths), so an old copy is replaced, not misread.
-const WORLD_KEY = "eduease-world-4";
+const WORLD_KEY = "eduease-world-5";
 /** Each app keeps its own sign-in, so an officer and a student can be open side by side. */
 const sessionKey = (portal: Portal) => `eduease-session-1-${portal}`;
 /** Deadlines are relative to the start, so an old copy is replaced instead of showing everything late. */

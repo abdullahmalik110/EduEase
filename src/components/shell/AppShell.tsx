@@ -19,7 +19,7 @@ import { UrduText } from "./UrduText";
 export type Views = Partial<Record<ViewId, () => ReactNode>>;
 interface Props { portal: Portal; views: Views; /** Shown over every view, such as the student's companion. */ extras?: ReactNode }
 
-/** The frame that all five apps share. Each app brings only its own views, so no app ships another's screens. */
+/** The frame that all five roles share. Each role brings only its own views, so no role ships another's screens. */
 export function AppShell({ portal, views, extras }: Props) {
   // Sheets are drawn outside this element, so the colour is also set on the document.
   useEffect(() => { document.documentElement.dataset.portal = portal; }, [portal]);

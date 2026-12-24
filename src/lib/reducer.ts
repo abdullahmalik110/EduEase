@@ -13,7 +13,7 @@ import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
   AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, Evidence, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
-  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
+  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentPrefs, StudentView, SubjectId, SupportCase,
   TeacherRating, Urgency, ViewId, WatchEvent,
 } from "./types";
 import { WARNING_LIMIT, warnings } from "./watch";
@@ -24,10 +24,10 @@ export interface Toast {
   detail?: string;
 }
 
-export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "support"];
-export const STAFF_VIEWS: StaffView[] = ["overview", "checks", "classes", "concerns", "feedback"];
-export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding"];
-export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "groups", "ledger"];
+export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "support", "settings"];
+export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes", "concerns", "feedback"];
+export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding"];
+export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger"];
 export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts"];
 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
@@ -44,10 +44,10 @@ const ONLY: Partial<Record<Action["type"], Portal>> = {
   // A student's own actions. Without these, a signed-in officer or school could spend a student's points or speak in their name.
   redeem: "student", quiz: "student", "quiz-finish": "student", "job-apply": "student", "application-withdraw": "student", "claim-add": "student",
   "complaint-add": "student", "complaint-close": "student", "complaint-reopen": "student", review: "student", "case-withdraw": "student",
-  recovery: "student", homework: "student",
+  recovery: "student", homework: "student", prefs: "student",
 };
 
-/** Shared by all five apps. Saved in the browser, so an approval in one tab shows in another. */
+/** Shared by all five roles. Saved in the browser, so an approval in one tab shows in another. */
 export interface World {
   /** When this copy of the demo began. All its dates are relative to that moment. */
   seededAt: number;
@@ -59,6 +59,7 @@ export interface World {
   /** Best number of correct answers, by student and subject. */
   quizBest: Record<StudentId, Partial<Record<SubjectId, number>>>;
   recovery: Record<StudentId, boolean>;
+  prefs: Record<StudentId, StudentPrefs>;
   /** Programmes already shown in the popup, so each appears once. */
   announced: Record<StudentId, string[]>;
   /** Views that changed while the student was not looking. They get a red dot. */
@@ -149,6 +150,7 @@ export type Action =
   | { type: "check-accept"; id: string; now: number }
   | { type: "check-retake"; id: string }
   | { type: "recovery" }
+  | { type: "prefs"; patch: Partial<StudentPrefs> }
   | { type: "redeem"; rewardId: string; now: number }
   | { type: "quiz"; subject: SubjectId; correct: number; now: number }
   | { type: "run"; run: AgentRun }
@@ -173,13 +175,15 @@ const rated = (c: ComplaintSeed): Complaint => {
   return { ...c, urgency, urgencyWhy: why, urgencyBy: "ai", evidence: [] };
 };
 
+export const defaultPrefs = (): StudentPrefs => ({ shareStrengths: true, popups: true, phone: "" });
+
 export function initialState(now: number): AppState {
   const cohorts = seedCohorts();
   return {
     account: null, view: "passport", studentId: "hamza", popup: [], run: null, sheets: 0, toasts: [],
     seededAt: now, students: seedStudents(now),
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
-    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
+    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, prefs: { hamza: defaultPrefs(), ayesha: defaultPrefs() }, announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
     marks: seedMarks(now), register: seedToday(), units: {}, homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
     reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now).map(rated), quizChecks: [], claims: seedClaims(now), access: [],
     pointRules: defaultRules(), boardBands: defaultBands(), rewards: seedRewards(), orders: seedOrders(now),
@@ -380,8 +384,21 @@ export function reducer(state: AppState, action: Action): AppState {
       return toast(
         { ...state, recovery: { ...state.recovery, [state.studentId]: on } }, "recovery",
         on ? "Guardian recovery is on" : "Guardian recovery is off",
-        on ? `${student.guardian.name} can help restore this passport.` : "Only a visit to a facilitation centre can restore it now.",
+        on ? `${student.guardian.name} can help restore this profile.` : "Only a visit to a facilitation centre can restore it now.",
       );
+    }
+    case "prefs": {
+      const p = action.patch;
+      const phone = p.phone === undefined ? undefined : p.phone.replace(/[\s-]/g, "");
+      // Only a Pakistani mobile number is kept, and only its last three digits are shown again.
+      if (phone !== undefined && phone !== "" && !/^03\d{9}$/.test(phone)) return state;
+      const next: StudentPrefs = {
+        ...state.prefs[state.studentId],
+        ...(p.shareStrengths === undefined ? {} : { shareStrengths: p.shareStrengths }),
+        ...(p.popups === undefined ? {} : { popups: p.popups }),
+        ...(phone === undefined ? {} : { phone: phone && `03•• ••••${phone.slice(-3)}` }),
+      };
+      return toast({ ...state, prefs: { ...state.prefs, [state.studentId]: next } }, "prefs", "Settings saved", "Only you can change these.");
     }
     case "redeem": {
       const reward = state.rewards.find((x) => x.id === action.rewardId);
@@ -437,7 +454,7 @@ export function reducer(state: AppState, action: Action): AppState {
       });
       for (const id of action.attended) next = line(id, "unitClasses", "Every class attended");
       for (const id of action.finished) next = line(id, "unitDone", "Unit finished");
-      return toast(pingSchool(next, school.id), "unit", `${course.subject} unit ${unit.done + 1} finished`, "Points are on each student's passport.");
+      return toast(pingSchool(next, school.id), "unit", `${course.subject} unit ${unit.done + 1} finished`, "Points are on each student's profile.");
     }
     case "claim-add": {
       if (state.claims.some((c) => c.personId === student.id && c.status !== "refused" && c.title.toLowerCase() === action.title.toLowerCase())) return toast(state, "claim", "Already sent", "Your school has this certificate.");
@@ -509,7 +526,8 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!job || jobBlock(student, job, action.now, state.marks) || state.applications.some((a) => a.jobId === job.id && a.studentId === student.id && a.status !== "withdrawn")) return state;
       const application: JobApplication = {
         id: `JA-${310 + state.applications.length}`, jobId: job.id, studentId: student.id, name: student.name, classLabel: student.classLabel,
-        average: averageMark(state.marks, student.id) ?? 0, strengths: shareable(student, state.marks),
+        average: averageMark(state.marks, student.id) ?? 0,
+        strengths: state.prefs[student.id].shareStrengths ? shareable(student, state.marks) : [], strengthsHidden: !state.prefs[student.id].shareStrengths,
         records: student.records.filter((x) => x.kind !== "attendance").map((x) => (x.percent === undefined ? x.title : `${x.title}, ${x.percent}%`)),
         status: "sent", at: action.now, events: [event(action.now, "Student", "Applied with the Verified CV")],
       };
@@ -548,13 +566,13 @@ export function reducer(state: AppState, action: Action): AppState {
       const hardship = found.kind === "hardship";
       let next = withCase(state, found.id, (c) => ({
         ...c, status: "approved",
-        events: [...c.events, { at: action.now, actor: "Government reviewer", text: hardship ? "Approved. Now visible to foundations as part of a masked group" : "Approved. Award letter added to the passport" }],
+        events: [...c.events, { at: action.now, actor: "Government reviewer", text: hardship ? "Approved. Now visible to foundations as part of a masked group" : "Approved. Award letter added to the profile" }],
       }));
       if (hardship) {
         const cohortId = cohortFor(found, state.students);
         next = { ...next, cohorts: next.cohorts.map((k) => (k.id === cohortId ? { ...k, students: k.students + 1 } : k)) };
       }
-      return news(toast(next, `ok-${found.id}`, `${found.ticket} approved`, found.studentId ? `${state.students[found.studentId].name.split(" ")[0]}'s passport is updated.` : hardship ? "The student joins a masked donor group." : "The student has been told."), found);
+      return news(toast(next, `ok-${found.id}`, `${found.ticket} approved`, found.studentId ? `${state.students[found.studentId].name.split(" ")[0]}'s profile is updated.` : hardship ? "The student joins a masked donor group." : "The student has been told."), found);
     }
     case "case-visit": {
       const found = state.cases.find((c) => c.id === action.id);

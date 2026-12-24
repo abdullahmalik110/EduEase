@@ -18,7 +18,8 @@ export function OpportunityPopup() {
   const eligible = matches.filter((m) => m.eligible && m.programme.kind !== "aid" && !applied.has(m.programme.id));
   const fresh = eligible.filter((m) => !state.announced[student.id].includes(m.programme.id)).map((m) => m.programme.id);
   const freshKey = fresh.join();
-  const clear = state.sheets === 0 && !state.run && state.popup.length === 0;
+  // The student can turn these off in Settings. Matches still wait in Ask AI and Pathways.
+  const clear = state.prefs[student.id].popups && state.sheets === 0 && !state.run && state.popup.length === 0;
 
   useEffect(() => {
     if (!freshKey || !clear) return;
