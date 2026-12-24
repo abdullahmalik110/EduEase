@@ -169,6 +169,15 @@ counted as having left.
 - Both are simulated: they are recorded in the app and never sent. The student sees every text sent about them in
   *Settings*, and the school sees its notes in *Needs help*.
 
+## Speaking and listening
+
+In *Ask AI* the student can press the microphone and speak in Urdu or English, depending on their language in Settings.
+What was heard goes into the box first, so they can read and fix it before sending. Under each answer, *Listen* reads it
+aloud, in Urdu where the device has an Urdu voice and the answer has an Urdu version, and in English otherwise.
+Both use the browser's own speech features and nothing goes to our server, but some browsers turn speech into text with
+their maker's online service, and the app says so next to the microphone. Where a browser has neither feature, the
+buttons don't show.
+
 ## Tools for schools, the district and donors
 
 - **School, Needs help.** An early-warning list from marks and today's register: low average, a weak subject, a drop on

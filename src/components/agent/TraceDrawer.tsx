@@ -1,11 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronRight, CircleAlert, EyeOff, LoaderCircle, Lock, Phone, UserRoundCheck, Zap } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, EyeOff, LoaderCircle, Lock, Phone, UserRoundCheck, Volume2, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { programmeById } from "@/data/mockData";
 import { runDone } from "@/lib/agent";
+import { useLang, useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
+import { canSpeak, speak, stopSpeaking } from "@/lib/voice";
 import type { AgentRun, AgentStage, StudentView, TraceLine } from "@/lib/types";
 import { LiquidButton } from "../ui/LiquidButton";
 import { LIQUID, SETTLE } from "../ui/motion";
@@ -105,6 +107,7 @@ function Outcome({ run }: { run: AgentRun }) {
   return (
     <motion.section initial={{ opacity: 0, y: 26, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SETTLE} className="glass-inset rounded-[28px] bg-white/85! p-5" role="status">
       <p className="text-lg leading-snug font-bold">{run.reply}</p>
+      <Listen text={run.reply} />
       {run.safety && (
         <div className="mt-4 grid grid-cols-2 gap-3">
           {[["1122", "Rescue"], ["1121", "Child protection"]].map(([n, label]) => <a key={n} href={`tel:${n}`} className="flex min-h-14 items-center gap-3 rounded-3xl bg-rose-tint px-4 font-bold text-rose-ink"><Phone size={18} aria-hidden /><span>{n}<span className="block text-xs font-semibold">{label}</span></span></a>)}
@@ -131,5 +134,27 @@ function Outcome({ run }: { run: AgentRun }) {
       )}
       {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Profile", rewards: "Open Rewards", companion: "Open Companion", settings: "Open Settings" }[run.suggestView]}</LiquidButton>}
     </motion.section>
+  );
+}
+
+/** Reads the answer aloud, in Urdu where the device has an Urdu voice and the answer has an Urdu version. */
+function Listen({ text }: { text: string }) {
+  const lang = useLang();
+  const t = useT();
+  const [can, setCan] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => { setCan(canSpeak()); return stopSpeaking; }, []);
+  if (!can) return null;
+  function play() {
+    const urdu = t(text);
+    if (lang === "ur" && urdu !== text && speak(urdu, "ur")) { setNote(""); return; }
+    speak(text, "en");
+    setNote(lang === "ur" ? t("This device has no Urdu voice, or this answer has no Urdu yet, so it is read in English.") : "");
+  }
+  return (
+    <>
+      <button type="button" onClick={play} className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-leaf"><Volume2 size={17} aria-hidden /> {t("Listen")}</button>
+      {note && <p className="text-sm text-soft">{note}</p>}
+    </>
   );
 }

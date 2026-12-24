@@ -12,6 +12,7 @@ import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@
 import { impactOf } from "@/lib/impact";
 import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insights";
 import { toCsv } from "@/lib/download";
+import { canListen, speak } from "@/lib/voice";
 import { concernsOf, fillName, templateNote } from "@/lib/guardian";
 import { checkLine, historyOf, latestOf, leavingPoints } from "@/lib/history";
 import { shareable, strengthsOf } from "@/lib/strengths";
@@ -716,5 +717,12 @@ describe("notes and alerts to guardians", () => {
     s = play(s, { type: "sign-in", id: "job-library" }, { type: "application-set", id: app.id, status: "shortlisted", note: "", now: NOW });
     expect(s.outbox[0]!.to).toContain("567");
     expect(s.outbox[0]!.text).toContain("shortlisted");
+  });
+});
+
+describe("voice", () => {
+  it("stays quiet where the browser has no speech features", () => {
+    expect(canListen()).toBe(false);
+    expect(speak("Hello", "en")).toBe(false);
   });
 });
