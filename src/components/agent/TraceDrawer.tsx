@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { programmeById } from "@/data/mockData";
 import { runDone } from "@/lib/agent";
 import { useApp } from "@/lib/store";
-import type { AgentRun, AgentStage, TraceLine } from "@/lib/types";
+import type { AgentRun, AgentStage, StudentView, TraceLine } from "@/lib/types";
 import { LiquidButton } from "../ui/LiquidButton";
 import { LIQUID, SETTLE } from "../ui/motion";
 import { Pill, type PillTone } from "../ui/Pill";
@@ -99,7 +99,7 @@ function Masked({ text }: { text: string }) {
 
 function Outcome({ run }: { run: AgentRun }) {
   const { dispatch, apply } = useApp();
-  const go = (view: "passport" | "support" | "pathways" | "companion", tab?: "request" | "government") => { dispatch({ type: "run-close" }); dispatch({ type: "view", view, tab }); };
+  const go = (view: StudentView, tab?: "request" | "government") => { dispatch({ type: "run-close" }); dispatch({ type: "view", view, tab }); };
   const listed = [...run.matches.map((id) => ({ id, ok: true })), ...run.nearMisses.map((id) => ({ id, ok: false }))];
   const filed = run.newCase ?? run.existingCaseId;
   return (
@@ -132,7 +132,7 @@ function Outcome({ run }: { run: AgentRun }) {
           </ul>
         </>
       )}
-      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!, run.suggestView === "support" ? "request" : undefined)}>{run.suggestView === "support" ? "Open Support" : "Open Pathways"}</LiquidButton>}
+      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!, run.suggestView === "support" ? "request" : undefined)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Passport", companion: "Open Companion" }[run.suggestView]}</LiquidButton>}
     </motion.section>
   );
 }

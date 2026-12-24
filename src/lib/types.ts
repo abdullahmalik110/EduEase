@@ -1,7 +1,12 @@
-export type ViewId = "passport" | "pathways" | "companion" | "support";
+export type StudentView = "passport" | "pathways" | "school" | "companion" | "support";
+export type StaffView = "classes" | "concerns" | "feedback" | "checks";
+export type ViewId = StudentView | StaffView;
 export type PortalTab = "request" | "government" | "foundation";
 
 export type StudentId = "hamza" | "ayesha";
+export type StaffId = "staff-township" | "staff-samanabad";
+export type AccountId = StudentId | StaffId;
+export type SchoolId = "township" | "samanabad";
 
 export type RecordKind = "exam" | "attendance" | "certificate" | "quiz";
 
@@ -33,6 +38,7 @@ export interface Student {
   classLevel: number;
   classLabel: string;
   school: string;
+  schoolId: SchoolId;
   district: string;
   incomeMonthly: number;
   attendance: number;
@@ -230,7 +236,7 @@ export interface AgentStage {
 
 export interface Triage {
   reasons: HardshipReason[];
-  wants: ("support" | "scholarships" | "job" | "career" | "quiz")[];
+  wants: ("support" | "scholarships" | "job" | "career" | "quiz" | "complaint")[];
   statedClass?: number;
   urgency: "Urgent" | "Raised" | "Routine";
   safety: boolean;
@@ -253,5 +259,128 @@ export interface AgentRun {
   nearMisses: string[];
   reply: string;
   safety: boolean;
-  suggestView?: ViewId;
+  suggestView?: StudentView;
+}
+
+export interface Teacher {
+  id: string;
+  name: string;
+}
+
+export interface Course {
+  id: string;
+  subject: string;
+  teacher: Teacher;
+  /** The unit being taught now. */
+  unit: string;
+  unitsDone: number;
+  unitsTotal: number;
+}
+
+export interface School {
+  id: SchoolId;
+  name: string;
+  area: string;
+  className: string;
+  head: string;
+  staff: { id: StaffId; name: string; role: string };
+  courses: Course[];
+  /** Everyone in the class, demo student included. */
+  roster: { id: string; name: string }[];
+  /** Start times of the day, in 24-hour form. */
+  periods: string[];
+  /** Course ids by weekday, Monday first. */
+  timetable: string[][];
+  studentCount: number;
+}
+
+export interface Mark {
+  id: string;
+  personId: string;
+  courseId: string;
+  title: string;
+  got: number;
+  of: number;
+  at: number;
+}
+
+export type Presence = "present" | "late" | "absent";
+
+export interface Homework {
+  id: string;
+  schoolId: SchoolId;
+  courseId: string;
+  title: string;
+  dueAt: number;
+}
+
+export interface Notice {
+  id: string;
+  schoolId: SchoolId;
+  title: string;
+  body: string;
+  at: number;
+}
+
+export type SchoolAspect = "teaching" | "safety" | "cleanliness" | "facilities";
+
+export interface SchoolReview {
+  id: string;
+  schoolId: SchoolId;
+  /** Kept so a student can edit their own review. Never shown to the school. */
+  author?: StudentId;
+  ratings: Record<SchoolAspect, number>;
+  comment: string;
+  at: number;
+}
+
+export interface TeacherRating {
+  teacherId: string;
+  author?: StudentId;
+  clear: number;
+  respectful: number;
+}
+
+export type ComplaintKind = "teaching" | "fees" | "facilities" | "records" | "safety" | "conduct";
+export type ComplaintStatus = "sent" | "working" | "answered" | "closed";
+
+export interface Complaint {
+  id: string;
+  schoolId: SchoolId;
+  studentId?: StudentId;
+  kind: ComplaintKind;
+  detail: string;
+  hideName: boolean;
+  authorName: string;
+  /** Safety and staff conduct go past the school, straight to the district officer. */
+  handler: "school" | "district";
+  status: ComplaintStatus;
+  dueAt: number;
+  events: CaseEvent[];
+}
+
+export type WatchKind =
+  | "left" | "fullscreen" | "camera" | "microphone" | "noface" | "people" | "phone" | "away" | "voice" | "copy" | "screen" | "fast";
+
+export interface WatchEvent {
+  kind: WatchKind;
+  /** Seconds since the quiz began. */
+  second: number;
+  weight: number;
+}
+
+/** The record of one supervised attempt. It holds times and reasons, never pictures or sound. */
+export interface QuizCheck {
+  id: string;
+  studentId: StudentId;
+  subject: SubjectId;
+  correct: number;
+  total: number;
+  questions: string[];
+  events: WatchEvent[];
+  stopped: boolean;
+  /** "clear" was counted at once. "held" waits for a teacher. */
+  status: "clear" | "held" | "accepted" | "retake";
+  points: number;
+  at: number;
 }

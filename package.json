@@ -11,11 +11,14 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "predev": "node scripts/copy-vision.mjs",
+    "prebuild": "node scripts/copy-vision.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@noble/curves": "^2.5.2",
     "@noble/hashes": "^2.5.1",
     "framer-motion": "^15.0.3",

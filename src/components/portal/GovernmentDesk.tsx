@@ -1,28 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Clock, Eye, EyeOff, MapPin, School, TriangleAlert } from "lucide-react";
+import { Check, Eye, EyeOff, MapPin, School, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { formatCountdown, formatPkr, HOUR } from "@/lib/format";
+import { formatPkr } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { SchoolTask, SupportCase } from "@/lib/types";
-import { useNow } from "@/lib/useNow";
 import { STATUS } from "../passport/SupportStatus";
 import { Glass, Stagger } from "../ui/Glass";
 import { LiquidButton } from "../ui/LiquidButton";
 import { LIQUID, SETTLE } from "../ui/motion";
 import { Pill } from "../ui/Pill";
 import { Segmented } from "../ui/Segmented";
+import { Timer } from "../ui/Timer";
+import { AnswerBox } from "../staff/AnswerBox";
+import { ComplaintTrail } from "../school/ComplaintTrail";
+import { COMPLAINT_KINDS, SCHOOLS } from "@/data/schools";
 
 type Filter = "pending" | "hardship" | "application" | "decided";
 const PENDING = (c: SupportCase) => c.status === "review" || c.status === "visit";
-
-function Timer({ dueAt }: { dueAt: number }) {
-  const now = useNow(1000);
-  const left = dueAt - now;
-  const tone = left < 0 ? "rose" : left < 4 * HOUR ? "amber" : "plain";
-  return <Pill tone={tone} className="tabular-nums"><Clock size={13} aria-hidden />{left < 0 ? `${formatCountdown(left)} late` : `${formatCountdown(left)} left`}</Pill>;
-}
 
 export function GovernmentDesk() {
   const { state } = useApp();
@@ -36,6 +32,7 @@ export function GovernmentDesk() {
   // The student's own live case stays on top, then the least time left.
   const rows = [...lists[filter]].sort((a, b) => Number(!!b.studentId) - Number(!!a.studentId) || a.dueAt - b.dueAt);
   const tasks = [...state.tasks].sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || a.dueAt - b.dueAt);
+  const complaints = state.complaints.filter((c) => c.handler === "district");
   return (
     <div className="grid items-start gap-6 lg:grid-cols-12">
       <section className="lg:col-span-7">
@@ -45,7 +42,25 @@ export function GovernmentDesk() {
         {rows.length === 0 && <p className="glass mt-2 rounded-[28px] p-6 text-soft">{filter === "decided" ? "No decisions yet." : "The queue is clear."}</p>}
         <ul className="mt-2 grid gap-4"><AnimatePresence mode="popLayout" initial={false}>{rows.map((c) => <CaseCard key={c.id} item={c} />)}</AnimatePresence></ul>
       </section>
-      <Stagger className="lg:col-span-5">
+      <Stagger className="grid gap-6 lg:col-span-5">
+        {complaints.length > 0 && (
+          <Glass className="ring-2 ring-leaf/60">
+            <h2 className="text-xl font-bold">Student complaints</h2>
+            <p className="text-[15px] text-soft">About safety or staff, or not solved by the school.</p>
+            <ul>
+              {complaints.map((c) => (
+                <li key={c.id} className="border-b border-[#dbe5f0]/80 py-4 last:border-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-sm font-semibold">{c.id}</span>{c.status === "sent" || c.status === "working" ? <Timer dueAt={c.dueAt} /> : <Pill tone={c.status === "closed" ? "leaf" : "iris"}>{c.status === "closed" ? "Solved" : "Waiting for the student"}</Pill>}</div>
+                  <p className="mt-1.5 font-bold">{COMPLAINT_KINDS[c.kind].label}</p>
+                  <p className="text-[15px]">{c.detail}</p>
+                  <p className="text-sm text-soft">{c.authorName}, {SCHOOLS[c.schoolId].name}</p>
+                  <ComplaintTrail complaint={c} />
+                  <AnswerBox complaint={c} />
+                </li>
+              ))}
+            </ul>
+          </Glass>
+        )}
         <Glass>
           <h2 className="text-xl font-bold">Schools and grievances</h2>
           <p className="text-[15px] text-soft">Each has a deadline the public can hold us to.</p>

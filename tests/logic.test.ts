@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { GOALS } from "@/data/careers";
 import { PROGRAMMES, seedCohorts, seedFunding } from "@/data/mockData";
-import { QUIZZES, quizPoints } from "@/data/quizzes";
+import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
 import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
 import { firstBrokenBlock, signRecord, verifyRecord } from "@/lib/crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "@/lib/eligibility";
 import { ageAt, formatNationalId } from "@/lib/format";
-import { initialState, reducer, type Action, type AppState } from "@/lib/reducer";
+import { averageMark, initialState, reducer, triesUsed, type Action, type AppState } from "@/lib/reducer";
+import type { WatchEvent } from "@/lib/types";
+import { createJudge, type Observation } from "@/lib/watch";
 
 const NOW = Date.UTC(2026, 11, 24, 9);
 const play = (state: AppState, ...actions: Action[]) => actions.reduce(reducer, state);
@@ -130,7 +132,7 @@ describe("full journey", () => {
   });
   it("takes a hardship request from the student to a funded term", () => {
     let s = initialState(NOW);
-    s = play(s, { type: "run", run: buildAskRun({ text: "I lost my father" }, ctx(s)) }, { type: "run-close" }, { type: "view", view: "support", tab: "government" });
+    s = play(s, { type: "run", run: buildAskRun({ text: "I lost my father" }, ctx(s)) }, { type: "run-close" }, { type: "sign-in", id: "hamza" }, { type: "view", view: "support", tab: "government" });
     const id = s.cases[0]!.id;
     const before = s.cohorts.find((c) => c.id === "LHR-09-10")!;
     s = play(s, { type: "case-visit", id, now: NOW }, { type: "case-approve", id, now: NOW });
@@ -146,5 +148,85 @@ describe("full journey", () => {
   });
   it("gives every programme at least one rule", () => {
     for (const p of PROGRAMMES) expect(p.rules.length).toBeGreaterThan(0);
+  });
+});
+
+describe("accounts", () => {
+  it("keeps each account to its own views", () => {
+    const student = play(initialState(NOW), { type: "sign-in", id: "hamza" });
+    expect(play(student, { type: "view", view: "checks" }).view).toBe("passport");
+    const staff = play(student, { type: "sign-in", id: "staff-township" });
+    expect(staff.view).toBe("classes");
+    expect(play(staff, { type: "view", view: "passport" }).view).toBe("classes");
+    expect(play(staff, { type: "sign-out" }).account).toBeNull();
+  });
+});
+
+describe("school", () => {
+  const hamza = play(initialState(NOW), { type: "sign-in", id: "hamza" });
+  it("shows new marks to the student and rejects impossible ones", () => {
+    const staff = play(hamza, { type: "sign-in", id: "staff-township" });
+    const s = play(staff, { type: "marks-add", courseId: "phy9", title: "December test", of: 25, now: NOW, marks: [{ personId: "hamza", got: 25 }, { personId: "tw-02", got: 40 }] });
+    expect(s.marks.length).toBe(staff.marks.length + 1);
+    expect(s.schoolNews).toBe(true);
+    expect(averageMark(s.marks, "hamza", "phy9")).toBeGreaterThan(averageMark(staff.marks, "hamza", "phy9")!);
+  });
+  it("keeps one review per student", () => {
+    const review = (n: number): Action => ({ type: "review", ratings: { teaching: n, safety: n, cleanliness: n, facilities: n }, comment: "Call 0301-2345642", teachers: { "t-phy9": { clear: n, respectful: n } }, now: NOW });
+    const s = play(hamza, review(2), review(5));
+    expect(s.reviews.filter((r) => r.author === "hamza")).toHaveLength(1);
+    expect(s.teacherRatings.filter((r) => r.author === "hamza")).toEqual([{ teacherId: "t-phy9", author: "hamza", clear: 5, respectful: 5 }]);
+    expect(s.reviews[0]!.comment).not.toContain("2345642");
+  });
+  it("tracks a complaint from school to district until the student closes it", () => {
+    let s = play(hamza, { type: "complaint-add", kind: "facilities", detail: "No water on the second floor", hideName: true, now: NOW });
+    const id = s.complaints[0]!.id;
+    expect(s.complaints[0]).toMatchObject({ handler: "school", authorName: "A student" });
+    s = play(s, { type: "complaint-close", id, now: NOW });
+    expect(s.complaints[0]!.status).toBe("sent");
+    s = play(s, { type: "complaint-answer", id, text: "Fixed", now: NOW }, { type: "complaint-reopen", id, now: NOW });
+    expect(s.complaints[0]).toMatchObject({ handler: "district", status: "sent" });
+    s = play(s, { type: "complaint-answer", id, text: "New pump fitted", now: NOW }, { type: "complaint-close", id, now: NOW });
+    expect(s.complaints[0]!.status).toBe("closed");
+  });
+  it("sends complaints about staff past the school", () => {
+    expect(play(hamza, { type: "complaint-add", kind: "conduct", detail: "A teacher shouts at us", hideName: true, now: NOW }).complaints[0]!.handler).toBe("district");
+  });
+});
+
+describe("supervised quiz", () => {
+  const hamza = play(initialState(NOW), { type: "sign-in", id: "hamza" });
+  const finish = (events: WatchEvent[], stopped = false): Action => ({ type: "quiz-finish", subject: "physics9", correct: 4, total: 5, questions: ["a"], events, stopped, now: NOW });
+  it("counts a clean attempt at once", () => {
+    const s = play(hamza, finish([]));
+    expect(s.quizChecks[0]).toMatchObject({ status: "clear", points: 130 });
+    expect(triesUsed(s, "hamza", "physics9")).toBe(1);
+  });
+  it("holds a flagged attempt until a teacher decides", () => {
+    const held = play(hamza, finish([1, 2, 3].map((second) => ({ kind: "left", second, weight: 1 }))));
+    expect(pointBalance(held.students.hamza.ledger)).toBe(1200);
+    const id = held.quizChecks[0]!.id;
+    const staff = play(held, { type: "sign-in", id: "staff-township" });
+    expect(pointBalance(play(staff, { type: "check-accept", id, now: NOW }).students.hamza.ledger)).toBe(1330);
+    expect(triesUsed(play(staff, { type: "check-retake", id }), "hamza", "physics9")).toBe(0);
+  });
+  it("draws unseen questions first", () => {
+    const first = drawQuestions(QUIZZES.maths9, []);
+    const second = drawQuestions(QUIZZES.maths9, first.map((q) => q.prompt));
+    expect(new Set([...first, ...second].map((q) => q.prompt)).size).toBe(10);
+  });
+  const watch = (sign: Partial<Observation>, ms: number, judge = createJudge(), from = 0) => {
+    const out = [];
+    for (let at = from; at <= from + ms; at += 200) out.push(...judge({ at, faces: 1, away: false, phone: false, voice: false, ...sign }));
+    return out;
+  };
+  it("ignores short slips and catches lasting ones", () => {
+    expect(watch({}, 60_000)).toEqual([]);
+    expect(watch({ faces: 0 }, 1500)).toEqual([]);
+    expect(watch({ faces: 0 }, 4000)).toEqual(["noface"]);
+    expect(watch({ faces: 2 }, 2000)).toEqual(["people"]);
+    expect(watch({ phone: true }, 2000)).toEqual(["phone"]);
+    expect(watch({ away: true }, 4000)).toEqual(["away"]);
+    expect(watch({ faces: 2 }, 15_000)).toEqual(["people", "people"]);
   });
 });

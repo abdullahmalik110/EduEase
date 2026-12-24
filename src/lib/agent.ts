@@ -30,6 +30,7 @@ const WANTS: [Triage["wants"][number], RegExp][] = [
   ["scholarships", /\b(?:scholarships?|grants?|qualify|eligible|wazifa|funding|laptop|award)\b/i],
   ["job", /\b(?:jobs?|internships?|employment|naukri|earn)\b/i],
   ["career", /\b(?:career|become|doctor|engineer|css|after matric|which subjects?)\b/i],
+  ["complaint", /\b(?:complain(?:t|ts|ing)?|shikayat|report (?:my|a|the) (?:school|teacher)|review my school)\b/i],
   ["quiz", /\b(?:quiz|practice|test me|revise|revision)\b/i],
 ];
 
@@ -149,7 +150,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
   const tag = newCase?.tag ?? existing?.tag ?? `HT-${shortCode(id)}`;
   const request = maskRequest(input.text, found.sensitive, tag);
 
-  const lookingUp = reasons.length > 0 || found.wants.some((w) => w !== "career" && w !== "quiz");
+  const lookingUp = reasons.length > 0 || (!found.wants.includes("complaint") && found.wants.some((w) => w !== "career" && w !== "quiz" && w !== "complaint"));
   const matches = matched.filter((m) => m.eligible && m.programme.kind !== "aid" && !applied.has(m.programme.id));
   const near = matched.filter((m) => m.failed === 1 && m.programme.kind !== "aid" && m.results.some((r) => !r.pass && (r.field === "points" || r.field === "age")));
 
@@ -210,8 +211,8 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
       ? "Verified jobs open at 18. If your family needs income now, tell me what happened and I can ask for a household stipend."
       : applied.size ? "You have applied for everything you qualify for today. New matches will pop up as your points grow." : "Nothing fits today. The closest options are below, with what each one still needs.";
   } else if (found.wants.length) {
-    suggestView = "pathways";
-    reply = found.wants.includes("quiz") ? "The quizzes are in Pathways. Each right answer adds Merit Points." : "The career map in Pathways shows each step, the subjects you need and other routes.";
+    suggestView = found.wants.includes("complaint") ? "school" : "pathways";
+    reply = found.wants.includes("complaint") ? "You can send a complaint in School. It is tracked until you say it is solved, and safety problems go past the school to the district officer." : found.wants.includes("quiz") ? "The quizzes are in Pathways. Each right answer adds Merit Points." : "The career map in Pathways shows each step, the subjects you need and other routes.";
   } else {
     reply = "I'm not sure what you need yet. Tell me your class and what is hard right now, or ask me to find scholarships.";
   }

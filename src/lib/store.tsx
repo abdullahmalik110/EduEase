@@ -7,7 +7,7 @@ import { earnedPoints, factsFor, matchAll, pointBalance } from "./eligibility";
 import { initialState, reducer, type Action, type AppState } from "./reducer";
 import type { HardshipReason, MatchResult, SignedRecord, Student, SupportCase } from "./types";
 
-const STORAGE_KEY = "eduease-demo-2";
+const STORAGE_KEY = "eduease-demo-3";
 const STEP_MS = 520;
 
 interface AppContextValue {
