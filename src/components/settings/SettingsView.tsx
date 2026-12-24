@@ -34,6 +34,7 @@ export function SettingsView() {
   const t = useT();
   const prefs = state.prefs[student.id];
   const recovery = state.recovery[student.id];
+  const texts = state.outbox.filter((m) => m.studentId === student.id);
   const [phone, setPhone] = useState("");
   const phoneOk = /^03\d{9}$/.test(phone.replace(/[\s-]/g, ""));
   const fixed: [string, string][] = [
@@ -46,7 +47,7 @@ export function SettingsView() {
   function exportMine() {
     const mine = {
       exportedAt: new Date().toISOString(), name: student.name, classLabel: student.classLabel, school: student.school,
-      records: student.records, history: historyOf(student.id), points: student.ledger, settings: { ...prefs, guardianRecovery: recovery },
+      records: student.records, history: historyOf(student.id), texts, points: student.ledger, settings: { ...prefs, guardianRecovery: recovery },
       requests: state.cases.filter((c) => c.studentId === student.id).map((c) => ({ ticket: c.ticket, programme: c.programmeTitle, status: c.status })),
       recordOpenings: state.access.filter((a) => a.personId === student.id),
     };
@@ -90,6 +91,12 @@ export function SettingsView() {
             <h2 className="flex items-center gap-2 text-xl font-bold"><Lock size={19} className="text-leaf" aria-hidden /> {t("Fixed by your school or NADRA")}</h2>
             <p className="text-[15px] text-soft">{t("These are signed, so nobody can change them here. Ask your school if one is wrong.")}</p>
             <dl className="mt-3">{fixed.map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-[#dbe5f0]/80 py-2.5 last:border-0"><dt className="text-soft">{t(k)}</dt><dd className="text-right font-semibold" dir="auto">{v}</dd></div>)}</dl>
+          </Glass>
+          <Glass>
+            <h2 className="text-xl font-bold">{t("Texts sent about you")}</h2>
+            <p className="text-[15px] text-soft">{t("Every message EduEase or your school sent to your guardian or to you. Simulated in this demo.")}</p>
+            {texts.length === 0 && <p className="mt-2 text-soft">{t("None yet.")}</p>}
+            <ul className="mt-1">{texts.slice(0, 6).map((m) => <li key={m.id} className="border-b border-[#dbe5f0]/80 py-2.5 last:border-0"><p className="text-sm font-semibold">{m.kind === "note" ? `${t("Note from")} ${m.by}` : t("Automatic alert")} · <span dir="ltr">{m.to}</span></p><p className="text-sm text-soft" dir="auto">{m.text}</p></li>)}</ul>
           </Glass>
           <Glass>
             <h2 className="text-xl font-bold">{t("Your data")}</h2>

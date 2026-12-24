@@ -3,6 +3,11 @@
  * Keyed by the exact English text on screen. Names, numbers, programme rules from records and the career tree stay as they are.
  */
 export const URDU_SCREENS: Record<string, string> = {
+  "Texts sent about you": "آپ کے بارے میں بھیجے گئے پیغامات",
+  "Every message EduEase or your school sent to your guardian or to you. Simulated in this demo.": "ہر پیغام جو EduEase یا آپ کے اسکول نے آپ کے سرپرست یا آپ کو بھیجا۔ اس ڈیمو میں فرضی۔",
+  "None yet.": "ابھی کوئی نہیں۔",
+  "Note from": "پیغام از",
+  "Automatic alert": "خودکار اطلاع",
   Language: "زبان",
   "The student app in English, or in Urdu from right to left. Kept on this device.": "طالب علم کی ایپ انگریزی میں، یا اردو میں دائیں سے بائیں۔ اس آلے پر محفوظ رہتا ہے۔",
   On: "آن",

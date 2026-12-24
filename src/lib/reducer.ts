@@ -14,7 +14,7 @@ import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
   AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, Evidence, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
-  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentPrefs, StudentView, SubjectId, SupportCase,
+  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, GuardianMessage, StaffView, Student, StudentId, StudentPrefs, StudentView, SubjectId, SupportCase,
   TeacherRating, Urgency, ViewId, WatchEvent,
 } from "./types";
 import { WARNING_LIMIT, warnings } from "./watch";
@@ -45,7 +45,7 @@ const ONLY: Partial<Record<Action["type"], Portal>> = {
   // A student's own actions. Without these, a signed-in officer or school could spend a student's points or speak in their name.
   redeem: "student", quiz: "student", "quiz-finish": "student", "job-apply": "student", "application-withdraw": "student", "claim-add": "student",
   "complaint-add": "student", "complaint-close": "student", "complaint-reopen": "student", review: "student", "case-withdraw": "student",
-  recovery: "student", homework: "student", prefs: "student",
+  recovery: "student", homework: "student", prefs: "student", "guardian-note": "school",
 };
 
 /** Shared by all five roles. Saved in the browser, so an approval in one tab shows in another. */
@@ -61,6 +61,8 @@ export interface World {
   quizBest: Record<StudentId, Partial<Record<SubjectId, number>>>;
   recovery: Record<StudentId, boolean>;
   prefs: Record<StudentId, StudentPrefs>;
+  /** Text messages to guardians, newest first. Simulated: kept here, never sent. */
+  outbox: GuardianMessage[];
   /** Programmes already shown in the popup, so each appears once. */
   announced: Record<StudentId, string[]>;
   /** Views that changed while the student was not looking. They get a red dot. */
@@ -152,6 +154,7 @@ export type Action =
   | { type: "check-retake"; id: string }
   | { type: "recovery" }
   | { type: "prefs"; patch: Partial<StudentPrefs> }
+  | { type: "guardian-note"; personId: string; text: string; now: number }
   | { type: "redeem"; rewardId: string; now: number }
   | { type: "quiz"; subject: SubjectId; correct: number; now: number }
   | { type: "run"; run: AgentRun }
@@ -176,6 +179,48 @@ const rated = (c: ComplaintSeed): Complaint => {
   return { ...c, urgency, urgencyWhy: why, urgencyBy: "ai", evidence: [] };
 };
 
+export const NOTE_MAX = 500;
+const OUTBOX_MAX = 60;
+
+/** A short alert to the guardian, or to the student's own number if they gave one. It never says why a request was made. */
+function alertFor(state: AppState, studentId: StudentId | undefined, text: string, at: number): AppState {
+  if (!studentId) return state;
+  const s = state.students[studentId];
+  const own = state.prefs[studentId].phone;
+  const message: GuardianMessage = {
+    id: `GM-${state.outbox.length + 1}`, studentId, personId: studentId, name: s.name.split(" ")[0]!,
+    to: own ? `${s.name.split(" ")[0]}, ${own}` : `${s.guardian.name}, ${s.guardian.phoneMasked}`,
+    text: `EduEase: ${text} Open EduEase for details.`, at, by: "EduEase", kind: "alert",
+  };
+  return { ...state, outbox: [message, ...state.outbox].slice(0, OUTBOX_MAX) };
+}
+
+/** Decisions that reach a family by text, worked out by comparing the state before and after. */
+function withAlerts(before: AppState, after: AppState, action: Action): AppState {
+  if (after === before) return after;
+  const now = "now" in action && typeof action.now === "number" ? action.now : Date.now();
+  let next = after;
+  const first = (id?: StudentId) => (id ? before.students[id].name.split(" ")[0] : "");
+  if (action.type === "case-approve" || action.type === "case-decline" || action.type === "case-visit" || action.type === "fund") {
+    for (const c of after.cases) {
+      const was = before.cases.find((x) => x.id === c.id);
+      if (!c.studentId || !was || was.status === c.status) continue;
+      const said = { approved: "was approved", declined: "was not approved; the reason is in the app", visit: "needs a short home visit from an officer", funded: "is funded for one term" }[c.status as "approved" | "declined" | "visit" | "funded"];
+      if (said) next = alertFor(next, c.studentId, `${first(c.studentId)}'s request ${c.ticket} ${said}.`, now);
+    }
+  }
+  if (action.type === "order-approve" || action.type === "order-decline") {
+    const o = after.orders.find((x) => x.id === action.id);
+    if (o?.studentId && o.status !== before.orders.find((x) => x.id === o.id)?.status) next = alertFor(next, o.studentId, `${first(o.studentId)}'s reward "${o.title}" was ${o.status === "declined" ? "not approved, and the points were returned" : "approved"}.`, now);
+  }
+  if (action.type === "application-set") {
+    const a = after.applications.find((x) => x.id === action.id);
+    const said = { shortlisted: "was shortlisted", interview: "is invited to an interview", hired: "was offered the job", declined: "was not chosen this time" }[action.status];
+    if (a?.studentId && a.status !== before.applications.find((x) => x.id === a.id)?.status) next = alertFor(next, a.studentId, `${first(a.studentId)} ${said} for a job they applied to.`, now);
+  }
+  return next;
+}
+
 export const defaultPrefs = (): StudentPrefs => ({ shareStrengths: true, popups: true, phone: "" });
 
 export function initialState(now: number): AppState {
@@ -184,7 +229,7 @@ export function initialState(now: number): AppState {
     account: null, view: "passport", studentId: "hamza", popup: [], run: null, sheets: 0, toasts: [],
     seededAt: now, students: seedStudents(now),
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
-    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, prefs: { hamza: defaultPrefs(), ayesha: defaultPrefs() }, announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
+    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, prefs: { hamza: defaultPrefs(), ayesha: defaultPrefs() }, outbox: [], announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
     marks: seedMarks(now), register: seedToday(), units: {}, homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
     reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now).map(rated), quizChecks: [], claims: seedClaims(now), access: [],
     pointRules: defaultRules(), boardBands: defaultBands(), rewards: seedRewards(), orders: seedOrders(now),
@@ -358,6 +403,10 @@ function scoreQuiz(state: AppState, subject: SubjectId, correct: number, now: nu
 }
 
 export function reducer(state: AppState, action: Action): AppState {
+  return withAlerts(state, decide(state, action), action);
+}
+
+function decide(state: AppState, action: Action): AppState {
   const owner = ONLY[action.type];
   if (owner && portalOf(state) !== owner) return state;
   const student = state.students[state.studentId];
@@ -400,6 +449,18 @@ export function reducer(state: AppState, action: Action): AppState {
         ...(phone === undefined ? {} : { phone: phone && `03•• ••••${phone.slice(-3)}` }),
       };
       return toast({ ...state, prefs: { ...state.prefs, [state.studentId]: next } }, "prefs", "Settings saved", "Only you can change these.");
+    }
+    case "guardian-note": {
+      const school = schoolOf(state);
+      const person = school.roster.find((p) => p.id === action.personId);
+      const text = action.text.trim();
+      // Only the student's own school, only a finished note: no leftover {name} gap and nothing too long for a text.
+      if (!person || !text || text.length > NOTE_MAX || text.includes("{name}")) return state;
+      const studentId = isStudent(person.id as AccountId) ? (person.id as StudentId) : undefined;
+      const to = studentId ? `${state.students[studentId].guardian.name}, ${state.students[studentId].guardian.phoneMasked}` : "Guardian's number on the school roll";
+      const message: GuardianMessage = { id: `GM-${state.outbox.length + 1}`, studentId, personId: person.id, name: person.name.split(" ")[0]!, to, text, at: action.now, by: accountById(state.account!).name, kind: "note" };
+      const next = { ...state, outbox: [message, ...state.outbox].slice(0, OUTBOX_MAX) };
+      return toast(studentId ? ping(next, studentId, "settings") : next, `note-${message.id}`, "Note sent to the guardian", "Simulated text message. Nothing leaves this demo.");
     }
     case "redeem": {
       const reward = state.rewards.find((x) => x.id === action.rewardId);

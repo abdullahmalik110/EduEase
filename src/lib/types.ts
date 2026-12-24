@@ -560,3 +560,20 @@ export interface StudentPrefs {
   /** The student's own number for alerts, kept masked. Empty when not given. */
   phone: string;
 }
+
+/** A text message to a guardian. Simulated in the prototype: it is recorded here and never sent. */
+export interface GuardianMessage {
+  id: string;
+  /** Set when the student has an EduEase account, so they can see what was sent about them. */
+  studentId?: StudentId;
+  personId: string;
+  /** The student's first name, for the school's list. */
+  name: string;
+  /** Masked number, or where the number comes from. */
+  to: string;
+  text: string;
+  at: number;
+  /** Who approved it: a teacher for a note, EduEase for an automatic alert. */
+  by: string;
+  kind: "note" | "alert";
+}

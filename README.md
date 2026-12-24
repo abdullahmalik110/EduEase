@@ -156,6 +156,19 @@ how many of every 1,000 who start class 1 are still at school in each class. Tho
 in a pilot they come from the signed year and transfer lines, so a student who leaves one school and joins none is
 counted as having left.
 
+## Notes and texts to guardians
+
+- **A teacher's note, drafted by AI.** In the school's *Needs help* list, *Write a note to the guardian* opens a draft in
+  Urdu or English. *Draft it with AI* asks Claude for a warmer one through `/api/draft-note`; the model gets only the
+  concerns (such as "absent today" or "finding one subject hard") and a subject name, never the child's name, a mark or
+  a number. The teacher reads it, can change every word, and nothing goes until they press *Approve and send*. Without
+  a model key the fixed draft stays and works the same way.
+- **Automatic alerts.** When an officer approves, declines or asks for a visit, when a request is funded, when a reward
+  is decided, and when an employer moves an application, a short text goes to the guardian, or to the student's own
+  number if they gave one in Settings. It says what was decided, never why the student asked.
+- Both are simulated: they are recorded in the app and never sent. The student sees every text sent about them in
+  *Settings*, and the school sees its notes in *Needs help*.
+
 ## Tools for schools, the district and donors
 
 - **School, Needs help.** An early-warning list from marks and today's register: low average, a weak subject, a drop on

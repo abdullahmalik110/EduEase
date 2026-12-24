@@ -12,6 +12,7 @@ import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@
 import { impactOf } from "@/lib/impact";
 import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insights";
 import { toCsv } from "@/lib/download";
+import { concernsOf, fillName, templateNote } from "@/lib/guardian";
 import { checkLine, historyOf, latestOf, leavingPoints } from "@/lib/history";
 import { shareable, strengthsOf } from "@/lib/strengths";
 import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
@@ -674,5 +675,46 @@ describe("school history", () => {
 
   it("finds where most students leave school", () => {
     expect(leavingPoints().slice(0, 3).map((l) => l.from)).toEqual([5, 10, 8]);
+  });
+});
+
+describe("notes and alerts to guardians", () => {
+  it("lets only the student's own school send an approved note, with no gap left", () => {
+    const start = initialState(NOW);
+    const ok = play(start, { type: "sign-in", id: "staff-township" }, { type: "guardian-note", personId: "hamza", text: "Hamza was not at school today.", now: NOW });
+    expect(ok.outbox[0]).toMatchObject({ kind: "note", studentId: "hamza", by: "Naveed Akhtar" });
+    expect(ok.outbox[0]!.to).toContain("0301");
+    expect(play(start, { type: "sign-in", id: "staff-samanabad" }, { type: "guardian-note", personId: "hamza", text: "Hi", now: NOW }).outbox).toHaveLength(0);
+    expect(play(start, { type: "sign-in", id: "staff-township" }, { type: "guardian-note", personId: "hamza", text: "{name} was late", now: NOW }).outbox).toHaveLength(0);
+    expect(play(start, { type: "sign-in", id: "gov-lahore" }, { type: "guardian-note", personId: "hamza", text: "Hello", now: NOW }).outbox).toHaveLength(0);
+  });
+
+  it("drafts a fixed note from concerns, with no mark or number in it", () => {
+    const w = watchList("township", initialState(NOW).marks, { "tw-06": "absent" }).find((x) => x.id === "tw-06")!;
+    const { concerns } = concernsOf(w);
+    expect(concerns).toContain("absent");
+    const note = templateNote("en", concerns, undefined, "Naveed Akhtar");
+    expect(note).toContain("{name}");
+    expect(note).not.toMatch(/\d/);
+    expect(fillName(templateNote("ur", concerns), "Saad")).toContain("Saad");
+  });
+
+  it("texts the family when a decision is made, without the private reason", () => {
+    let s = play(initialState(NOW), { type: "sign-in", id: "hamza" });
+    s = play(s, { type: "run", run: buildAskRun({ text: "I lost my father, need fee help" }, ctx(s)) }, { type: "run-close" }, { type: "sign-in", id: "gov-lahore" });
+    const mine = s.cases.find((c) => c.studentId === "hamza" && c.status === "review")!;
+    s = play(s, { type: "case-approve", id: mine.id, now: NOW });
+    const alert = s.outbox.find((m) => m.kind === "alert")!;
+    expect(alert.text).toContain(mine.ticket);
+    expect(alert.text.toLowerCase()).not.toContain("father");
+    expect(alert.to).toContain("Sadia Tariq");
+  });
+
+  it("sends an employer's decision to the student's own number when they gave one", () => {
+    let s = play(initialState(NOW), { type: "sign-in", id: "ayesha" }, { type: "prefs", patch: { phone: "03211234567" } }, { type: "job-apply", id: "library-job", now: NOW });
+    const app = s.applications.find((a) => a.studentId === "ayesha")!;
+    s = play(s, { type: "sign-in", id: "job-library" }, { type: "application-set", id: app.id, status: "shortlisted", note: "", now: NOW });
+    expect(s.outbox[0]!.to).toContain("567");
+    expect(s.outbox[0]!.text).toContain("shortlisted");
   });
 });

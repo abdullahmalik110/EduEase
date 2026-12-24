@@ -1,12 +1,16 @@
 "use client";
 
-import { Download, TriangleAlert } from "lucide-react";
+import { Download, MessageSquareText, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { downloadFile, toCsv } from "@/lib/download";
+import { formatAgo } from "@/lib/format";
+import type { Watch } from "@/lib/insights";
+import { useNow } from "@/lib/useNow";
 import { watchList } from "@/lib/insights";
 import { averageMark, schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { Bar } from "../ui/Bar";
+import { GuardianNote } from "./GuardianNote";
 import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
@@ -20,6 +24,9 @@ export function WatchView() {
   const { state, dispatch } = useApp();
   const school = schoolOf(state);
   const [showAll, setShowAll] = useState(false);
+  const [noteFor, setNoteFor] = useState<Watch | null>(null);
+  const now = useNow();
+  const sent = state.outbox.filter((m) => m.kind === "note" && school.roster.some((p) => p.id === m.personId));
   const rows = watchList(school.id, state.marks, state.register);
   const flagged = rows.filter((r) => r.score > 0);
   const fine = rows.filter((r) => r.score === 0);
@@ -52,6 +59,9 @@ export function WatchView() {
               <li key={r.id} className="border-b border-[#dbe5f0]/80 py-3.5 last:border-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="font-bold">{r.name}</p>{r.action && <Pill tone={r.score >= 3 ? "amber" : "plain"}>{r.action}</Pill>}</div>
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">{r.reasons.map((x) => <li key={x} className="rounded-full bg-white/70 px-2.5 py-0.5 text-sm text-soft">{x}</li>)}</ul>
+                <button type="button" onClick={() => setNoteFor(r)} className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-leaf">
+                  <MessageSquareText size={16} aria-hidden /> {sent.some((m) => m.personId === r.id) ? "Write another note to the guardian" : "Write a note to the guardian"}
+                </button>
               </li>
             ))}
           </ul>
@@ -71,12 +81,19 @@ export function WatchView() {
             </ul>
           </Glass>
           <Glass>
+            <h2 className="text-xl font-bold">Notes sent to guardians</h2>
+            <p className="text-[15px] text-soft">Simulated text messages. Each was approved by a teacher.</p>
+            {sent.length === 0 && <p className="mt-2 text-soft">None yet.</p>}
+            <ul className="mt-1">{sent.slice(0, 5).map((m) => <li key={m.id} className="border-b border-[#dbe5f0]/80 py-2.5 last:border-0"><p className="font-semibold">{m.name}<span className="font-normal text-soft">, {formatAgo(m.at, now)}</span></p><p className="text-sm text-soft" dir="auto">{m.text}</p></li>)}</ul>
+          </Glass>
+          <Glass>
             <h2 className="text-xl font-bold">Class report</h2>
             <p className="text-[15px] text-soft">A spreadsheet of this list for the head teacher or a parents' meeting.</p>
             <LiquidButton tone="clear" className="mt-4 w-full" onClick={report}><Download size={18} aria-hidden /> Download the class report</LiquidButton>
           </Glass>
         </div>
       </Stagger>
+      <GuardianNote watch={noteFor} onClose={() => setNoteFor(null)} />
     </>
   );
 }

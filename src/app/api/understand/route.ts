@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { maskRequest } from "@/lib/agent";
 import { cleanReading, HARDSHIP_REASONS, WANT_KINDS } from "@/lib/reading";
+import { rateLimiter } from "@/lib/rateLimit";
 
 /**
  * Reads one student message with a language model, so Urdu script, Roman Urdu, English and a mix of them are all understood.
@@ -41,25 +42,7 @@ const SCHEMA = {
 
 const none = (status: number) => Response.json({ reading: null }, { status });
 
-/**
- * Each address may ask this many times in the window, so nobody who finds this route can spend the account's credit.
- * The count lives in this server's memory; a hosted service with several servers would keep it in a shared store.
- */
-const LIMIT = 30;
-const WINDOW_MS = 10 * 60_000;
-const asked = new Map<string, { count: number; resetAt: number }>();
-
-function allowed(request: Request, now = Date.now()) {
-  const who = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
-  if (asked.size > 5_000) for (const [key, entry] of asked) if (entry.resetAt <= now) asked.delete(key);
-  const entry = asked.get(who);
-  if (!entry || entry.resetAt <= now) {
-    asked.set(who, { count: 1, resetAt: now + WINDOW_MS });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= LIMIT;
-}
+const allowed = rateLimiter(30, 10 * 60_000);
 
 export async function POST(request: Request) {
   if (!allowed(request)) return none(429);
