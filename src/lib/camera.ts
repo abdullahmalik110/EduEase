@@ -34,6 +34,23 @@ export function loadDetectors() {
   return detectors;
 }
 
+let photoFaces: Promise<FaceLandmarker> | undefined;
+
+/**
+ * The same face model, set up for still photos and for a crowded classroom, so complaint photos can have faces hidden.
+ * It runs on the device like the quiz checks: the photo is never sent anywhere to be checked.
+ */
+export function loadPhotoFaces() {
+  photoFaces ??= (async () => {
+    const files = window.eduEaseVision ? await window.eduEaseVision() : LOCAL;
+    const { FaceLandmarker } = await import("@mediapipe/tasks-vision");
+    return FaceLandmarker.createFromOptions({ wasmLoaderPath: files.loader, wasmBinaryPath: files.binary }, {
+      baseOptions: { modelAssetPath: files.face, delegate: "CPU" }, runningMode: "IMAGE", numFaces: 20, minFaceDetectionConfidence: 0.35,
+    });
+  })().catch((error: unknown) => { photoFaces = undefined; throw error; });
+  return photoFaces;
+}
+
 const VIRTUAL = /virtual|obs|manycam|snap camera|droidcam|xsplit|mmhmm/i;
 
 export type MediaFault = "insecure" | "denied" | "missing" | "busy" | "virtual";

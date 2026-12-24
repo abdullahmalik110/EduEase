@@ -37,7 +37,7 @@ export function RequestForm() {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!consent) return;
-    ask({ text: note.trim() || "Support request from the private form", reason, raisedBy: who });
+    void ask({ text: note.trim() || "Support request from the private form", reason, raisedBy: who });
     setNote("");
     setConsent(false);
   }

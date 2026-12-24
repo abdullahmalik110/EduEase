@@ -23,6 +23,16 @@ npm start
 
 Other checks: `npm test` and `npm run typecheck`.
 
+### Turn on the language model (optional)
+
+The companion reads messages with Claude when the server has credentials, and with its fixed rules alone when it doesn't.
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+On a hosted server, put `ANTHROPIC_API_KEY=...` in `.env.local` (it is never committed). `EDUEASE_MODEL` picks another model; the default is `claude-opus-5-6`.
+
 There are five separate apps. Each has its own address, sign-in, colour and screens, and none shows another's.
 Start at http://localhost:3000. It links to every demo login. Tap a person, then *Sign in*.
 
@@ -51,7 +61,8 @@ and the student sees it on their passport. A private hardship reason and the nam
 3. **Pathways.** In *Medicine*, tap a step to light up its routes. Then tap *Pre-Medical to Computer Science* under *Can I change field?*
    Quizzes with camera supervision are in the second tab.
 4. **Ask AI.** Send "I am in 9th grade, lost my father, and need school fee support".
-   The reason is sealed under a tag and the request goes to a person.
+   The reason is sealed under a tag and the request goes to a person. With the language model on, try the same in Urdu script:
+   "میں نویں جماعت میں ہوں، میرے والد فوت ہو گئے، فیس کی مدد چاہیے". The fixed rules can't read it; the model can, and the trace says which did what.
 5. **Government.** In a new tab, open `/government` as Nadia. In *Requests*, ask for a field visit, then approve.
 6. **NGO.** Open `/ngo` as Omar. Fund one student in *Classes 9 and 10*, then edit an old ledger entry to see the chain break.
 7. **Rewards.** In the student app, switch to Ayesha. In *Rewards*, ask for the school bag. Approve it in the government tab
@@ -97,11 +108,31 @@ An employer sees a name, class, average, points and the signed records, never an
   These are fixed rules on English and Roman Urdu, not a language model, and the reason is always shown. The school or officer can change the level.
 - **Same issue.** Open complaints at one school about the same thing, room or person are shown as one issue. Three different students move it up one level,
   to High at most, and shorten the deadline. One student who writes many times counts once. One answer goes to all of them.
-- **Photos and videos.** Up to 4 files, 30 MB for a video. Photos are made smaller and lose their hidden location. Videos are kept as they are.
+- **Photos and videos.** Up to 4 files, 30 MB for a video. Photos are made smaller, lose their hidden location, and have every face the
+  on-device face model finds blurred before they are saved. Each photo says how many faces were blurred. Videos are kept as they are.
+  The face model can miss a face that is tiny, turned away or covered, so staff should still look before sharing a photo.
   Files stay in this browser (IndexedDB), so another device can't see them. A real service needs private storage and a check of each file.
 - A complaint about safety or staff never reaches the school, and its student isn't told whether others reported the same.
 
 Matching can miss an issue described in very different words, so every complaint is still listed on its own.
+
+## The language model
+
+`src/app/api/understand/route.ts` asks Claude to read one message in English, Roman Urdu, Urdu script or a mix, and to say which hardship,
+wish, class or danger it states. `src/lib/agent.ts` joins that reading with the fixed rules: either can raise a reason or a safety alarm,
+and the model can never remove what the rules found. Everything after that, eligibility and the human review, is unchanged.
+
+- **Before it leaves the browser:** private phrases the rules know, ID and phone numbers, and the student's own name are hidden (`src/lib/reading.ts`).
+  The server hides ID and phone numbers again. Phrases the model marks as private are hidden in everything EduEase keeps.
+- **What the model can't do:** decide on money, apply for anything, or see records. It only labels the message.
+- **When it fails:** no credentials, a slow answer (12 seconds), a refusal or an answer that misses the schema all fall back to the fixed rules,
+  and the trace says so. The one-file demo never calls it.
+- **Data:** messages go to Anthropic's API under Anthropic's data policy. Claude Opus 5.6 needs the account's 30-day data retention.
+
+## Impact measures
+
+The government dashboard shows what a pilot would track, worked out from the records (`src/lib/impact.ts`): average time to a person's decision,
+the share decided before the deadline, complaints answered on time, repeat reports joined into one issue, and forms filled from the Verified CV.
 
 ## The companion's face
 
@@ -147,7 +178,9 @@ a real service must keep them on a server.
 | Record signatures | Real Ed25519 signing and checking, with a public demo key |
 | Funding ledger | Real SHA-256 hash chain, kept in this browser only |
 | Eligibility | Real rules in `src/lib/eligibility.ts`, the same answer every time |
-| AI companion | Fixed language rules for English and Roman Urdu. No language model and no network call |
+| AI companion | Claude reads each message when the server has credentials, beside fixed rules for English and Roman Urdu that always run |
+| Face blurring | Real, on the device, with the same face model as the quizzes |
+| Impact measures | Real numbers from the demo records |
 | Quiz supervision | Real camera and microphone checks on the device. Nothing leaves it |
 | Accounts | Demo usernames and one public password, checked in the browser. They protect nothing. A real service needs a server |
 | Government, NGO, employer, school and NADRA links | Simulated. There is no payment, delivery or outside service |
@@ -174,7 +207,8 @@ src/components/rewards/   rewards, points table, reward requests
 src/components/employer/  employer overview, applicants, job posts
 src/components/foundation/ giving, groups, public ledger
 src/data/                 mockData.ts, rewards.ts, jobs.ts, schools.ts, careers.ts, quizzes.ts
-src/lib/                  agent, eligibility, career routes, signatures, camera checks, state
+src/app/api/understand/   the server route that asks the language model to read a message
+src/lib/                  agent, model reading, eligibility, career routes, signatures, camera checks, impact, state
 public/vision/            vision models, served by the app itself
 tests/                    logic tests
 ```

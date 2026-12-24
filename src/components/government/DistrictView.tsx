@@ -4,6 +4,7 @@ import { FileClock, MessageSquareWarning, School } from "lucide-react";
 import { SCHOOLS } from "@/data/schools";
 import { formatAgo, formatNumber, maskName } from "@/lib/format";
 import { issuesOf } from "@/lib/complaints";
+import { impactOf } from "@/lib/impact";
 import { classAverage } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { isOpen, isPending, personName, schoolRating } from "@/lib/summary";
@@ -28,6 +29,8 @@ export function DistrictView() {
   const funded = state.cohorts.reduce((sum, c) => sum + c.funded, 0);
   const late = (items: { dueAt: number }[]) => items.filter((i) => i.dueAt < now).length;
   const note = (items: { dueAt: number }[]) => (late(items) ? `${late(items)} late` : "All on time");
+  const impact = impactOf(state.cases, state.complaints);
+  const share = (n?: number) => (n === undefined ? "None yet" : `${Math.round(n * 100)}%`);
   const urgent = [
     ...requests.map((c) => ({ id: c.id, dueAt: c.dueAt, title: c.programmeTitle, detail: `${c.classLabel}, ${c.area}`, view: "requests" as const, Icon: FileClock })),
     ...issues.map((i) => ({ id: i.lead.id, dueAt: i.dueAt, title: i.lead.detail, detail: `${SCHOOLS[i.lead.schoolId].name}${i.students > 1 ? `, ${i.students} students` : ""}`, view: "complaints" as const, Icon: MessageSquareWarning })),
@@ -41,6 +44,14 @@ export function DistrictView() {
         <Stat value={complaints.length} label="Open complaints" note={note(complaints)} alert={late(complaints) > 0} onOpen={() => go("complaints")} />
         <Stat value={tasks.length} label="School checks" note={note(tasks)} alert={late(tasks) > 0} onOpen={() => go("schools")} />
         <Stat value={`${funded}/${students}`} label="Students funded" note={`PKR ${formatNumber(given)} given`} onOpen={() => go("funding")} />
+      </Stagger>
+      <h2 className="mt-8 text-xl font-bold">What EduEase has changed</h2>
+      <p className="text-[15px] text-soft">Worked out from the records as they stand. These are the measures to track in a pilot.</p>
+      <Stagger className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat value={impact.decisionHours === undefined ? "None yet" : `${impact.decisionHours.toFixed(1)} h`} label="Average time to a decision" note={`${impact.decided} ${impact.decided === 1 ? "request" : "requests"} decided by a person`} />
+        <Stat value={share(impact.decidedOnTime)} label="Decided before the deadline" note={`Complaints answered on time: ${share(impact.answeredOnTime)}`} />
+        <Stat value={impact.joined} label="Repeat reports joined" note="One answer reaches every student" onOpen={() => go("complaints")} />
+        <Stat value={impact.formsFilled} label="Forms filled for students" note="From the Verified CV, nothing typed" onOpen={() => go("requests")} />
       </Stagger>
       <Stagger className="mt-5 grid items-start gap-5 lg:grid-cols-12">
         <Glass className="lg:col-span-7">

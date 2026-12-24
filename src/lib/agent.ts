@@ -2,6 +2,7 @@ import { REASONS, programmeById } from "@/data/mockData";
 import { shortCode, signRecord, verifyRecord } from "./crypto";
 import { factsFor, matchAll, matchProgramme } from "./eligibility";
 import { HOUR, ageAt, maskName } from "./format";
+import type { ModelReading } from "./reading";
 import { isLive } from "./summary";
 import type {
   AgentRun, AgentStage, HardshipReason, MatchResult, Programme, Student, SupportCase, TraceLine, Triage,
@@ -69,6 +70,25 @@ export function maskRequest(text: string, sensitive: string[], tag: string) {
     .replace(/(?:\+92|\b0)3\d{2}[- ]?\d{7}\b/g, "[number hidden]");
 }
 
+/**
+ * Joins the fixed rules with what the language model read. Either one can raise a reason, a wish or a safety alarm;
+ * nothing the model says can remove what the rules found, so the model can only make the check more careful.
+ */
+export function mergeReading(rules: Triage, reading?: ModelReading): Triage {
+  if (!reading) return rules;
+  const reasons = [...new Set([...rules.reasons, ...reading.reasons])];
+  const safety = rules.safety || reading.safety;
+  const urgent = safety || reasons.some((r) => REASONS[r].tier === "Tier 1");
+  return {
+    reasons,
+    wants: [...new Set([...rules.wants, ...reading.wants])],
+    statedClass: rules.statedClass ?? reading.statedClass,
+    sensitive: [...new Set([...rules.sensitive, ...reading.sensitive])],
+    safety,
+    urgency: urgent ? "Urgent" : reasons.length ? "Raised" : "Routine",
+  };
+}
+
 const line = (text: string, tone: TraceLine["tone"] = "info"): TraceLine => ({ text, tone });
 
 export interface AgentContext {
@@ -132,11 +152,16 @@ export interface AskInput {
   /** Set by the support form, where the reason is picked from a list. */
   reason?: HardshipReason;
   raisedBy?: "student" | "guardian";
+  /** What the language model read from the masked message, when it answered. */
+  reading?: ModelReading;
+  /** True when the model was asked, so the trace can say it did not answer. */
+  modelTried?: boolean;
 }
 
 export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
   const { student, now } = ctx;
-  const found = triage(input.text);
+  const rules = triage(input.text);
+  const found = mergeReading(rules, input.reading);
   const adult = ageAt(student.dateOfBirth, now) >= 18;
   let reasons = [...new Set(input.reason ? [input.reason, ...found.reasons] : found.reasons)];
   // An adult with a job is not a child in work.
@@ -158,6 +183,15 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
   const near = matched.filter((m) => m.failed === 1 && m.programme.kind !== "aid" && m.results.some((r) => !r.pass && (r.field === "points" || r.field === "age")));
 
   const triageLines: TraceLine[] = [line(`Read the request: “${request}”`)];
+  if (input.reading) {
+    const summary = maskRequest(input.reading.summary, found.sensitive, tag);
+    triageLines.push(line(`Language model read it in ${input.reading.language}${summary ? `: ${summary}` : ""}`, "good"));
+    const extra = input.reading.reasons.filter((r) => !rules.reasons.includes(r));
+    if (extra.length) triageLines.push(line("The model found a private reason the fixed rules missed. It is sealed the same way", "mask"));
+    if (input.reading.safety && !rules.safety) triageLines.push(line("The model saw a possible danger the fixed rules missed", "warn"));
+  } else if (input.modelTried) {
+    triageLines.push(line("The language model did not answer, so the fixed rules read it alone", "warn"));
+  }
   if (found.statedClass !== undefined) {
     triageLines.push(
       found.statedClass === student.classLevel

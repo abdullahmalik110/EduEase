@@ -14,7 +14,7 @@ import { ProgrammeCard } from "./ProgrammeCard";
 type Filter = "all" | "yes" | "almost" | "applied";
 
 export function CompanionView() {
-  const { matches, myCases, myJobs, student, state } = useApp();
+  const { matches, myCases, myJobs, student, state, thinking } = useApp();
   const [filter, setFilter] = useState<Filter>("all");
   const applied = new Set([...myCases.filter(isLive).map((c) => c.programmeId), ...myJobs.map((a) => a.jobId)]);
   const groups: Record<Filter, typeof matches> = {
@@ -27,7 +27,7 @@ export function CompanionView() {
   return (
     <>
       <Stagger className="mx-auto grid max-w-3xl justify-items-center gap-5 pt-2 text-center sm:pt-6">
-        <motion.div variants={rise}><Orb size={132} busy={!!state.run} /></motion.div>
+        <motion.div variants={rise}><Orb size={132} busy={!!state.run || thinking} /></motion.div>
         <motion.h1 variants={rise} className="text-[32px] leading-tight font-extrabold sm:text-5xl">What do you need, {student.name.split(" ")[0]}?</motion.h1>
         <motion.p variants={rise} className="max-w-xl text-lg text-soft">I hide private details, check your signed records against each rule and prepare the form. A person decides on all money.</motion.p>
         <motion.div variants={rise} className="w-full"><AskBar /></motion.div>

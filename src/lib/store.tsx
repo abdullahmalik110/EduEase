@@ -2,12 +2,13 @@
 
 import { createContext, use, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { accountById } from "@/data/schools";
-import { buildApplyRun, buildAskRun, runDone, type AskInput } from "./agent";
+import { buildApplyRun, buildAskRun, maskRequest, runDone, triage, type AskInput } from "./agent";
 import { signRecord } from "./crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "./eligibility";
 import { HOUR } from "./format";
 import { tidyEvidence } from "./evidence";
 import { demoFromAddress } from "./links";
+import { hideName, readWithModel } from "./reading";
 import { initialState, reducer, sessionOf, viewsFor, worldOf, type Action, type AppState, type Session, type World } from "./reducer";
 import { isLive } from "./summary";
 import type { HardshipReason, JobApplication, MatchResult, Portal, SignedRecord, Student, SupportCase } from "./types";
@@ -31,7 +32,9 @@ interface AppContextValue {
   myCases: SupportCase[];
   myJobs: JobApplication[];
   matches: MatchResult[];
-  ask: (input: AskInput) => void;
+  ask: (input: AskInput) => Promise<void>;
+  /** True while the language model reads a message. */
+  thinking: boolean;
   apply: (programmeId: string) => void;
 }
 
@@ -132,13 +135,20 @@ function Ready({ start, portal, children }: { start: AppState; portal: Portal; c
     [student, need, state.jobs],
   );
 
-  const ask = useCallback(
-    (input: AskInput) => {
-      const skip = state.jobs.filter((j) => j.status !== "open" || myJobs.some((a) => a.jobId === j.id)).map((j) => j.id);
-      dispatch({ type: "run", run: buildAskRun(input, { student, cases: state.cases, need, skip, now: Date.now() }) });
-    },
-    [student, state.cases, state.jobs, myJobs, need],
-  );
+  const [thinking, setThinking] = useState(false);
+  // The model answers after a moment, so the run is built from the data as it is then, not as it was when the student pressed send.
+  const latest = useRef({ student, cases: state.cases, jobs: state.jobs, myJobs, need });
+  useEffect(() => { latest.current = { student, cases: state.cases, jobs: state.jobs, myJobs, need }; }, [student, state.cases, state.jobs, myJobs, need]);
+  const ask = useCallback(async (input: AskInput) => {
+    // Private details and the student's name are hidden here, in the browser, before anything is sent.
+    const masked = hideName(maskRequest(input.text, triage(input.text).sensitive, "private"), latest.current.student.name);
+    setThinking(true);
+    const { reading, asked } = await readWithModel(masked);
+    setThinking(false);
+    const now = latest.current;
+    const skip = now.jobs.filter((j) => j.status !== "open" || now.myJobs.some((a) => a.jobId === j.id)).map((j) => j.id);
+    dispatch({ type: "run", run: buildAskRun({ ...input, reading, modelTried: asked }, { student: now.student, cases: now.cases, need: now.need, skip, now: Date.now() }) });
+  }, []);
   const apply = useCallback(
     (programmeId: string) => {
       if (state.jobs.some((j) => j.id === programmeId)) {
@@ -153,10 +163,10 @@ function Ready({ start, portal, children }: { start: AppState; portal: Portal; c
 
   const value = useMemo<AppContextValue>(
     () => ({
-      portal, state, dispatch, student, signed, myCases, myJobs, matches, ask, apply,
+      portal, state, dispatch, student, signed, myCases, myJobs, matches, ask, apply, thinking,
       balance: pointBalance(student.ledger), earned: earnedPoints(student.ledger),
     }),
-    [portal, state, student, signed, myCases, myJobs, matches, ask, apply],
+    [portal, state, student, signed, myCases, myJobs, matches, ask, apply, thinking],
   );
   return <AppContext value={value}>{children}</AppContext>;
 }

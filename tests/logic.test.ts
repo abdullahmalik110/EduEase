@@ -8,7 +8,9 @@ import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
 import { assess, issuesOf, sameIssue } from "@/lib/complaints";
 import { gaze } from "@/lib/companion";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
-import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
+import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@/lib/agent";
+import { impactOf } from "@/lib/impact";
+import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
 import { firstBrokenBlock, signRecord, verifyRecord } from "@/lib/crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "@/lib/eligibility";
 import { ageAt, formatNationalId } from "@/lib/format";
@@ -446,5 +448,50 @@ describe("complaints about one issue", () => {
     expect(township(play(staff, change)).find((i) => i.students === 3)).toMatchObject({ urgency: "low", raised: false });
     const done = play(staff, { type: "complaint-answer", ids, text: "New fans fitted", now: NOW });
     expect(done.complaints.filter((c) => ids.includes(c.id)).every((c) => c.status === "answered")).toBe(true);
+  });
+});
+
+describe("language model reading", () => {
+  const urdu = "میں نویں جماعت میں ہوں، میرے والد فوت ہو گئے، فیس کی مدد چاہیے";
+  const reading: ModelReading = {
+    reasons: ["guardian-loss"], wants: ["support"], statedClass: 9, safety: false,
+    language: "Urdu", summary: "A class 9 student with a private family hardship needs fee support.", sensitive: ["میرے والد فوت ہو گئے"],
+  };
+  it("finds and seals a reason that only the model understood", () => {
+    expect(triage(urdu).reasons).toEqual([]);
+    const run = buildAskRun({ text: urdu, reading, modelTried: true }, ctx(initialState(NOW)));
+    expect(run.newCase?.programmeId).toBe("fee-shield");
+    expect(JSON.stringify([run.request, run.stages])).not.toContain("والد");
+    expect(run.stages[0]!.lines.some((l) => l.text.includes("Language model read it in Urdu"))).toBe(true);
+  });
+  it("can add caution but never remove what the rules found", () => {
+    const merged = mergeReading(triage("My uncle beats me, I lost my father"), { ...reading, reasons: [], safety: false, sensitive: [] });
+    expect(merged.safety).toBe(true);
+    expect(merged.reasons).toContain("guardian-loss");
+  });
+  it("says when the model did not answer, and still works", () => {
+    const run = buildAskRun({ text: "I lost my father", modelTried: true }, ctx(initialState(NOW)));
+    expect(run.newCase?.programmeId).toBe("fee-shield");
+    expect(run.stages[0]!.lines.some((l) => l.tone === "warn" && l.text.includes("fixed rules read it alone"))).toBe(true);
+  });
+  it("keeps only known values from the model", () => {
+    const clean = cleanReading({ reasons: ["guardian-loss", "pay me"], wants: ["job", "hack"], statedClass: 99, safety: "yes", language: "Roman Urdu", summary: "ok", sensitive: ["ab", "abbu guzar gaye"] });
+    expect(clean).toEqual({ reasons: ["guardian-loss"], wants: ["job"], statedClass: undefined, safety: false, language: "Roman Urdu", summary: "ok", sensitive: ["abbu guzar gaye"] });
+    expect(cleanReading("nonsense")).toBeUndefined();
+  });
+  it("hides the student's name before anything is sent", () => {
+    expect(hideName("Hamza Tariq here, hamza needs help", "Hamza Tariq")).toBe("[name hidden] [name hidden] here, [name hidden] needs help");
+  });
+});
+
+describe("impact measures", () => {
+  it("counts decisions, deadlines and forms filled", () => {
+    const s = initialState(NOW);
+    const impact = impactOf(s.cases, s.complaints);
+    expect(impact.formsFilled).toBe(s.cases.length);
+    const decided = s.cases.map((c, i) => (i === 0 ? { ...c, status: "approved" as const, events: [...c.events, { at: c.createdAt + 6 * 3_600_000, text: "Approved", actor: "Officer" }] } : c));
+    const after = impactOf(decided, s.complaints);
+    expect(after.decided).toBe(1);
+    expect(after.decisionHours).toBeCloseTo(6, 5);
   });
 });
