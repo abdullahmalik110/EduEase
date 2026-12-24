@@ -14,7 +14,7 @@ import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insight
 import { toCsv } from "@/lib/download";
 import { canListen, speak } from "@/lib/voice";
 import { concernsOf, fillName, templateNote } from "@/lib/guardian";
-import { checkLine, historyOf, latestOf, leavingPoints } from "@/lib/history";
+import { checkLine, historyOf, latestOf, leavingPoints, notJoined, transferLines } from "@/lib/history";
 import { shareable, strengthsOf } from "@/lib/strengths";
 import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
 import { translate } from "@/lib/language";
@@ -724,5 +724,34 @@ describe("voice", () => {
   it("stays quiet where the browser has no speech features", () => {
     expect(canListen()).toBe(false);
     expect(speak("Hello", "en")).toBe(false);
+  });
+});
+
+describe("moving between schools", () => {
+  it("signs leaving and joining, and shows a child who has not arrived", () => {
+    let s = play(initialState(NOW), { type: "sign-in", id: "staff-township" }, { type: "transfer-out", personId: "hamza", to: "Govt. Graduate College for Women, Samanabad", now: NOW });
+    const t = s.transfers[0]!;
+    expect(transferLines(t).every(checkLine)).toBe(true);
+    expect(notJoined(s.transfers)).toHaveLength(1);
+    expect(historyOf("hamza", s.transfers).at(-1)!.kind).toBe("transfer-out");
+    // Only the school named can sign the student in.
+    expect(play(s, { type: "transfer-in", id: t.id, now: NOW }).transfers[0]!.joinedAt).toBeUndefined();
+    s = play(s, { type: "sign-in", id: "staff-samanabad" }, { type: "transfer-in", id: t.id, now: NOW + 1000 });
+    expect(notJoined(s.transfers)).toHaveLength(0);
+    expect(transferLines(s.transfers[0]!).map((l) => l.kind)).toEqual(["transfer-out", "transfer-in"]);
+    expect(transferLines(s.transfers[0]!).every(checkLine)).toBe(true);
+  });
+
+  it("refuses a second open move, a move to the same school, and a move by another role", () => {
+    const start = play(initialState(NOW), { type: "sign-in", id: "staff-township" });
+    const once = play(start, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW });
+    expect(play(once, { type: "transfer-out", personId: "tw-03", to: "Govt. Boys High School, Model Town", now: NOW }).transfers).toHaveLength(1);
+    expect(play(start, { type: "transfer-out", personId: "tw-03", to: "Govt. Boys High School, Township", now: NOW }).transfers).toHaveLength(0);
+    expect(play(initialState(NOW), { type: "sign-in", id: "gov-lahore" }, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW }).transfers).toHaveLength(0);
+  });
+
+  it("fails the check when a signed move is changed", () => {
+    const s = play(initialState(NOW), { type: "sign-in", id: "staff-township" }, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW });
+    expect(transferLines({ ...s.transfers[0]!, to: "Somewhere else" }).every(checkLine)).toBe(false);
   });
 });

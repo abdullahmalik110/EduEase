@@ -10,8 +10,8 @@ import { Glass } from "../ui/Glass";
 /** Every class the student has studied, where, and the result. Each line is signed by the school that wrote it. */
 export function HistoryCard({ className = "" }: { className?: string }) {
   const t = useT();
-  const { student } = useApp();
-  const lines = useMemo(() => historyOf(student.id), [student.id]);
+  const { student, state } = useApp();
+  const lines = useMemo(() => historyOf(student.id, state.transfers), [student.id, state.transfers]);
   const valid = useMemo(() => lines.filter(checkLine).length, [lines]);
   const [all, setAll] = useState(false);
   const shown = all ? [...lines].reverse() : [...lines].reverse().slice(0, 5);

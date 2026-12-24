@@ -188,6 +188,12 @@ and *Ask AI* answers from its fixed rules at once. A student can also add EduEas
 In this prototype all data already lives on the device, so there is nothing to upload later. A pilot with a server would
 keep changes made offline in a queue and send them when the connection is back; that part is planned, not built.
 
+Moves can also be signed live. In the school's *Needs help*, *Moves between schools* signs a leaving certificate for a
+student, which adds a signed line to their history. If the new school is the other demo school, its staff see the student
+under *joining from another school* and sign them in. Until then the government's *Insights* lists the student, with a
+masked name, under *Left a school, not joined another yet*: the first sign that a child may have dropped out. The other
+schools in the list are invented and can't sign anyone in, and in the demo the class lists stay as they are.
+
 ## Tools for schools, the district and donors
 
 - **School, Needs help.** An early-warning list from marks and today's register: low average, a weak subject, a drop on

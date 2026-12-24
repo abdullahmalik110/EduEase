@@ -11,6 +11,7 @@ import { averageMark, schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { Bar } from "../ui/Bar";
 import { GuardianNote } from "./GuardianNote";
+import { TransfersCard } from "./TransfersCard";
 import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
@@ -80,6 +81,7 @@ export function WatchView() {
               {subjects.map((s) => <li key={s.id}><p className="flex justify-between gap-3 text-[15px] font-semibold">{s.subject}<span className="tabular-nums">{s.below} of {s.of}</span></p><p className="mb-1.5 text-sm text-soft">{s.teacher}</p><Bar value={s.of ? s.below / s.of : 0} label={`${s.subject} students under 60%`} /></li>)}
             </ul>
           </Glass>
+          <TransfersCard />
           <Glass>
             <h2 className="text-xl font-bold">Notes sent to guardians</h2>
             <p className="text-[15px] text-soft">Simulated text messages. Each was approved by a teacher.</p>

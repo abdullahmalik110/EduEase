@@ -47,7 +47,7 @@ export function SettingsView() {
   function exportMine() {
     const mine = {
       exportedAt: new Date().toISOString(), name: student.name, classLabel: student.classLabel, school: student.school,
-      records: student.records, history: historyOf(student.id), texts, points: student.ledger, settings: { ...prefs, guardianRecovery: recovery },
+      records: student.records, history: historyOf(student.id, state.transfers), texts, points: student.ledger, settings: { ...prefs, guardianRecovery: recovery },
       requests: state.cases.filter((c) => c.studentId === student.id).map((c) => ({ ticket: c.ticket, programme: c.programmeTitle, status: c.status })),
       recordOpenings: state.access.filter((a) => a.personId === student.id),
     };

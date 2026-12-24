@@ -48,3 +48,12 @@ export const DISTRICT_ROLL: { classLevel: number; students: number }[] = [
   { classLevel: 5, students: 890 }, { classLevel: 6, students: 731 }, { classLevel: 7, students: 702 }, { classLevel: 8, students: 676 },
   { classLevel: 9, students: 552 }, { classLevel: 10, students: 519 }, { classLevel: 11, students: 388 }, { classLevel: 12, students: 361 },
 ];
+
+/** Schools a student can move to. The two demo schools can sign a student in; the others are invented and stand for the rest of the district. */
+export const DESTINATIONS: { name: string; district: string; schoolId?: "township" | "samanabad" }[] = [
+  { name: TOWNSHIP, district: "Lahore", schoolId: "township" },
+  { name: COLLEGE, district: "Lahore", schoolId: "samanabad" },
+  { name: "Govt. Boys High School, Model Town", district: "Lahore" },
+  { name: "Govt. Girls High School, Shadbagh", district: "Lahore" },
+  { name: "Govt. High School No. 1, Kasur", district: "Kasur" },
+];

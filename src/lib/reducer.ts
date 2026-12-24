@@ -8,13 +8,14 @@ import { appendBlock } from "./crypto";
 import { assess, dueAfter, issueOf, URGENCY } from "./complaints";
 import { MAX_FILES } from "./evidence";
 import { pointBalance } from "./eligibility";
-import { latestOf } from "./history";
+import { DESTINATIONS } from "@/data/history";
+import { latestOf, signTransfer } from "./history";
 import { LEVELS, levelsOf, shareable, STRENGTHS, STRONG } from "./strengths";
 import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
   AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, Evidence, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
-  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, GuardianMessage, StaffView, Student, StudentId, StudentPrefs, StudentView, SubjectId, SupportCase,
+  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, GuardianMessage, Transfer, StaffView, Student, StudentId, StudentPrefs, StudentView, SubjectId, SupportCase,
   TeacherRating, Urgency, ViewId, WatchEvent,
 } from "./types";
 import { WARNING_LIMIT, warnings } from "./watch";
@@ -45,7 +46,7 @@ const ONLY: Partial<Record<Action["type"], Portal>> = {
   // A student's own actions. Without these, a signed-in officer or school could spend a student's points or speak in their name.
   redeem: "student", quiz: "student", "quiz-finish": "student", "job-apply": "student", "application-withdraw": "student", "claim-add": "student",
   "complaint-add": "student", "complaint-close": "student", "complaint-reopen": "student", review: "student", "case-withdraw": "student",
-  recovery: "student", homework: "student", prefs: "student", "guardian-note": "school",
+  recovery: "student", homework: "student", prefs: "student", "guardian-note": "school", "transfer-out": "school", "transfer-in": "school",
 };
 
 /** Shared by all five roles. Saved in the browser, so an approval in one tab shows in another. */
@@ -63,6 +64,8 @@ export interface World {
   prefs: Record<StudentId, StudentPrefs>;
   /** Text messages to guardians, newest first. Simulated: kept here, never sent. */
   outbox: GuardianMessage[];
+  /** Moves between schools signed in this demo. */
+  transfers: Transfer[];
   /** Programmes already shown in the popup, so each appears once. */
   announced: Record<StudentId, string[]>;
   /** Views that changed while the student was not looking. They get a red dot. */
@@ -155,6 +158,8 @@ export type Action =
   | { type: "recovery" }
   | { type: "prefs"; patch: Partial<StudentPrefs> }
   | { type: "guardian-note"; personId: string; text: string; now: number }
+  | { type: "transfer-out"; personId: string; to: string; now: number }
+  | { type: "transfer-in"; id: string; now: number }
   | { type: "redeem"; rewardId: string; now: number }
   | { type: "quiz"; subject: SubjectId; correct: number; now: number }
   | { type: "run"; run: AgentRun }
@@ -229,7 +234,7 @@ export function initialState(now: number): AppState {
     account: null, view: "passport", studentId: "hamza", popup: [], run: null, sheets: 0, toasts: [],
     seededAt: now, students: seedStudents(now),
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
-    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, prefs: { hamza: defaultPrefs(), ayesha: defaultPrefs() }, outbox: [], announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
+    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, prefs: { hamza: defaultPrefs(), ayesha: defaultPrefs() }, outbox: [], transfers: [], announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
     marks: seedMarks(now), register: seedToday(), units: {}, homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
     reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now).map(rated), quizChecks: [], claims: seedClaims(now), access: [],
     pointRules: defaultRules(), boardBands: defaultBands(), rewards: seedRewards(), orders: seedOrders(now),
@@ -461,6 +466,25 @@ function decide(state: AppState, action: Action): AppState {
       const message: GuardianMessage = { id: `GM-${state.outbox.length + 1}`, studentId, personId: person.id, name: person.name.split(" ")[0]!, to, text, at: action.now, by: accountById(state.account!).name, kind: "note" };
       const next = { ...state, outbox: [message, ...state.outbox].slice(0, OUTBOX_MAX) };
       return toast(studentId ? ping(next, studentId, "settings") : next, `note-${message.id}`, "Note sent to the guardian", "Simulated text message. Nothing leaves this demo.");
+    }
+    case "transfer-out": {
+      const school = schoolOf(state);
+      const person = school.roster.find((p) => p.id === action.personId);
+      const to = DESTINATIONS.find((d) => d.name === action.to && d.schoolId !== school.id);
+      // One open move per student, from their own school only.
+      if (!person || !to || state.transfers.some((t) => t.personId === person.id && !t.joinedAt)) return state;
+      const base = { id: `TR-${state.transfers.length + 1}`, personId: person.id, name: person.name, from: school.id, to: to.name, toId: to.schoolId, toDistrict: to.district, classLabel: school.className, leftAt: action.now };
+      const transfer: Transfer = { ...base, ...signTransfer(base) };
+      return toast({ ...state, transfers: [transfer, ...state.transfers] }, `tr-${transfer.id}`, "Leaving certificate signed", `${person.name} shows as waiting to join ${to.name}.`);
+    }
+    case "transfer-in": {
+      const school = schoolOf(state);
+      const found = state.transfers.find((t) => t.id === action.id);
+      if (!found || found.joinedAt || found.toId !== school.id) return state;
+      const base = { ...found, joinedAt: action.now };
+      const { out: _out, in: _in, ...plain } = base;
+      const signed: Transfer = { ...base, ...signTransfer(plain, true) };
+      return toast({ ...state, transfers: state.transfers.map((t) => (t.id === found.id ? signed : t)) }, `tr-in-${found.id}`, "Joining signed", `${found.name} is now on record at ${school.name}.`);
     }
     case "redeem": {
       const reward = state.rewards.find((x) => x.id === action.rewardId);

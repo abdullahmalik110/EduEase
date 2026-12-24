@@ -577,3 +577,20 @@ export interface GuardianMessage {
   by: string;
   kind: "note" | "alert";
 }
+
+/** A move between schools, signed by the school the student leaves and, once they arrive, by the school they join. */
+export interface Transfer {
+  id: string;
+  personId: string;
+  name: string;
+  from: SchoolId;
+  to: string;
+  toId?: SchoolId;
+  toDistrict: string;
+  classLabel: string;
+  leftAt: number;
+  joinedAt?: number;
+  /** Ed25519 signatures over each history line. */
+  out: { id: string; signature: string };
+  in?: { id: string; signature: string };
+}

@@ -3,8 +3,8 @@
 import { Download } from "lucide-react";
 import { SCHOOLS } from "@/data/schools";
 import { downloadFile, toCsv } from "@/lib/download";
-import { formatPkr, maskName } from "@/lib/format";
-import { leavingPoints } from "@/lib/history";
+import { formatAgo, formatPkr, maskName } from "@/lib/format";
+import { leavingPoints, notJoined } from "@/lib/history";
 import { DISTRICT_ROLL } from "@/data/history";
 import { compareSchools, fundingGap, overdue, watchList } from "@/lib/insights";
 import { useApp } from "@/lib/store";
@@ -25,6 +25,7 @@ export function InsightsView() {
   const late = overdue(state.cases, state.complaints, now);
   const gap = fundingGap(state.cohorts);
   const leaving = leavingPoints();
+  const missing = notJoined(state.transfers);
   const top = leaving[0]!;
   const watch = (Object.keys(SCHOOLS) as SchoolId[]).flatMap((id) => watchList(id, state.marks, state.register).filter((w) => w.score >= 3).map((w) => ({ ...w, school: SCHOOLS[id].name })));
   function report() {
@@ -57,6 +58,10 @@ export function InsightsView() {
             return <li key={r.classLevel} className="grid grid-cols-[4.5rem_1fr_3.5rem] items-center gap-3 text-[15px]"><span className="font-semibold">Class {r.classLevel}</span><Bar value={r.students / DISTRICT_ROLL[0]!.students} label={`Class ${r.classLevel}: ${r.students} of 1,000 still at school`} /><span className={`text-right tabular-nums ${drop ? "font-bold text-amber-ink" : ""}`}>{r.students}</span></li>;
           })}
         </ul>
+        <div className="glass-inset mt-4 rounded-3xl p-4">
+          <p className="font-bold">Left a school, not joined another yet: {missing.length}</p>
+          {missing.length === 0 ? <p className="text-sm text-soft">Every signed move has a signed arrival.</p> : <ul className="mt-1">{missing.map((t) => <li key={t.id} className="text-sm text-soft">{maskName(t.name)}, left {SCHOOLS[t.from].name} for {t.to}, {formatAgo(t.leftAt, now)}</li>)}</ul>}
+        </div>
         <p className="mt-3 text-sm text-soft">Invented numbers for the demo. In a pilot they come from the signed year and transfer lines, so a student who leaves one school and joins none shows up here.</p>
       </Glass>
       <Glass className="mt-5 overflow-x-auto">
