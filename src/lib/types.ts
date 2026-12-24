@@ -175,6 +175,8 @@ export interface JobApplication {
   strengths: string[];
   /** The student chose not to show their strengths to employers. */
   strengthsHidden?: boolean;
+  /** The latest class and school only. Older years and gaps are never sent. */
+  latestSchool?: string;
   records: string[];
   status: ApplicationStatus;
   at: number;

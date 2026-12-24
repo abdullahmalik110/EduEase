@@ -12,6 +12,7 @@ import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@
 import { impactOf } from "@/lib/impact";
 import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insights";
 import { toCsv } from "@/lib/download";
+import { checkLine, historyOf, latestOf, leavingPoints } from "@/lib/history";
 import { shareable, strengthsOf } from "@/lib/strengths";
 import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
 import { translate } from "@/lib/language";
@@ -645,5 +646,33 @@ describe("insights for schools, the district and donors", () => {
     const s = initialState(NOW);
     expect(compareSchools(s, NOW)).toHaveLength(2);
     expect(fundingGap(s.cohorts).students).toBe(s.cohorts.reduce((n, c) => n + c.students - c.funded, 0));
+  });
+});
+
+describe("school history", () => {
+  it("signs every line, and a changed result fails the check", () => {
+    const lines = historyOf("hamza");
+    expect(lines.every(checkLine)).toBe(true);
+    expect(checkLine({ ...lines[0]!, result: "Passed, 99%" })).toBe(false);
+    expect(lines.filter((l) => l.kind.startsWith("transfer")).map((l) => l.kind)).toEqual(["transfer-out", "transfer-in"]);
+  });
+
+  it("shows a missing year without a result, and keeps its reason private", () => {
+    const gap = historyOf("ayesha").find((l) => l.kind === "gap")!;
+    expect(gap.result).toBe("No record for this year");
+    expect(gap.privateReason).toBeTruthy();
+  });
+
+  it("sends employers the latest class and school only", () => {
+    expect(latestOf("hamza")).toMatchObject({ classLabel: "Class 9", school: "Govt. Boys High School, Township" });
+    const s = play(initialState(NOW), { type: "sign-in", id: "ayesha" }, { type: "job-apply", id: "library-job", now: NOW });
+    const sent = JSON.stringify(s.applications.find((a) => a.studentId === "ayesha"));
+    expect(sent).toContain("FSc Part II, Govt. Graduate College for Women, Samanabad");
+    expect(sent).not.toContain("Primary");
+    expect(sent).not.toContain("father was ill");
+  });
+
+  it("finds where most students leave school", () => {
+    expect(leavingPoints().slice(0, 3).map((l) => l.from)).toEqual([5, 10, 8]);
   });
 });

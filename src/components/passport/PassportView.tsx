@@ -6,6 +6,7 @@ import { Stagger } from "../ui/Glass";
 import { AccessCard } from "./AccessCard";
 import { CvCard } from "./CvCard";
 import { CvSheet } from "./CvSheet";
+import { HistoryCard } from "./HistoryCard";
 import { LedgerCard } from "./LedgerCard";
 import { MeritCard } from "./MeritCard";
 import { PassportCard } from "./PassportCard";
@@ -22,6 +23,7 @@ export function PassportView() {
       {myCases.length > 0 && <SupportStatus className="lg:col-span-12" />}
       {state.access.some((a) => a.personId === student.id) && <AccessCard className="lg:col-span-12" />}
       <StrengthsCard className="lg:col-span-12" />
+      <HistoryCard className="lg:col-span-12" />
       <CvCard className="lg:col-span-5" onOpen={() => setCvOpen(true)} />
       <LedgerCard className="lg:col-span-7" />
       <CvSheet open={cvOpen} onClose={() => setCvOpen(false)} />

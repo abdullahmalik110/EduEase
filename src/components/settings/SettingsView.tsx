@@ -5,6 +5,7 @@ import { Bell, Download, Eye, Languages, Lock, Phone, ShieldCheck } from "lucide
 import { useState, type ReactNode } from "react";
 import { formatDate, formatNationalId } from "@/lib/format";
 import { downloadFile } from "@/lib/download";
+import { historyOf } from "@/lib/history";
 import { setLang, useLang, useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import { Glass, Stagger } from "../ui/Glass";
@@ -45,7 +46,7 @@ export function SettingsView() {
   function exportMine() {
     const mine = {
       exportedAt: new Date().toISOString(), name: student.name, classLabel: student.classLabel, school: student.school,
-      records: student.records, points: student.ledger, settings: { ...prefs, guardianRecovery: recovery },
+      records: student.records, history: historyOf(student.id), points: student.ledger, settings: { ...prefs, guardianRecovery: recovery },
       requests: state.cases.filter((c) => c.studentId === student.id).map((c) => ({ ticket: c.ticket, programme: c.programmeTitle, status: c.status })),
       recordOpenings: state.access.filter((a) => a.personId === student.id),
     };

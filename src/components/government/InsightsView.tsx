@@ -4,6 +4,8 @@ import { Download } from "lucide-react";
 import { SCHOOLS } from "@/data/schools";
 import { downloadFile, toCsv } from "@/lib/download";
 import { formatPkr, maskName } from "@/lib/format";
+import { leavingPoints } from "@/lib/history";
+import { DISTRICT_ROLL } from "@/data/history";
 import { compareSchools, fundingGap, overdue, watchList } from "@/lib/insights";
 import { useApp } from "@/lib/store";
 import type { SchoolId } from "@/lib/types";
@@ -22,11 +24,16 @@ export function InsightsView() {
   const schools = compareSchools(state, now);
   const late = overdue(state.cases, state.complaints, now);
   const gap = fundingGap(state.cohorts);
+  const leaving = leavingPoints();
+  const top = leaving[0]!;
   const watch = (Object.keys(SCHOOLS) as SchoolId[]).flatMap((id) => watchList(id, state.marks, state.register).filter((w) => w.score >= 3).map((w) => ({ ...w, school: SCHOOLS[id].name })));
   function report() {
     downloadFile("lahore-district-report.csv", toCsv([
       ["School", "Class average %", "Student rating", "Open complaints", "Urgent", "School checks", "Late checks", "Students to watch"],
       ...schools.map((s) => [s.name, s.average ?? "", s.rating ?? "", s.complaints, s.urgent, s.checks, s.lateChecks, s.needHelp]),
+      [],
+      ["Class", "Students still at school, of 1,000 who started class 1 (demo numbers)"],
+      ...DISTRICT_ROLL.map((r) => [r.classLevel, r.students]),
       [],
       ["Funding group", "Students waiting", "PKR to fund them for a term"],
       ...gap.rows.map((r) => [r.title, r.waiting, r.cost]),
@@ -41,6 +48,17 @@ export function InsightsView() {
         <Stat value={gap.students} label="Waiting for a sponsor" note={`${formatPkr(gap.cost)} for a term`} onOpen={() => dispatch({ type: "view", view: "funding" })} />
         <Stat value={schools.filter((s) => s.urgent > 0).length} label="Schools with urgent problems" note={`Of ${schools.length}`} onOpen={() => dispatch({ type: "view", view: "complaints" })} />
       </Stagger>
+      <Glass className="mt-5">
+        <h2 className="text-xl font-bold">Where students leave school</h2>
+        <p className="text-[15px] text-soft">The most leave after class {top.from}: {top.left} of every 1,000 who started class 1. Next, after class {leaving[1]!.from} and class {leaving[2]!.from}.</p>
+        <ul className="mt-3 grid gap-2">
+          {DISTRICT_ROLL.map((r) => {
+            const drop = leaving.slice(0, 3).find((l) => l.to === r.classLevel);
+            return <li key={r.classLevel} className="grid grid-cols-[4.5rem_1fr_3.5rem] items-center gap-3 text-[15px]"><span className="font-semibold">Class {r.classLevel}</span><Bar value={r.students / DISTRICT_ROLL[0]!.students} label={`Class ${r.classLevel}: ${r.students} of 1,000 still at school`} /><span className={`text-right tabular-nums ${drop ? "font-bold text-amber-ink" : ""}`}>{r.students}</span></li>;
+          })}
+        </ul>
+        <p className="mt-3 text-sm text-soft">Invented numbers for the demo. In a pilot they come from the signed year and transfer lines, so a student who leaves one school and joins none shows up here.</p>
+      </Glass>
       <Glass className="mt-5 overflow-x-auto">
         <h2 className="text-xl font-bold">Schools side by side</h2>
         <p className="text-[15px] text-soft">The school that most needs a visit comes first.</p>

@@ -3,6 +3,25 @@
  * Keyed by the exact English text on screen. Names, numbers, programme rules from records and the career tree stay as they are.
  */
 export const URDU_SCREENS: Record<string, string> = {
+  // School history
+  "Where you have studied": "آپ نے کہاں پڑھا",
+  "Every line signed by its school": "ہر سطر اپنے اسکول کی دستخط شدہ",
+  "lines fail the check": "سطریں جانچ میں ناکام",
+  "Newest first. A school adds each year, and both schools sign a move.": "تازہ ترین پہلے۔ ہر سال اسکول درج کرتا ہے، اور اسکول بدلنے پر دونوں اسکول دستخط کرتے ہیں۔",
+  Left: "چھوڑا",
+  Joined: "داخلہ لیا",
+  "No record for this year": "اس سال کا ریکارڈ نہیں",
+  "Only you see this:": "یہ صرف آپ دیکھتے ہیں:",
+  "Show less": "کم دکھائیں",
+  "Show all": "سب دکھائیں",
+  "Employers see only your latest class and school. The whole history is for you, your guardian and your school.": "آجر صرف آپ کی تازہ ترین جماعت اور اسکول دیکھتے ہیں۔ پوری تاریخ آپ، آپ کے سرپرست اور آپ کے اسکول کے لیے ہے۔",
+  "In progress": "جاری ہے",
+  "Class 1": "جماعت 1", "Class 2": "جماعت 2", "Class 3": "جماعت 3", "Class 4": "جماعت 4", "Class 5": "جماعت 5", "Class 6": "جماعت 6",
+  "Class 7": "جماعت 7", "Class 8": "جماعت 8", "Class 9": "جماعت 9", "Class 10": "جماعت 10",
+  "FSc Part I": "ایف ایس سی پارٹ اول", "FSc Part II": "ایف ایس سی پارٹ دوم",
+  "Left with a school leaving certificate": "اسکول چھوڑنے کے سرٹیفکیٹ کے ساتھ",
+  "Admitted from Kasur": "قصور سے داخلہ",
+  "Admitted on the matric result": "میٹرک کے نتیجے پر داخلہ",
   // Settings
   "Only you can change these. Your signed records stay as your school issued them.": "یہ صرف آپ بدل سکتے ہیں۔ آپ کے دستخط شدہ ریکارڈ ویسے ہی رہتے ہیں جیسے اسکول نے جاری کیے۔",
   "You choose": "آپ کی مرضی",

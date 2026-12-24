@@ -41,8 +41,8 @@ A login opens only its own role.
 
 | Role | Address | Accounts | What they do |
 | --- | --- | --- | --- |
-| Student | http://localhost:3000/student | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Profile, career tree, quizzes, jobs, school, rewards, AI companion, private support, settings |
-| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Insights (schools side by side, students to watch, funding gap, report download), solve reported problems, open student records, decide requests and rewards, set the points table and prices, verify employers and jobs, see every school and payment |
+| Student | http://localhost:3000/student | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Profile with signed school history, career tree, quizzes, jobs, school, rewards, AI companion, private support, settings |
+| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Insights (where students leave school, schools side by side, students to watch, funding gap, report download), solve reported problems, open student records, decide requests and rewards, set the points table and prices, verify employers and jobs, see every school and payment |
 | NGO | http://localhost:3000/ngo | Omar Siddique, Roshan Kal. Hira Malik, Taleem Dost | Impact (plan a budget across groups, ledger check, board report), their own giving, groups of students to fund, the public ledger |
 | School | http://localhost:3000/school | Naveed Akhtar, Township. Rabia Aslam, Samanabad | Needs help (early warning from marks and register, weak subjects, class report), verify certificates and quizzes, marks, register, units, homework, notices, awards, handing over rewards, complaints, reviews |
 | Employers | http://localhost:3000/jobs | Kashif Raza, Punjab Public Libraries. Maryam Iqbal, Chenab Softworks | Post jobs, read checked CVs, shortlist, interview, hire |
@@ -139,6 +139,21 @@ centre), whether employers see their strong areas, whether new matches pop up, a
 which is kept masked. Name, B-Form, date of birth, school and signed records are shown but can't be changed there,
 because they are signed. *Download my data* saves everything EduEase keeps about the student, including who opened
 their record and why.
+
+## School history
+
+The student's Profile has *Where you have studied*: one line for every class, with the school, district, session and
+result, newest first. Each line is signed by the school that wrote it, so a changed result fails the check. A move
+between schools has two signed lines, one from the school that let the student go and one from the school that took
+them in. A year with no school shows only *No record for this year*, never as a fault, and any reason for it is seen
+by the student alone. Hamza moved from a primary school in Kasur to Township after class 5. Ayesha has one year with
+no record and moved to college after matric.
+
+Employers see only the latest class and school on an application. The whole history is for the student, their
+guardian and their school. The government sees no one's history, only *Where students leave school* in *Insights*:
+how many of every 1,000 who start class 1 are still at school in each class. Those numbers are invented for the demo;
+in a pilot they come from the signed year and transfer lines, so a student who leaves one school and joins none is
+counted as having left.
 
 ## Tools for schools, the district and donors
 

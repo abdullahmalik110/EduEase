@@ -45,3 +45,24 @@ export const firstBrokenBlock = (chain: FundingBlock[]) =>
   chain.findIndex((b, i) => b.index !== i || b.prev !== (chain[i - 1]?.hash ?? GENESIS) || b.hash !== hashBlock(b));
 
 export const shortCode = (seed: string) => bytesToHex(sha256(utf8ToBytes(seed))).slice(0, 4).toUpperCase();
+
+/** One line of a student's school history, signed by the school that wrote it. */
+export interface HistoryClaim {
+  id: string;
+  subject: string;
+  kind: "year" | "transfer-out" | "transfer-in" | "gap";
+  session: string;
+  classLabel: string;
+  school: string;
+  district: string;
+  result: string;
+}
+const historyBytes = (h: HistoryClaim) => utf8ToBytes(JSON.stringify(["history", h.id, h.subject, h.kind, h.session, h.classLabel, h.school, h.district, h.result]));
+export const signHistory = <T extends HistoryClaim>(h: T): T & { signature: string } => ({ ...h, signature: bytesToHex(ed25519.sign(historyBytes(h), DEMO_SECRET)) });
+export function verifyHistory(h: HistoryClaim & { signature: string }) {
+  try {
+    return ed25519.verify(hexToBytes(h.signature), historyBytes(h), hexToBytes(ISSUER_PUBLIC_KEY));
+  } catch {
+    return false;
+  }
+}

@@ -8,6 +8,7 @@ import { appendBlock } from "./crypto";
 import { assess, dueAfter, issueOf, URGENCY } from "./complaints";
 import { MAX_FILES } from "./evidence";
 import { pointBalance } from "./eligibility";
+import { latestOf } from "./history";
 import { LEVELS, levelsOf, shareable, STRENGTHS, STRONG } from "./strengths";
 import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
@@ -528,6 +529,7 @@ export function reducer(state: AppState, action: Action): AppState {
         id: `JA-${310 + state.applications.length}`, jobId: job.id, studentId: student.id, name: student.name, classLabel: student.classLabel,
         average: averageMark(state.marks, student.id) ?? 0,
         strengths: state.prefs[student.id].shareStrengths ? shareable(student, state.marks) : [], strengthsHidden: !state.prefs[student.id].shareStrengths,
+        latestSchool: `${latestOf(student.id)?.classLabel ?? student.classLabel}, ${latestOf(student.id)?.school ?? student.school}`,
         records: student.records.filter((x) => x.kind !== "attendance").map((x) => (x.percent === undefined ? x.title : `${x.title}, ${x.percent}%`)),
         status: "sent", at: action.now, events: [event(action.now, "Student", "Applied with the Verified CV")],
       };

@@ -43,6 +43,7 @@ function Applicant({ item: a, job }: { item: JobApplication; job: string }) {
   return (
     <motion.li layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 60, scale: 0.94, transition: { duration: 0.2 } }} transition={SETTLE} className="glass rounded-[28px] p-5">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="text-lg font-extrabold">{a.name}</h2><p className="text-[15px] text-soft">{a.classLabel}</p></div><Pill tone={JOB_STATUS[a.status].tone}>{a.status === "sent" ? "New" : JOB_STATUS[a.status].label}</Pill></div>
+      {a.latestSchool && <p className="mt-1 text-[15px] text-soft">Now: {a.latestSchool}</p>}
       <p className="mt-2 text-[15px]">For <strong>{job}</strong></p>
       <dl className="mt-3 grid grid-cols-2 gap-3"><div><dt className="text-sm text-soft">School average</dt><dd className="text-xl font-extrabold">{a.average}%</dd></div><div><dt className="text-sm text-soft">Strong areas</dt><dd className="text-xl font-extrabold">{a.strengthsHidden ? "Not shared" : a.strengths.length}</dd></div></dl>
       {a.strengths.length > 0 && <ul className="mt-3 flex flex-wrap gap-2" aria-label={`Strengths of ${a.name}`}>{a.strengths.map((s) => <li key={s} className="rounded-full bg-mint px-3 py-1 text-sm font-semibold text-leaf-deep">{s}</li>)}</ul>}
