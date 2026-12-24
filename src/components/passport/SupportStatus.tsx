@@ -15,6 +15,7 @@ export const STATUS: Record<CaseStatus, { label: string; tone: PillTone }> = {
   visit: { label: "Field visit requested", tone: "amber" },
   approved: { label: "Approved", tone: "leaf" },
   funded: { label: "Funded for a term", tone: "leaf" },
+  declined: { label: "Not approved", tone: "rose" },
   withdrawn: { label: "Withdrawn", tone: "plain" },
 };
 
@@ -34,7 +35,7 @@ function CaseTrack({ item, onWithdraw }: { item: SupportCase; onWithdraw: () => 
   const now = useNow();
   const visited = item.events.some((e) => e.text.startsWith("Field visit"));
   const steps = ["Sent", ...(visited ? ["Field visit"] : []), "Approved", ...(item.kind === "hardship" ? ["Funded"] : [])];
-  const at = { review: 0, visit: 1, approved: steps.indexOf("Approved"), funded: steps.length - 1, withdrawn: -1 }[item.status];
+  const at = { review: 0, visit: 1, approved: steps.indexOf("Approved"), funded: steps.length - 1, declined: 0, withdrawn: -1 }[item.status];
   const last = item.events.at(-1)!;
   const { label, tone } = STATUS[item.status];
   return (

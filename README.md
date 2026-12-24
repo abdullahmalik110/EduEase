@@ -3,7 +3,7 @@
 One verified passport for every student in Punjab, from class 1 to a first job.
 A prototype for HackX 2026, built with Next.js (App Router), TypeScript, Tailwind CSS and Framer Motion.
 
-All people, schools, foundations, awards and amounts are invented.
+All people, schools, foundations, employers, awards and amounts are invented.
 
 ## Run it
 
@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. For judging, use the faster production build:
+For judging, use the faster production build:
 
 ```bash
 npm run build
@@ -23,19 +23,19 @@ npm start
 
 Other checks: `npm test` and `npm run typecheck`.
 
-Four separate sign-ins open four separate dashboards. There are no passwords in the demo.
+There are five separate apps. Each has its own address, sign-in, colour and screens, and none shows another's.
+There are no passwords in the demo.
 
-| Sign-in | Account | What they see |
-| --- | --- | --- |
-| Student | Hamza Tariq, class 9 | Passport, career tree, quizzes, school, companion, private support |
-| Student | Ayesha Siddiqui, 18, second year | The same, with university grants and a job match |
-| School | Naveed Akhtar, Township | School overview, marks, register, homework, notices, complaints, reviews, quiz checks |
-| School | Rabia Aslam, Samanabad | The same, for the other school |
-| Government | Nadia Rehman, district officer | Every school, student, request, complaint and payment |
-| Foundation | Omar Siddique, Roshan Kal | Its own giving, groups of students to fund, the public ledger |
-| Foundation | Hira Malik, Taleem Dost | The same, for the other foundation |
+| App | Address | Accounts | What they do |
+| --- | --- | --- | --- |
+| Student | http://localhost:3000 | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Passport, career tree, quizzes, jobs, school, rewards, AI companion, private support |
+| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Decide requests and rewards, set the points table and prices, verify employers and jobs, see every school, student, complaint and payment |
+| NGO | http://localhost:3000/ngo | Omar Siddique, Roshan Kal. Hira Malik, Taleem Dost | Their own giving, groups of students to fund, the public ledger |
+| School | http://localhost:3000/school | Naveed Akhtar, Township. Rabia Aslam, Samanabad | Marks, register, units, homework, notices, awards, handing over rewards, complaints, reviews, quiz checks |
+| Employers | http://localhost:3000/jobs | Kashif Raza, Punjab Public Libraries. Maryam Iqbal, Chenab Softworks | Post jobs, read checked CVs, shortlist, interview, hire |
 
-The round button at the top right logs out, switches account or resets the demo.
+Open the apps in separate tabs of one browser. A decision in one tab shows in the others at once.
+The round button at the top right logs out, switches account in that app, or resets the demo data.
 The reducer checks the account too, so a donor can't approve a request and an officer can't fund a group.
 
 The government account can open any student's record, but not silently. The officer picks a reason, the opening is logged,
@@ -47,12 +47,45 @@ and the student sees it on their passport. A private hardship reason and the nam
 2. **Verified CV.** Choose *Preview the CV*, then *Test it: change a mark to 98%*. The signature fails at once.
 3. **Pathways.** In *Medicine*, tap a step to light up its routes. Then tap *Pre-Medical to Computer Science* under *Can I change field?*
    Quizzes with camera supervision are in the second tab.
-4. **Companion.** Send "I am in 9th grade, lost my father, and need school fee support".
+4. **Ask AI.** Send "I am in 9th grade, lost my father, and need school fee support".
    The reason is sealed under a tag and the request goes to a person.
-5. **Government.** Switch to Nadia. Open *Requests*, ask for a field visit, then approve. Look at *Schools*, *Complaints* and *Funding*.
-6. **Foundation.** Switch to Omar. Fund one student in *Classes 9 and 10*, then edit an old ledger entry to see the chain break.
-7. **School.** Switch to Naveed to publish a mark, answer a complaint and read reviews.
-8. **Student.** Back to Hamza: the request reads *Funded for a term*, and the new mark is in *School*.
+5. **Government.** In a new tab, open `/government` as Nadia. In *Requests*, ask for a field visit, then approve.
+6. **NGO.** Open `/ngo` as Omar. Fund one student in *Classes 9 and 10*, then edit an old ledger entry to see the chain break.
+7. **Rewards.** In the student app, switch to Ayesha. In *Rewards*, ask for the school bag. Approve it in the government tab
+   under *Rewards*. Ayesha gets a collection code, and Rabia hands the bag over in `/school`, under *Class*, *Rewards*.
+8. **Jobs.** Ayesha applies in *Pathways*, *Jobs*. Open `/jobs` as Maryam to shortlist her.
+
+## Points and rewards
+
+One point is worth one rupee, so points are kept scarce. These are proposed values. The government app can change every one.
+
+| What | Points |
+| --- | --- |
+| A day at school, on time | 1 |
+| A unit: every class attended, and finished | 1 and 2 |
+| A full month with no absence | 10 |
+| A test of 20 marks or more: 70s, 80s, 90 or more | 5, 15, 30 |
+| Supervised quiz: each right answer, and four or more right | 2, and 5 extra |
+| Certificate or competition prize | 50 |
+| First, second in the school | 250, 200 |
+| Yearly result in classes with no board exam: 80s, 90 or more | 500, 1,500 |
+| Board result, classes 9 to 12: 70s, 80s, 90 to 94, 95 or more | 2,500, 10,000, 30,000, 40,000 |
+
+| Reward | Points, and price in rupees |
+| --- | --- |
+| Pens pack, stationery set, books voucher, school bag | 200, 500, 1,000, 2,000 |
+| One month's school fee (75% average), board exam fee | 2,500, 3,000 |
+| Bicycle, laptop, electric bike (age 18) | 30,000, 120,000, 150,000 |
+
+Four board results in the 80s cover the bicycle, four of 90 or more the laptop, and four of 95 or more the electric bike.
+From 2,000 points up an officer decides. The points are held meanwhile and come back if the answer is no.
+Every entry has a fixed id, so the same day, test, unit or result is never paid twice. Prices are estimates.
+**Cost:** 1,000 students with 90 to 94 in one board exam earn points worth PKR 3 crore. Set the bands with a real budget.
+
+## Jobs
+
+An officer verifies each employer and approves each job before students see it. Applicants must be 18.
+An employer sees a name, class, average, points and the signed records, never an ID number, income or support request.
 
 ## Career tree
 
@@ -94,25 +127,29 @@ a real service must keep them on a server.
 | AI companion | Fixed language rules for English and Roman Urdu. No language model and no network call |
 | Quiz supervision | Real camera and microphone checks on the device. Nothing leaves it |
 | Accounts | Simulated. Anyone can choose any demo account |
-| Government, foundation and NADRA links | Simulated. There is no payment or outside service |
-| Data | Held in the browser tab and cleared when it closes |
+| Government, NGO, employer, school and NADRA links | Simulated. There is no payment, delivery or outside service |
+| Separate apps | Real separate pages and code. A real service also needs separate logins checked on a server |
+| Data | Shared by the five apps in this browser only. It starts again after 12 hours, or when you reset it |
 
 ## Where things are
 
 ```
-src/app/                  page, layout and global styles
+src/app/                  one page for each app, layout and global styles
+src/components/apps/      the five apps and the screens each one has
 src/components/ui/        glass cards, liquid buttons, tabs, sheets, rings
-src/components/shell/     top bar, floating dock, page transitions
-src/components/passport/  passport card, merit points, ledger, Verified CV
-src/components/pathways/  career tree, quizzes and the supervised quiz room
-src/components/auth/      four sign-ins and the account list
+src/components/shell/     top bar, side bar, dock, page transitions
+src/components/passport/  passport card, points summary, ledger, Verified CV
+src/components/pathways/  career tree, quizzes, the supervised quiz room, jobs
+src/components/auth/      the sign-in page and its account list
 src/components/school/    marks, courses, reviews, complaints
 src/components/staff/     school overview, class tools, complaints, reviews, quiz checks
 src/components/agent/     companion, match popup, live trace
 src/components/support/   private request for help
-src/components/government/ district dashboard, requests, schools, complaints, funding
+src/components/government/ district dashboard, requests, rewards, jobs, schools, complaints, funding
+src/components/rewards/   rewards, points table, reward requests
+src/components/employer/  employer overview, applicants, job posts
 src/components/foundation/ giving, groups, public ledger
-src/data/                 mockData.ts, schools.ts, careers.ts, quizzes.ts
+src/data/                 mockData.ts, rewards.ts, jobs.ts, schools.ts, careers.ts, quizzes.ts
 src/lib/                  agent, eligibility, career routes, signatures, camera checks, state
 public/vision/            vision models, served by the app itself
 tests/                    logic tests

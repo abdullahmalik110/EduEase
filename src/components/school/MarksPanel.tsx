@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { formatDate } from "@/lib/format";
-import { averageMark, schoolOf } from "@/lib/reducer";
+import { averageMark, schoolOf, unitOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { Bar } from "../ui/Bar";
 import { Glass, Stagger } from "../ui/Glass";
@@ -33,13 +33,13 @@ export function MarksPanel() {
               return (
                 <li key={m.id} className="flex h-full flex-1 flex-col items-center justify-end text-center">
                   <span className="mb-1 text-sm font-bold tabular-nums">{m.got}/{m.of}</span>
-                  <motion.span aria-hidden initial={{ height: 0 }} animate={{ height: `${percent * 0.58}%` }} transition={SETTLE} className="w-full max-w-14 rounded-t-xl rounded-b-md bg-linear-to-t from-leaf to-[#4cc3a1]" />
+                  <motion.span aria-hidden initial={{ height: 0 }} animate={{ height: `${percent * 0.58}%` }} transition={SETTLE} className="w-full max-w-14 rounded-t-xl rounded-b-md bg-linear-to-t from-leaf to-leaf-soft" />
                   <span className="mt-1 text-[13px] leading-tight text-soft" title={`${m.title}, ${formatDate(m.at)}`}>{m.title.replace(/ test$/i, "")}</span>
                 </li>
               );
             })}
           </ol>
-          <div className="mt-auto pt-5"><p className="mb-1.5 flex justify-between gap-2 text-sm"><span className="font-semibold">Now: {course.unit}</span><span className="whitespace-nowrap text-soft">Unit {course.unitsDone} of {course.unitsTotal}</span></p><Bar value={course.unitsDone / course.unitsTotal} label={`${course.subject} syllabus covered`} /></div>
+          <div className="mt-auto pt-5"><p className="mb-1.5 flex justify-between gap-2 text-sm"><span className="font-semibold">Now: {unitOf(state, course).name}</span><span className="whitespace-nowrap text-soft">Unit {unitOf(state, course).done} of {course.unitsTotal}</span></p><Bar value={unitOf(state, course).done / course.unitsTotal} label={`${course.subject} syllabus covered`} /></div>
         </Glass>
       ))}
     </Stagger>

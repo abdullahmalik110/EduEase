@@ -9,6 +9,8 @@
   --color-leaf: #0b7a5b;
   --color-leaf-deep: #075f47;
   --color-mint: #d3f3e6;
+  --color-leaf-soft: #3fbf9c;
+  --color-leaf-pale: #a6ecd1;
   --color-sky-tint: #d9ecfd;
   --color-lilac: #e7e2fb;
   --color-iris: #5d4fc0;
@@ -17,6 +19,12 @@
   --color-rose-ink: #a82c3a;
   --color-rose-tint: #fde1e4;
 }
+
+/* Each app has its own colour. Everything green in the student app follows these. */
+[data-portal="school"] { --color-leaf: #5546b5; --color-leaf-deep: #40338f; --color-mint: #e7e2fb; --color-leaf-soft: #9c90e6; --color-leaf-pale: #cfc6fa; }
+[data-portal="government"] { --color-leaf: #1c4f8f; --color-leaf-deep: #143b6d; --color-mint: #dbe8f8; --color-leaf-soft: #6b9fdc; --color-leaf-pale: #b5d2f5; }
+[data-portal="foundation"] { --color-leaf: #9a4714; --color-leaf-deep: #74340c; --color-mint: #fbe5d5; --color-leaf-soft: #e09a63; --color-leaf-pale: #fccfae; }
+[data-portal="employer"] { --color-leaf: #0d6673; --color-leaf-deep: #084b55; --color-mint: #d2eff3; --color-leaf-soft: #4db4c2; --color-leaf-pale: #a6e3ec; }
 
 @layer base {
   html { color-scheme: light; background: var(--color-pearl); -webkit-tap-highlight-color: transparent; }
@@ -50,12 +58,12 @@
 /* Thick liquid buttons: a light pool at the top, a darker belly, and a wet rim. */
 @utility liquid-leaf {
   color: white;
-  background: linear-gradient(180deg, #149673 0%, #0b7a5b 48%, #086a4f 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-leaf) 86%, white) 0%, var(--color-leaf) 48%, color-mix(in srgb, var(--color-leaf) 60%, var(--color-leaf-deep)) 100%);
   box-shadow:
     inset 0 1.5px 1px rgb(255 255 255 / 0.5),
-    inset 0 -4px 8px rgb(3 60 43 / 0.35),
-    0 1px 2px rgb(7 80 58 / 0.3),
-    0 10px 20px -8px rgb(11 122 91 / 0.55);
+    inset 0 -4px 8px color-mix(in srgb, var(--color-leaf-deep) 45%, transparent),
+    0 1px 2px color-mix(in srgb, var(--color-leaf-deep) 30%, transparent),
+    0 10px 20px -8px color-mix(in srgb, var(--color-leaf) 55%, transparent);
 }
 
 @utility liquid-clear {
@@ -81,7 +89,7 @@
 
 .blob { position: absolute; border-radius: 9999px; will-change: transform; }
 .blob-sky { background: radial-gradient(closest-side, rgb(160 208 252 / 0.62), transparent); animation: drift-a 38s ease-in-out infinite alternate; }
-.blob-mint { background: radial-gradient(closest-side, rgb(166 236 209 / 0.6), transparent); animation: drift-b 46s ease-in-out infinite alternate; }
+.blob-mint { background: radial-gradient(closest-side, color-mix(in srgb, var(--color-leaf-pale) 60%, transparent), transparent); animation: drift-b 46s ease-in-out infinite alternate; }
 .blob-lilac { background: radial-gradient(closest-side, rgb(207 197 250 / 0.6), transparent); animation: drift-c 54s ease-in-out infinite alternate; }
 
 @keyframes drift-a { to { transform: translate3d(14vw, 10vh, 0) scale(1.12); } }

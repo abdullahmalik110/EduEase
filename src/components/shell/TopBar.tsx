@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Landmark, Lock, LogOut, RotateCcw, School, Sprout, Star, UsersRound } from "lucide-react";
+import { Lock, LogOut, RotateCcw, Star, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { accountById } from "@/data/schools";
 import { ageAt, formatNationalId } from "@/lib/format";
@@ -9,6 +9,7 @@ import { isStudent, schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import type { Student } from "@/lib/types";
 import { AccountList } from "../auth/AccountList";
+import { PORTALS } from "../auth/portals";
 import { CountUp } from "../ui/CountUp";
 import { LiquidButton } from "../ui/LiquidButton";
 import { LIQUID } from "../ui/motion";
@@ -20,33 +21,33 @@ export const initials = (name: string) => name.split(" ").map((p) => p[0]).join(
 export function Logo({ className = "size-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden>
-      <rect width="32" height="32" rx="11" fill="#0b7a5b" />
+      <rect width="32" height="32" rx="11" fill="var(--color-leaf)" />
       <path d="M9.5 9.5h13M9.5 16h8.5M9.5 22.5h13" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="22.7" cy="16" r="2" fill="#a6ecd1" />
+      <circle cx="22.7" cy="16" r="2" fill="var(--color-leaf-pale)" />
     </svg>
   );
 }
 
 export function TopBar() {
-  const { student, balance, state, dispatch } = useApp();
+  const { portal, student, balance, state, dispatch } = useApp();
   const [open, setOpen] = useState(false);
   if (!state.account) return null;
   const account = accountById(state.account);
-  const Mark = { student: School, school: School, government: Landmark, foundation: Sprout }[account.portal];
+  const { label, Icon: Mark } = PORTALS[portal];
   const asStudent = isStudent(state.account);
   return (
     <header className="sticky top-0 z-30 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="glass mx-auto flex max-w-6xl items-center gap-2 rounded-full p-1.5 sm:gap-3">
-        <span className="flex items-center gap-2.5 pl-0.5"><Logo /><span className="hidden text-lg font-extrabold tracking-tight md:block">EduEase</span></span>
+        <span className="flex items-center gap-2.5 pl-0.5"><Logo /><span className="hidden text-lg font-extrabold tracking-tight md:block">EduEase</span>{!asStudent && <span className="text-sm font-bold text-leaf max-md:hidden">{label}</span>}</span>
         {asStudent ? (
           <>
             <span className="glass-inset ml-auto flex min-h-9 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium whitespace-nowrap max-[379px]:px-2 max-[379px]:text-[10px] sm:text-[13px] md:ml-2">
               <Lock size={12} className="hidden text-leaf min-[400px]:block" aria-hidden />
               <span className="sr-only">Student ID </span>{idPrefix(student)}-{formatNationalId(student.nationalId)}
             </span>
-            <motion.span key={balance} initial={{ scale: 1.14 }} animate={{ scale: 1 }} transition={LIQUID} className="flex min-h-9 items-center gap-1.5 rounded-full bg-mint px-3 text-sm font-bold text-leaf-deep md:ml-auto">
+            <motion.button type="button" onClick={() => dispatch({ type: "view", view: "rewards" })} key={balance} initial={{ scale: 1.14 }} animate={{ scale: 1 }} transition={LIQUID} className="flex min-h-11 items-center gap-1.5 rounded-full bg-mint px-3 text-sm font-bold text-leaf-deep md:ml-auto">
               <Star size={14} fill="currentColor" aria-hidden /><CountUp value={balance} /><span className="sr-only sm:not-sr-only"> points</span>
-            </motion.span>
+            </motion.button>
           </>
         ) : (
           <span className="glass-inset mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold"><Mark size={15} className="shrink-0 text-leaf" aria-hidden /><span className="truncate">{account.org ?? schoolOf(state).name}</span></span>
@@ -61,9 +62,10 @@ export function TopBar() {
           <div className="min-w-0"><p className="text-lg font-bold">{account.name}</p><p className="text-soft">{account.role}</p></div>
         </div>
         <LiquidButton size="lg" className="mt-4 w-full" onClick={() => dispatch({ type: "sign-out" })}><LogOut size={18} aria-hidden /> Log out</LiquidButton>
-        <h3 className="mt-7 flex items-center gap-2 font-bold"><UsersRound size={18} aria-hidden /> Switch demo account</h3>
+        <h3 className="mt-7 flex items-center gap-2 font-bold"><UsersRound size={18} aria-hidden /> Switch account</h3>
         <div className="mt-3"><AccountList current={state.account} onPick={(id) => { dispatch({ type: "sign-in", id }); setOpen(false); }} /></div>
-        <LiquidButton tone="clear" className="mt-5 w-full" onClick={() => { dispatch({ type: "reset", now: Date.now() }); setOpen(false); }}><RotateCcw size={18} aria-hidden /> Reset the demo</LiquidButton>
+        <LiquidButton tone="clear" className="mt-5 w-full" onClick={() => { dispatch({ type: "reset", now: Date.now() }); setOpen(false); }}><RotateCcw size={18} aria-hidden /> Reset the demo data</LiquidButton>
+        <p className="mt-2 text-center text-sm text-soft">Resets the shared demo data in this browser.</p>
       </Sheet>
     </header>
   );

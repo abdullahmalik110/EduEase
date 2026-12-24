@@ -14,7 +14,7 @@ export function Guilloche({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 400 400" aria-hidden className={className}>
       <defs>
         <linearGradient id="guilloche" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2f8fdc" /><stop offset="0.5" stopColor="#0b9a72" /><stop offset="1" stopColor="#8a7be0" />
+          <stop offset="0" stopColor="#2f8fdc" /><stop offset="0.5" stopColor="var(--color-leaf)" /><stop offset="1" stopColor="#8a7be0" />
         </linearGradient>
       </defs>
       <g fill="none" stroke="url(#guilloche)" strokeWidth="0.7">{PATHS.map((d) => <path key={d.slice(0, 24)} d={d} />)}</g>

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarCheck, Megaphone, NotebookPen, PencilRuler } from "lucide-react";
+import { BookCheck, CalendarCheck, Gift, Megaphone, NotebookPen, PencilRuler } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { averageMark, schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
@@ -10,8 +10,10 @@ import { Glass, Stagger } from "../ui/Glass";
 import { LiquidButton } from "../ui/LiquidButton";
 import { SETTLE } from "../ui/motion";
 import { Segmented } from "../ui/Segmented";
+import { RewardsPanel } from "./RewardsPanel";
+import { UnitsForm } from "./UnitsForm";
 
-type Tab = "marks" | "register" | "homework" | "notice";
+type Tab = "marks" | "register" | "units" | "homework" | "notice" | "rewards";
 
 export function ClassesView() {
   const { state } = useApp();
@@ -23,17 +25,18 @@ export function ClassesView() {
       <p className="mt-1 text-lg text-soft">What you publish here reaches the student at once.</p>
       <div className="mt-5"><Segmented id="class-tab" label="Class tools" value={tab} onChange={setTab} options={[
         { value: "marks", label: "Marks", icon: <PencilRuler size={16} /> }, { value: "register", label: "Register", icon: <CalendarCheck size={16} /> },
-        { value: "homework", label: "Homework", icon: <NotebookPen size={16} /> }, { value: "notice", label: "Notices", icon: <Megaphone size={16} /> }]} /></div>
+        { value: "units", label: "Units", icon: <BookCheck size={16} /> },
+        { value: "homework", label: "Homework", icon: <NotebookPen size={16} /> }, { value: "notice", label: "Notices", icon: <Megaphone size={16} /> }, { value: "rewards", label: "Rewards", icon: <Gift size={16} /> }]} /></div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0, transition: SETTLE }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="mt-6 max-w-3xl">
-          <Stagger>{tab === "marks" ? <MarksForm /> : tab === "register" ? <Register /> : tab === "homework" ? <HomeworkForm /> : <NoticeForm />}</Stagger>
+          <Stagger>{tab === "marks" ? <MarksForm /> : tab === "register" ? <Register /> : tab === "units" ? <UnitsForm /> : tab === "rewards" ? <RewardsPanel /> : tab === "homework" ? <HomeworkForm /> : <NoticeForm />}</Stagger>
         </motion.div>
       </AnimatePresence>
     </>
   );
 }
 
-function CourseSelect({ id, value, onChange }: { id: string; value: string; onChange: (id: string) => void }) {
+export function CourseSelect({ id, value, onChange }: { id: string; value: string; onChange: (id: string) => void }) {
   const { state } = useApp();
   return <div><label htmlFor={id} className="mb-2 block font-bold">Course</label><select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="field">{schoolOf(state).courses.map((c) => <option key={c.id} value={c.id}>{c.subject}, {c.teacher.name}</option>)}</select></div>;
 }
@@ -96,7 +99,7 @@ function Register() {
           </li>
         ))}
       </ul>
-      <LiquidButton size="lg" className="mt-5 w-full" onClick={() => dispatch({ type: "register", entries })}>Save register</LiquidButton>
+      <LiquidButton size="lg" className="mt-5 w-full" onClick={() => dispatch({ type: "register", entries, now: Date.now() })}>Save register</LiquidButton>
     </Glass>
   );
 }

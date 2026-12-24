@@ -43,6 +43,19 @@ function Panel({ onClose, title, side = "center", children, footer }: Props) {
     };
   }, [dispatch]);
 
+  // When the focused button disappears, focus falls back to the page. Escape and Tab must still work here.
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  useEffect(() => {
+    const onLost = (e: globalThis.KeyboardEvent) => {
+      if (document.activeElement !== document.body) return;
+      if (e.key === "Escape") close.current();
+      else if (e.key === "Tab") panel.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", onLost);
+    return () => document.removeEventListener("keydown", onLost);
+  }, []);
+
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === "Escape") { e.stopPropagation(); onClose(); }
     if (e.key !== "Tab" || !panel.current) return;

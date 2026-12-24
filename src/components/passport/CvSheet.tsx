@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { ISSUER_PUBLIC_KEY, verifyRecord } from "@/lib/crypto";
 import { formatDate, formatNationalId } from "@/lib/format";
 import { useApp } from "@/lib/store";
+import { isLive } from "@/lib/summary";
 import type { RecordKind } from "@/lib/types";
 import { idPrefix } from "../shell/TopBar";
 import { Stagger } from "../ui/Glass";
@@ -30,7 +31,7 @@ export function CvSheet({ open, onClose }: { open: boolean; onClose: () => void 
     [signed, tampered, target],
   );
   const bad = records.some((r) => !r.valid);
-  const attached = myCases.filter((c) => c.status !== "withdrawn");
+  const attached = myCases.filter(isLive);
   const close = () => { setTampered(false); onClose(); };
 
   return (

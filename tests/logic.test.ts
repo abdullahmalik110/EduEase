@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CLOSED, FIELDS, ROUTES, STOPS, SWITCHES } from "@/data/careers";
 import { PROGRAMMES, seedCohorts, seedFunding } from "@/data/mockData";
+import { boardPoints } from "@/data/rewards";
 import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
@@ -20,8 +21,8 @@ describe("seed data", () => {
   it("opens with the expected students and points", () => {
     const s = initialState(NOW);
     expect(formatNationalId(s.students.hamza.nationalId)).toBe("35202-4819203-1");
-    expect(earnedPoints(s.students.hamza.ledger)).toBe(1200);
-    expect(earnedPoints(s.students.ayesha.ledger)).toBe(1900);
+    expect(earnedPoints(s.students.hamza.ledger)).toBe(695);
+    expect(earnedPoints(s.students.ayesha.ledger)).toBe(40174);
     expect(ageAt(s.students.hamza.dateOfBirth, NOW)).toBe(15);
     expect(ageAt(s.students.ayesha.dateOfBirth, NOW)).toBe(18);
   });
@@ -112,15 +113,16 @@ describe("full journey", () => {
     const s = initialState(NOW);
     expect(ids(s)).toEqual(["district-merit"]);
     const three = play(s, { type: "quiz", subject: "physics9", correct: 3, now: NOW });
-    expect(pointBalance(three.students.hamza.ledger)).toBe(1200 + quizPoints(3));
+    expect(pointBalance(three.students.hamza.ledger)).toBe(695 + quizPoints(3, s.pointRules));
     expect(ids(three)).toContain("stem-talent");
     const five = play(three, { type: "quiz", subject: "physics9", correct: 5, now: NOW + 1 }, { type: "quiz", subject: "physics9", correct: 5, now: NOW + 2 });
-    expect(pointBalance(five.students.hamza.ledger)).toBe(1200 + quizPoints(5));
+    expect(pointBalance(five.students.hamza.ledger)).toBe(695 + quizPoints(5, s.pointRules));
     expect(five.students.hamza.records.filter((r) => r.kind === "quiz")).toHaveLength(1);
   });
   it("spends points on a reward once, without lowering eligibility", () => {
-    const s = play(initialState(NOW), { type: "redeem", rewardId: "books", now: NOW }, { type: "redeem", rewardId: "books", now: NOW });
-    expect(pointBalance(s.students.hamza.ledger)).toBe(200);
+    const s = play(initialState(NOW), { type: "redeem", rewardId: "stationery", now: NOW }, { type: "redeem", rewardId: "stationery", now: NOW });
+    expect(pointBalance(s.students.hamza.ledger)).toBe(195);
+    expect(s.orders[0]).toMatchObject({ status: "ready", studentId: "hamza" });
     expect(ids(s)).toContain("district-merit");
   });
   it("matches the older student to grants and a job", () => {
@@ -133,7 +135,7 @@ describe("full journey", () => {
     const before = s.cohorts.find((c) => c.id === "LHR-09-10")!;
     s = play(s, { type: "case-visit", id, now: NOW }, { type: "case-approve", id, now: NOW });
     expect(s.cases[0]!.status).toBe("approved");
-    expect(s.passportNews).toBe(true);
+    expect(s.news.hamza).toContain("passport");
     expect(s.cohorts.find((c) => c.id === "LHR-09-10")!.students).toBe(before.students + 1);
     s = play(s, { type: "sign-in", id: "org-roshan" }, { type: "fund", cohortId: "LHR-09-10", students: 1, now: NOW });
     expect(s.funding.at(-1)!.foundation).toBe("Roshan Kal Foundation");
@@ -159,7 +161,7 @@ describe("accounts", () => {
   });
   it("opens a different dashboard for each portal and ignores the wrong person", () => {
     const s = initialState(NOW);
-    expect((["hamza", "staff-township", "gov-lahore", "org-roshan"] as const).map((id) => play(s, { type: "sign-in", id }).view)).toEqual(["passport", "overview", "district", "giving"]);
+    expect((["hamza", "staff-township", "gov-lahore", "org-roshan", "job-chenab"] as const).map((id) => play(s, { type: "sign-in", id }).view)).toEqual(["passport", "overview", "district", "giving", "hiring"]);
     const donor = play(s, { type: "sign-in", id: "org-roshan" });
     expect(play(donor, { type: "case-approve", id: s.cases[0]!.id, now: NOW })).toEqual(donor);
     const officer = play(s, { type: "sign-in", id: "gov-lahore" });
@@ -168,7 +170,7 @@ describe("accounts", () => {
   it("logs every opened record and tells the student", () => {
     const s = play(initialState(NOW), { type: "sign-in", id: "gov-lahore" }, { type: "access", personId: "hamza", reason: "Child safety", now: NOW }, { type: "sign-in", id: "hamza" });
     expect(s.access).toHaveLength(1);
-    expect(s.passportNews).toBe(true);
+    expect(s.news.hamza).toContain("passport");
   });
 });
 
@@ -178,7 +180,7 @@ describe("school", () => {
     const staff = play(hamza, { type: "sign-in", id: "staff-township" });
     const s = play(staff, { type: "marks-add", courseId: "phy9", title: "December test", of: 25, now: NOW, marks: [{ personId: "hamza", got: 25 }, { personId: "tw-02", got: 40 }] });
     expect(s.marks.length).toBe(staff.marks.length + 1);
-    expect(s.schoolNews).toBe(true);
+    expect(s.news.hamza).toContain("school");
     expect(averageMark(s.marks, "hamza", "phy9")).toBeGreaterThan(averageMark(staff.marks, "hamza", "phy9")!);
   });
   it("keeps one review per student", () => {
@@ -235,15 +237,15 @@ describe("supervised quiz", () => {
   const finish = (events: WatchEvent[], stopped = false): Action => ({ type: "quiz-finish", subject: "physics9", correct: 4, total: 5, questions: ["a"], events, stopped, now: NOW });
   it("counts a clean attempt at once", () => {
     const s = play(hamza, finish([]));
-    expect(s.quizChecks[0]).toMatchObject({ status: "clear", points: 130 });
+    expect(s.quizChecks[0]).toMatchObject({ status: "clear", points: 13 });
     expect(triesUsed(s, "hamza", "physics9")).toBe(1);
   });
   it("holds a flagged attempt until a teacher decides", () => {
     const held = play(hamza, finish([1, 2, 3].map((second) => ({ kind: "left", second, weight: 1 }))));
-    expect(pointBalance(held.students.hamza.ledger)).toBe(1200);
+    expect(pointBalance(held.students.hamza.ledger)).toBe(695);
     const id = held.quizChecks[0]!.id;
     const staff = play(held, { type: "sign-in", id: "staff-township" });
-    expect(pointBalance(play(staff, { type: "check-accept", id, now: NOW }).students.hamza.ledger)).toBe(1330);
+    expect(pointBalance(play(staff, { type: "check-accept", id, now: NOW }).students.hamza.ledger)).toBe(708);
     expect(triesUsed(play(staff, { type: "check-retake", id }), "hamza", "physics9")).toBe(0);
   });
   it("draws unseen questions first", () => {
@@ -264,5 +266,93 @@ describe("supervised quiz", () => {
     expect(watch({ phone: true }, 2000)).toEqual(["phone"]);
     expect(watch({ away: true }, 4000)).toEqual(["away"]);
     expect(watch({ faces: 2 }, 15_000)).toEqual(["people", "people"]);
+  });
+});
+
+describe("points and rewards", () => {
+  const start = initialState(NOW);
+  const teacher = play(start, { type: "sign-in", id: "staff-township" });
+  const balance = (s: AppState, id: "hamza" | "ayesha" = "hamza") => pointBalance(s.students[id].ledger);
+  it("pays one point a day, once, and nothing for a late day", () => {
+    const save = (entry: "present" | "late" | "absent"): Action => ({ type: "register", entries: { hamza: entry }, now: NOW });
+    expect(balance(play(teacher, save("present"), save("present")))).toBe(696);
+    expect(balance(play(teacher, save("present"), save("late")))).toBe(695);
+  });
+  it("pays tests by marks and ignores low marks and tiny tests", () => {
+    const test = (got: number, of = 25): Action => ({ type: "marks-add", courseId: "phy9", title: `T${got}-${of}`, of, marks: [{ personId: "hamza", got }], now: NOW });
+    expect([test(17), test(18), test(21), test(23), test(10, 10)].map((a) => balance(play(teacher, a)) - 695)).toEqual([0, 5, 15, 30, 0]);
+  });
+  it("pays a finished unit once and moves the class to the next one", () => {
+    const s = play(teacher, { type: "unit-finish", courseId: "phy9", next: "Energy", attended: ["hamza"], finished: ["hamza"], now: NOW });
+    expect(balance(s)).toBe(698);
+    expect(s.units.phy9).toEqual({ finished: 1, name: "Energy" });
+  });
+  it("gives one school place a year", () => {
+    const place = (rule: "first" | "second"): Action => ({ type: "award", personId: "hamza", rule, note: "", now: NOW });
+    expect(balance(play(teacher, place("first"), place("second")))).toBe(945);
+  });
+  it("pays a board result by its band, once, and only from an officer", () => {
+    const result = (percent: number, level = 9): Action => ({ type: "board-result", personId: "hamza", level, percent, now: NOW });
+    const officer = play(start, { type: "sign-in", id: "gov-lahore" });
+    expect([69, 70, 89.9, 90, 95].map((n) => balance(play(officer, result(n))) - 695)).toEqual([0, 2500, 10_000, 30_000, 40_000]);
+    expect(balance(play(officer, result(96), result(96)))).toBe(40_695);
+    expect(balance(play(officer, result(96, 10)))).toBe(695);
+    expect(balance(play(teacher, result(96)))).toBe(695);
+    expect(balance(play(officer, { type: "band-set", index: 3, band: { from: 93, points: 50_000 } }, result(94)))).toBe(50_695);
+    expect(play(officer, { type: "band-set", index: 3, band: { from: 88, points: 50_000 } })).toEqual(officer);
+  });
+  it("keeps the big rewards within reach of four good board results", () => {
+    const price = (id: string) => start.rewards.find((x) => x.id === id)!.cost;
+    expect(4 * boardPoints(start.boardBands, 85)).toBeGreaterThanOrEqual(price("bicycle"));
+    expect(4 * boardPoints(start.boardBands, 92)).toBeGreaterThanOrEqual(price("laptop"));
+    expect(4 * boardPoints(start.boardBands, 96)).toBeGreaterThanOrEqual(price("ebike"));
+  });
+  it("holds points for an officer and returns them after a refusal", () => {
+    let s = play(start, { type: "sign-in", id: "ayesha" }, { type: "redeem", rewardId: "bag", now: NOW });
+    const id = s.orders[0]!.id;
+    expect([balance(s, "ayesha"), s.orders[0]!.status]).toEqual([38174, "review"]);
+    expect(play(s, { type: "order-approve", id, now: NOW }).orders[0]!.status).toBe("review");
+    s = play(s, { type: "sign-in", id: "gov-lahore" }, { type: "order-decline", id, reason: "Checked", now: NOW }, { type: "order-decline", id, reason: "Checked", now: NOW });
+    expect(balance(s, "ayesha")).toBe(40174);
+    expect(earnedPoints(s.students.ayesha.ledger)).toBe(40174);
+    s = play(s, { type: "sign-in", id: "ayesha" }, { type: "redeem", rewardId: "bag", now: NOW }, { type: "sign-in", id: "gov-lahore" }, { type: "order-approve", id: `RW-${710 + 3}`, now: NOW });
+    expect(s.orders[0]!.status).toBe("approved");
+    expect(play(s, { type: "sign-in", id: "staff-township" }, { type: "order-given", id: s.orders[0]!.id, now: NOW }).orders[0]!.status).toBe("approved");
+    expect(play(s, { type: "sign-in", id: "staff-samanabad" }, { type: "order-given", id: s.orders[0]!.id, now: NOW }).orders[0]!.status).toBe("given");
+  });
+  it("lets only an officer change the table", () => {
+    const change: Action = { type: "rule-set", rule: "test90", points: 40 };
+    expect(play(teacher, change).pointRules.test90).toBe(30);
+    expect(play(start, { type: "sign-in", id: "gov-cases" }, change).pointRules.test90).toBe(40);
+  });
+});
+
+describe("jobs", () => {
+  const start = initialState(NOW);
+  it("keeps jobs for adults and shares no private details", () => {
+    expect(play(start, { type: "sign-in", id: "hamza" }, { type: "job-apply", id: "library-job", now: NOW }).applications).toHaveLength(3);
+    const s = play(start, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id: "library-job", now: NOW }, { type: "job-apply", id: "library-job", now: NOW });
+    expect(s.applications).toHaveLength(4);
+    const shared = JSON.stringify(s.applications[0]);
+    for (const secret of [s.students.ayesha.nationalId, "income", "guardian"]) expect(shared).not.toContain(secret);
+  });
+  it("goes from a new post to a job offer, with an officer in between", () => {
+    let s = play(start, { type: "sign-in", id: "job-chenab" }, { type: "job-post", days: 14, now: NOW, job: { title: "Helper", place: "Lahore", pay: 20_000, hours: "10 hours", minClass: 12, minPoints: 0, summary: "Help" } });
+    const id = s.jobs[0]!.id;
+    s = play(s, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id, now: NOW });
+    expect(s.applications).toHaveLength(3);
+    s = play(s, { type: "sign-in", id: "gov-lahore" }, { type: "job-decide", id, open: true }, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id, now: NOW });
+    const app = s.applications[0]!.id;
+    expect(play(s, { type: "sign-in", id: "job-library" }, { type: "application-set", id: app, status: "hired", note: "", now: NOW }).applications[0]!.status).toBe("sent");
+    s = play(s, { type: "sign-in", id: "job-chenab" }, { type: "application-set", id: app, status: "hired", note: "Start Monday", now: NOW });
+    expect(s.applications[0]!.status).toBe("hired");
+    expect(s.news.ayesha).toContain("pathways");
+  });
+  it("does not open a job from an employer that is not verified", () => {
+    const officer = play(start, { type: "sign-in", id: "gov-lahore" });
+    const open: Action = { type: "job-decide", id: "print-job", open: true };
+    const status = (s: AppState) => s.jobs.find((j) => j.id === "print-job")!.status;
+    expect(status(play(officer, open))).toBe("review");
+    expect(status(play(officer, { type: "employer-set", id: "ravi", status: "verified" }, open))).toBe("open");
   });
 });

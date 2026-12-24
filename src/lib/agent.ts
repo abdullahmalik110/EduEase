@@ -2,6 +2,7 @@ import { REASONS, programmeById } from "@/data/mockData";
 import { shortCode, signRecord, verifyRecord } from "./crypto";
 import { factsFor, matchAll, matchProgramme } from "./eligibility";
 import { HOUR, ageAt, maskName } from "./format";
+import { isLive } from "./summary";
 import type {
   AgentRun, AgentStage, HardshipReason, MatchResult, Programme, Student, SupportCase, TraceLine, Triage,
 } from "./types";
@@ -75,9 +76,11 @@ export interface AgentContext {
   cases: SupportCase[];
   need: HardshipReason[];
   now: number;
+  /** Jobs that are closed or already applied for. The companion leaves them out. */
+  skip?: string[];
 }
 
-const ACTIVE = (c: SupportCase) => c.status !== "withdrawn";
+const ACTIVE = isLive;
 
 function draftCase(ctx: AgentContext, programme: Programme, reasons: HardshipReason[], urgent: boolean, raisedBy: string): SupportCase {
   const { student, now, cases } = ctx;
@@ -144,7 +147,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
   const applied = new Set(open.map((c) => c.programmeId));
   const existing = reasons.length ? open.find((c) => c.kind === "hardship") : undefined;
 
-  const matched = matchAll(factsFor(student, now, reasons));
+  const matched = matchAll(factsFor(student, now, reasons)).filter((m) => !ctx.skip?.includes(m.programme.id));
   const aid = matched.find((m) => m.eligible && m.programme.kind === "aid" && reasons.length > 0);
   const newCase = aid && !existing ? draftCase(ctx, aid.programme, reasons, urgent, input.raisedBy ?? "student") : undefined;
   const tag = newCase?.tag ?? existing?.tag ?? `HT-${shortCode(id)}`;

@@ -1,69 +1,62 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Banknote, ClipboardCheck, FileCheck, HandHeart, IdCard, LayoutDashboard, MessageSquareWarning, NotebookPen, Route, ScrollText, School, Sparkles, Star, UsersRound } from "lucide-react";
-import { schoolOf, viewsFor } from "@/lib/reducer";
+import { Ellipsis } from "lucide-react";
+import { useState } from "react";
+import { viewsFor } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
 import { GLIDE, LIQUID, SETTLE } from "../ui/motion";
+import { Sheet } from "../ui/Sheet";
+import { NAV, useWaiting } from "./nav";
 
-const ITEMS: { id: ViewId; label: string; Icon: typeof IdCard }[] = [
-  { id: "passport", label: "Passport", Icon: IdCard },
-  { id: "pathways", label: "Pathways", Icon: Route },
-  { id: "school", label: "School", Icon: School },
-  { id: "companion", label: "Companion", Icon: Sparkles },
-  { id: "support", label: "Support", Icon: HandHeart },
-  { id: "overview", label: "Overview", Icon: LayoutDashboard },
-  { id: "classes", label: "Class", Icon: NotebookPen },
-  { id: "concerns", label: "Complaints", Icon: MessageSquareWarning },
-  { id: "feedback", label: "Reviews", Icon: Star },
-  { id: "checks", label: "Quizzes", Icon: ClipboardCheck },
-  { id: "district", label: "District", Icon: LayoutDashboard },
-  { id: "requests", label: "Requests", Icon: FileCheck },
-  { id: "schools", label: "Schools", Icon: School },
-  { id: "complaints", label: "Complaints", Icon: MessageSquareWarning },
-  { id: "funding", label: "Funding", Icon: Banknote },
-  { id: "giving", label: "My giving", Icon: LayoutDashboard },
-  { id: "groups", label: "Groups", Icon: UsersRound },
-  { id: "ledger", label: "Ledger", Icon: ScrollText },
-];
+const Dot = () => <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={LIQUID} className="absolute -top-1 -right-1.5 size-2.5 rounded-full bg-[#e2525f] ring-2 ring-white"><span className="sr-only">Updated</span></motion.span>;
 
+/** The student app keeps a floating dock at every size. The others use it on phones only, with a side bar on computers. */
 export function Dock() {
-  const { state, dispatch } = useApp();
-  const allowed = state.account ? viewsFor(state.account) : [];
-  const items = ITEMS.filter((i) => allowed.includes(i.id));
-  const waiting: Partial<Record<ViewId, boolean>> = {
-    passport: state.passportNews, school: state.schoolNews,
-    checks: state.quizChecks.some((c) => c.status === "held" && state.students[c.studentId].schoolId === schoolOf(state).id),
-    concerns: state.complaints.some((c) => c.handler === "school" && c.status === "sent" && c.schoolId === schoolOf(state).id),
-    requests: state.cases.some((c) => c.studentId && c.status === "review"),
-    complaints: state.complaints.some((c) => c.handler === "district" && c.status === "sent"),
-    groups: state.cases.some((c) => c.studentId && c.kind === "hardship" && c.status === "approved"),
-  };
+  const { state, portal, dispatch } = useApp();
+  const waiting = useWaiting();
+  const [more, setMore] = useState(false);
+  const views = state.account ? viewsFor(state.account) : [];
+  const fits = portal === "student" || views.length <= 5;
+  const shown = fits ? views : views.slice(0, 4);
+  const rest = fits ? [] : views.slice(4);
+  const open = (view: ViewId) => { dispatch({ type: "view", view }); setMore(false); };
+  const width = views.length > 5 && fits ? "w-[15vw] max-w-24 sm:w-24" : "w-[18.2vw] max-w-28 sm:w-28";
+  const look = (active: boolean) => `relative flex min-h-14 ${width} flex-col items-center justify-center gap-0.5 rounded-full text-[11px] min-[400px]:text-xs font-semibold transition-colors ${active ? "text-white" : "text-soft hover:text-ink"}`;
+  const bubble = <motion.span layoutId="dock-bubble" transition={GLIDE} className="liquid-leaf absolute inset-0 rounded-full" />;
   return (
-    <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+    <nav aria-label="Main" className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] ${portal === "student" ? "" : "lg:hidden"}`}>
       <motion.div initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...SETTLE, delay: 0.25 }} className="glass pointer-events-auto flex rounded-full p-1.5">
-        {items.map(({ id, label, Icon }) => {
+        {shown.map((id) => {
+          const { label, Icon } = NAV[id];
           const active = state.view === id;
           return (
-            <motion.button
-              key={id} type="button" aria-current={active ? "page" : undefined}
-              onClick={() => dispatch({ type: "view", view: id })}
-              whileHover={{ scale: 1.04 }} whileTap={{ scaleX: 1.06, scaleY: 0.94 }} transition={LIQUID}
-              className={`relative flex min-h-14 w-[18.2vw] max-w-28 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] min-[400px]:text-xs font-semibold transition-colors sm:w-28 ${active ? "text-white" : "text-soft hover:text-ink"}`}
-            >
-              {active && <motion.span layoutId="dock-bubble" transition={GLIDE} className="liquid-leaf absolute inset-0 rounded-full" />}
-              <span className="relative">
-                <Icon size={20} aria-hidden />
-                {waiting[id] && (
-                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={LIQUID} className="absolute -top-1 -right-1.5 size-2.5 rounded-full bg-[#e2525f] ring-2 ring-white"><span className="sr-only">Updated</span></motion.span>
-                )}
-              </span>
+            <motion.button key={id} type="button" aria-current={active ? "page" : undefined} onClick={() => open(id)} whileHover={{ scale: 1.04 }} whileTap={{ scaleX: 1.06, scaleY: 0.94 }} transition={LIQUID} className={look(active)}>
+              {active && bubble}
+              <span className="relative"><Icon size={20} aria-hidden />{waiting[id] && <Dot />}</span>
               <span className="relative">{label}</span>
             </motion.button>
           );
         })}
+        {rest.length > 0 && (
+          <motion.button type="button" onClick={() => setMore(true)} whileTap={{ scaleX: 1.06, scaleY: 0.94 }} transition={LIQUID} className={look(rest.includes(state.view))}>
+            {rest.includes(state.view) && bubble}
+            <span className="relative"><Ellipsis size={20} aria-hidden />{rest.some((id) => waiting[id]) && <Dot />}</span>
+            <span className="relative">More</span>
+          </motion.button>
+        )}
       </motion.div>
+      {rest.length > 0 && (
+        <Sheet open={more} onClose={() => setMore(false)} title="More">
+          <ul className="grid gap-3">
+            {rest.map((id) => {
+              const { label, Icon } = NAV[id];
+              return <li key={id}><button type="button" aria-current={state.view === id ? "page" : undefined} onClick={() => open(id)} className="liquid-clear flex min-h-14 w-full items-center gap-4 rounded-3xl px-5 text-left font-bold"><span className="relative text-leaf"><Icon size={22} aria-hidden />{waiting[id] && <Dot />}</span>{label}</button></li>;
+            })}
+          </ul>
+        </Sheet>
+      )}
     </nav>
   );
 }

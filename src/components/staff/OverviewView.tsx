@@ -2,7 +2,7 @@
 
 import { NotebookPen } from "lucide-react";
 import { formatNumber } from "@/lib/format";
-import { averageMark, classAverage, schoolOf } from "@/lib/reducer";
+import { averageMark, classAverage, schoolOf, unitOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { isOpen, schoolRating } from "@/lib/summary";
 import type { ViewId } from "@/lib/types";
@@ -34,7 +34,7 @@ export function OverviewView() {
           <ul className="mt-3 grid gap-4">
             {school.courses.map((c) => {
               const average = classAverage(state.marks, school.roster, c.id) ?? 0;
-              return <li key={c.id}><p className="flex justify-between gap-3 font-semibold">{c.subject}<span className="tabular-nums">{average}%</span></p><p className="mb-1.5 text-sm text-soft">{c.teacher.name}. Now: {c.unit}, unit {c.unitsDone} of {c.unitsTotal}</p><Bar value={average / 100} label={`${c.subject} class average`} /></li>;
+              return <li key={c.id}><p className="flex justify-between gap-3 font-semibold">{c.subject}<span className="tabular-nums">{average}%</span></p><p className="mb-1.5 text-sm text-soft">{c.teacher.name}. Now: {unitOf(state, c).name}, unit {unitOf(state, c).done} of {c.unitsTotal}</p><Bar value={average / 100} label={`${c.subject} class average`} /></li>;
             })}
           </ul>
         </Glass>

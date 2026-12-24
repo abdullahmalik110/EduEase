@@ -66,8 +66,11 @@ export const ACCOUNTS: Account[] = [
   { id: "ayesha", portal: "student", name: "Ayesha Siddiqui", role: "Student, FSc second year", schoolId: "samanabad" },
   ...Object.values(SCHOOLS).map((s): Account => ({ id: s.staff.id, portal: "school", name: s.staff.name, role: `${s.staff.role}, ${s.area.split(",")[0]}`, schoolId: s.id })),
   { id: "gov-lahore", portal: "government", name: "Nadia Rehman", role: "District education officer", org: "District Education Office, Lahore" },
+  { id: "gov-cases", portal: "government", name: "Imran Qureshi", role: "Case officer", org: "District Education Office, Lahore" },
   { id: "org-roshan", portal: "foundation", name: "Omar Siddique", role: "Roshan Kal Foundation", org: FOUNDATIONS[0] },
   { id: "org-taleem", portal: "foundation", name: "Hira Malik", role: "Taleem Dost Trust", org: FOUNDATIONS[1] },
+  { id: "job-library", portal: "employer", name: "Kashif Raza", role: "Punjab Public Libraries", org: "Punjab Public Libraries", employerId: "library" },
+  { id: "job-chenab", portal: "employer", name: "Maryam Iqbal", role: "Chenab Softworks", org: "Chenab Softworks", employerId: "chenab" },
 ];
 
 export const accountById = (id: AccountId) => ACCOUNTS.find((a) => a.id === id)!;

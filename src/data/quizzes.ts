@@ -1,4 +1,4 @@
-import type { Quiz, QuizQuestion, SubjectId } from "@/lib/types";
+import type { PointRules, Quiz, QuizQuestion, SubjectId } from "@/lib/types";
 
 export const QUIZZES: Record<SubjectId, Quiz> = {
   physics9: {
@@ -105,9 +105,7 @@ export function drawQuestions(quiz: Quiz, seen: string[]): DrawnQuestion[] {
   return [...fresh, ...old].slice(0, QUESTIONS_PER_QUIZ).map((q) => ({ ...q, order: shuffle([0, 1, 2, 3]) }));
 }
 
-export const POINTS_PER_ANSWER = 20;
-export const BONUS_POINTS = 50;
 export const BONUS_FROM = 4;
 
-export const quizPoints = (correct: number) =>
-  correct * POINTS_PER_ANSWER + (correct >= BONUS_FROM ? BONUS_POINTS : 0);
+export const quizPoints = (correct: number, rules: Pick<PointRules, "quizRight" | "quizBonus">) =>
+  correct * rules.quizRight + (correct >= BONUS_FROM ? rules.quizBonus : 0);

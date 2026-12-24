@@ -1,7 +1,7 @@
 import { appendBlock, shortCode } from "@/lib/crypto";
 import { DAY, HOUR, yearsBefore } from "@/lib/format";
 import type {
-  Cohort, FundingBlock, HardshipReason, Programme, Reward, SchoolTask, Student, StudentId, SupportCase,
+  Cohort, FundingBlock, HardshipReason, Programme, SchoolTask, Student, StudentId, SupportCase,
 } from "@/lib/types";
 
 /** Everything here is invented. No real child, school, foundation or award is described. */
@@ -38,13 +38,14 @@ export function seedStudents(now: number): Record<StudentId, Student> {
         { id: "HZ-05", subject: "Hamza Tariq", kind: "certificate", title: "Digital literacy, level 1", issuer: EDUEASE, result: "Completed", issuedAt: ago(97) },
       ],
       ledger: [
-        { id: "HP-07", label: "November attendance", detail: "23 of 24 school days", kind: "attendance", points: 80, at: ago(4) },
-        { id: "HP-06", label: "General science review quiz", detail: "7 of 7 correct", kind: "quiz", points: 140, at: ago(19) },
-        { id: "HP-05", label: "Class 9 first term verified", detail: "84%, signed by school", kind: "grade", points: 250, at: ago(38) },
-        { id: "HP-04", label: "October attendance", detail: "22 of 25 school days", kind: "attendance", points: 60, at: ago(44) },
-        { id: "HP-03", label: "District Science Fair", detail: "Second place", kind: "certificate", points: 150, at: ago(61) },
-        { id: "HP-02", label: "Digital literacy, level 1", detail: "Certificate added", kind: "certificate", points: 120, at: ago(97) },
-        { id: "HP-01", label: "Class 8 annual result verified", detail: "81%, signed by department", kind: "grade", points: 400, at: ago(236) },
+        { id: "HP-08", label: "November attendance", detail: "23 days on time", kind: "attendance", points: 23, at: ago(4) },
+        { id: "HP-07", label: "Physics November test", detail: "92%", kind: "grade", points: 30, at: ago(11) },
+        { id: "HP-06", label: "General science review quiz", detail: "5 of 5 correct", kind: "quiz", points: 15, at: ago(19) },
+        { id: "HP-05", label: "Unit finished, every class attended", detail: "Physics, Motion", kind: "unit", points: 3, at: ago(33) },
+        { id: "HP-04", label: "October attendance", detail: "24 days on time", kind: "attendance", points: 24, at: ago(44) },
+        { id: "HP-03", label: "District Science Fair", detail: "Second place", kind: "certificate", points: 50, at: ago(61) },
+        { id: "HP-02", label: "Digital literacy, level 1", detail: "Certificate added", kind: "certificate", points: 50, at: ago(97) },
+        { id: "HP-01", label: "Class 8 yearly result", detail: "81%, signed by department", kind: "grade", points: 500, at: ago(236) },
       ],
     },
     ayesha: {
@@ -73,24 +74,18 @@ export function seedStudents(now: number): Record<StudentId, Student> {
         { id: "AY-05", subject: "Ayesha Siddiqui", kind: "certificate", title: "Volunteer tutor, 60 hours", issuer: "Samanabad Community Library", result: "60 hours", issuedAt: ago(152) },
       ],
       ledger: [
-        { id: "AP-08", label: "November attendance", detail: "22 of 24 college days", kind: "attendance", points: 80, at: ago(5) },
-        { id: "AP-07", label: "Chemistry review quiz", detail: "6 of 7 correct", kind: "quiz", points: 120, at: ago(16) },
-        { id: "AP-06", label: "October attendance", detail: "24 of 25 college days", kind: "attendance", points: 90, at: ago(45) },
-        { id: "AP-05", label: "FSc Part I verified", detail: "85%, signed by board", kind: "grade", points: 500, at: ago(74) },
-        { id: "AP-04", label: "Inter-college Urdu debate", detail: "Finalist", kind: "certificate", points: 180, at: ago(120) },
-        { id: "AP-03", label: "Volunteer tutoring", detail: "60 hours", kind: "certificate", points: 200, at: ago(152) },
-        { id: "AP-02", label: "English review quiz", detail: "Full marks", kind: "quiz", points: 130, at: ago(170) },
-        { id: "AP-01", label: "Matric result verified", detail: "91%, signed by board", kind: "grade", points: 600, at: ago(502) },
+        { id: "AP-08", label: "November attendance", detail: "22 days on time", kind: "attendance", points: 22, at: ago(5) },
+        { id: "AP-07", label: "Chemistry review quiz", detail: "4 of 5 correct", kind: "quiz", points: 13, at: ago(16) },
+        { id: "AP-06", label: "October attendance", detail: "24 days on time", kind: "attendance", points: 24, at: ago(45) },
+        { id: "B-11", label: "Class 11 board result", detail: "FSc Part I, 85%", kind: "grade", points: 10_000, at: ago(74) },
+        { id: "AP-04", label: "Inter-college Urdu debate", detail: "Finalist", kind: "certificate", points: 50, at: ago(120) },
+        { id: "AP-03", label: "Volunteer tutoring", detail: "60 hours", kind: "certificate", points: 50, at: ago(152) },
+        { id: "AP-02", label: "English review quiz", detail: "5 of 5 correct", kind: "quiz", points: 15, at: ago(170) },
+        { id: "B-10", label: "Class 10 board result", detail: "Matric, 91%", kind: "grade", points: 30_000, at: ago(502) },
       ],
     },
   };
 }
-
-export const REWARDS: Reward[] = [
-  { id: "books", title: "Books and stationery voucher", detail: "Worth PKR 5,000 at the school shop", cost: 1000 },
-  { id: "exam", title: "Board exam fee waiver", detail: "One annual exam registration", cost: 1500 },
-  { id: "camp", title: "Summer science camp seat", detail: "Two weeks, travel included", cost: 2500 },
-];
 
 export const PROGRAMMES: Programme[] = [
   {
@@ -124,7 +119,7 @@ export const PROGRAMMES: Programme[] = [
       { field: "classLevel", op: "between", value: [9, 10] },
       { field: "score", op: "min", value: 75 },
       { field: "attendance", op: "min", value: 85 },
-      { field: "points", op: "min", value: 1000 },
+      { field: "points", op: "min", value: 500 },
     ],
   },
   {
@@ -135,7 +130,7 @@ export const PROGRAMMES: Programme[] = [
     rules: [
       { field: "classLevel", op: "between", value: [9, 12] },
       { field: "science", op: "min", value: 75 },
-      { field: "points", op: "min", value: 1250 },
+      { field: "points", op: "min", value: 700 },
     ],
   },
   {
@@ -169,7 +164,7 @@ export const PROGRAMMES: Programme[] = [
     rules: [
       { field: "age", op: "min", value: 18 },
       { field: "classLevel", op: "min", value: 12 },
-      { field: "points", op: "min", value: 1000 },
+      { field: "points", op: "min", value: 500 },
     ],
   },
 ];

@@ -14,7 +14,7 @@ export function ProgressRing({ value, size = 184, stroke = 16, label, children }
       <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#0b7a5b" /><stop offset="0.6" stopColor="#2fb491" /><stop offset="1" stopColor="#63b1f0" />
+            <stop offset="0" stopColor="var(--color-leaf)" /><stop offset="0.6" stopColor="var(--color-leaf-soft)" /><stop offset="1" stopColor="#63b1f0" />
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#dfe8f3" strokeWidth={stroke} />

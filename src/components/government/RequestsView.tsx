@@ -7,6 +7,7 @@ import { formatPkr } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import { isPending } from "@/lib/summary";
 import type { SupportCase } from "@/lib/types";
+import { DeclineBox } from "./DeclineBox";
 import { STATUS } from "../passport/SupportStatus";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
@@ -66,6 +67,7 @@ function CaseCard({ item: c }: { item: SupportCase }) {
         <div className="mt-4 flex flex-wrap gap-3">
           <LiquidButton className="flex-auto whitespace-nowrap" aria-label={`Approve ${c.ticket}`} onClick={() => act("case-approve")}><Check size={18} strokeWidth={3} aria-hidden /> Approve</LiquidButton>
           {c.status === "review" && <LiquidButton tone="clear" className="flex-auto whitespace-nowrap" aria-label={`Request a field visit for ${c.ticket}`} onClick={() => act("case-visit")}><MapPin size={17} aria-hidden /> Request field visit</LiquidButton>}
+          <DeclineBox label={c.ticket} reasons={["The record does not match the request", "Already helped by another programme", "The visit could not confirm the need"]} onDecline={(reason) => dispatch({ type: "case-decline", id: c.id, reason, now: Date.now() })} />
         </div>
       )}
     </motion.li>

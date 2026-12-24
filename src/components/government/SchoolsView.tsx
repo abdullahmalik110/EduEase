@@ -5,7 +5,7 @@ import { ClipboardList, Lock, School as SchoolIcon, UsersRound } from "lucide-re
 import { useState } from "react";
 import { SCHOOLS } from "@/data/schools";
 import { formatNumber, maskName } from "@/lib/format";
-import { averageMark, classAverage } from "@/lib/reducer";
+import { averageMark, classAverage, unitOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import { isOpen, schoolRating } from "@/lib/summary";
 import type { School } from "@/lib/types";
@@ -65,7 +65,7 @@ function Schools() {
               <ul className="mt-3 grid gap-4">
                 {open.courses.map((c) => {
                   const average = classAverage(state.marks, open.roster, c.id) ?? 0;
-                  return <li key={c.id}><p className="flex justify-between font-semibold">{c.subject}<span className="tabular-nums">{average}%</span></p><p className="mb-1.5 text-sm text-soft">{c.teacher.name}. Unit {c.unitsDone} of {c.unitsTotal}</p><Bar value={average / 100} label={`${c.subject} class average`} /></li>;
+                  return <li key={c.id}><p className="flex justify-between font-semibold">{c.subject}<span className="tabular-nums">{average}%</span></p><p className="mb-1.5 text-sm text-soft">{c.teacher.name}. Unit {unitOf(state, c).done} of {c.unitsTotal}</p><Bar value={average / 100} label={`${c.subject} class average`} /></li>;
                 })}
               </ul>
             </Glass>

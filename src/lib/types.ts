@@ -1,17 +1,20 @@
-export type StudentView = "passport" | "pathways" | "school" | "companion" | "support";
+export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "support";
 export type StaffView = "overview" | "classes" | "concerns" | "feedback" | "checks";
-export type GovernmentView = "district" | "requests" | "schools" | "complaints" | "funding";
+export type GovernmentView = "district" | "requests" | "rewards-desk" | "schools" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "giving" | "groups" | "ledger";
-export type ViewId = StudentView | StaffView | GovernmentView | FoundationView;
+export type EmployerView = "hiring" | "applicants" | "posts";
+export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView;
 
-/** Four separate ways in. Each opens its own dashboard and nothing else. */
-export type Portal = "student" | "school" | "government" | "foundation";
+/** Five separate apps. Each has its own address, sign-in and dashboard. */
+export type Portal = "student" | "school" | "government" | "foundation" | "employer";
 
 export type StudentId = "hamza" | "ayesha";
 export type StaffId = "staff-township" | "staff-samanabad";
-export type OfficeId = "gov-lahore";
+export type OfficeId = "gov-lahore" | "gov-cases";
 export type FoundationId = "org-roshan" | "org-taleem";
-export type AccountId = StudentId | StaffId | OfficeId | FoundationId;
+export type EmployerId = "library" | "chenab" | "ravi";
+export type HirerId = "job-library" | "job-chenab";
+export type AccountId = StudentId | StaffId | OfficeId | FoundationId | HirerId;
 
 export interface Account {
   id: AccountId;
@@ -22,6 +25,7 @@ export interface Account {
   schoolId?: SchoolId;
   /** The office or foundation the person works for. */
   org?: string;
+  employerId?: EmployerId;
 }
 export type SchoolId = "township" | "samanabad";
 
@@ -73,16 +77,93 @@ export interface PointEntry {
   id: string;
   label: string;
   detail: string;
-  kind: "grade" | "attendance" | "quiz" | "certificate" | "redeem";
+  kind: "grade" | "attendance" | "unit" | "quiz" | "certificate" | "redeem" | "refund";
   points: number;
   at: number;
 }
 
+export type PointRuleId =
+  | "onTime" | "unitClasses" | "unitDone" | "month" | "test70" | "test80" | "test90" | "quizRight" | "quizBonus"
+  | "certificate" | "year80" | "year90" | "first" | "second";
+/** Points for a board result from this percentage up, until the next band. */
+export interface BoardBand { from: number; points: number }
+export type PointRules = Record<PointRuleId, number>;
+
 export interface Reward {
   id: string;
+  tier: "small" | "fees" | "big";
   title: string;
   detail: string;
+  /** Price in points, which is also its price in rupees. */
   cost: number;
+  stock: number;
+  limit: "many" | "month" | "once";
+  minAverage?: number;
+  minClass?: number;
+  minAge?: number;
+  specs?: string[];
+  open: boolean;
+}
+
+export type OrderStatus = "ready" | "review" | "approved" | "declined" | "given";
+
+export interface RewardOrder {
+  id: string;
+  rewardId: string;
+  title: string;
+  cost: number;
+  studentId?: StudentId;
+  maskedName: string;
+  classLabel: string;
+  average: number;
+  status: OrderStatus;
+  at: number;
+  dueAt: number;
+  events: CaseEvent[];
+}
+
+export interface Employer {
+  id: EmployerId;
+  name: string;
+  kind: string;
+  area: string;
+  /** What the officer checks before the employer may post. */
+  proof: string;
+  status: "review" | "verified" | "refused";
+}
+
+export interface Job {
+  id: string;
+  employerId: EmployerId;
+  title: string;
+  place: string;
+  /** Rupees a month. */
+  pay: number;
+  hours: string;
+  minClass: number;
+  minPoints: number;
+  summary: string;
+  /** Students see a job only while it is open. */
+  status: "review" | "open" | "closed" | "refused";
+  at: number;
+  closesAt: number;
+}
+
+export type ApplicationStatus = "sent" | "shortlisted" | "interview" | "hired" | "declined" | "withdrawn";
+
+/** What an employer sees. It holds no ID number, address, income or support need. */
+export interface JobApplication {
+  id: string;
+  jobId: string;
+  studentId?: StudentId;
+  name: string;
+  classLabel: string;
+  average: number;
+  points: number;
+  records: string[];
+  status: ApplicationStatus;
+  at: number;
+  events: CaseEvent[];
 }
 
 export type HardshipReason = "guardian-loss" | "child-labour" | "income-shock" | "illness";
@@ -127,7 +208,7 @@ export interface MatchResult {
   failed: number;
 }
 
-export type CaseStatus = "review" | "visit" | "approved" | "funded" | "withdrawn";
+export type CaseStatus = "review" | "visit" | "approved" | "funded" | "declined" | "withdrawn";
 
 export interface CaseEvent {
   at: number;

@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, CalendarCheck, Gift, GraduationCap, PencilLine } from "lucide-react";
+import { Award, BookCheck, CalendarCheck, Gift, GraduationCap, PencilLine, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { formatAgo } from "@/lib/format";
+import { formatAgo, formatNumber } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { PointEntry } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
@@ -16,9 +16,11 @@ const KINDS: Record<PointEntry["kind"], { Icon: typeof Gift; tint: string }> = {
   attendance: { Icon: CalendarCheck, tint: "bg-mint text-leaf-deep" },
   quiz: { Icon: PencilLine, tint: "bg-lilac text-[#473a9e]" },
   certificate: { Icon: Award, tint: "bg-amber-tint text-amber-ink" },
+  unit: { Icon: BookCheck, tint: "bg-mint text-leaf-deep" },
+  refund: { Icon: Undo2, tint: "bg-sky-tint text-[#0d4f86]" },
   redeem: { Icon: Gift, tint: "bg-rose-tint text-rose-ink" },
 };
-type Filter = "all" | "grade" | "quiz" | "attendance";
+type Filter = "all" | "grade" | "quiz" | "attendance" | "unit";
 
 export function LedgerCard({ className = "" }: { className?: string }) {
   const { student } = useApp();
@@ -32,7 +34,7 @@ export function LedgerCard({ className = "" }: { className?: string }) {
       <h2 className="text-xl font-bold">How the points were earned</h2>
       <div className="mt-2">
         <Segmented id="ledger-chip" kind="chips" label="Filter points" value={filter} onChange={setFilter}
-          options={[{ value: "all", label: "All" }, { value: "grade", label: "Grades" }, { value: "quiz", label: "Quizzes" }, { value: "attendance", label: "Attendance" }]} />
+          options={[{ value: "all", label: "All" }, { value: "grade", label: "Grades" }, { value: "unit", label: "Units" }, { value: "quiz", label: "Quizzes" }, { value: "attendance", label: "Attendance" }]} />
       </div>
       <ul className="mt-2">
         <AnimatePresence initial={false} mode="popLayout">
@@ -42,7 +44,7 @@ export function LedgerCard({ className = "" }: { className?: string }) {
               <motion.li layout key={e.id} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={SETTLE} className="flex items-center gap-3.5 border-b border-[#dbe5f0]/70 py-3 last:border-0">
                 <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${tint}`}><Icon size={18} aria-hidden /></span>
                 <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">{e.label}</p><p className="text-sm text-soft">{e.detail}. {formatAgo(e.at, now)}</p></div>
-                <span className={`font-bold tabular-nums ${e.points < 0 ? "text-rose-ink" : "text-leaf"}`}>{e.points < 0 ? "−" : "+"}{Math.abs(e.points)}</span>
+                <span className={`font-bold tabular-nums ${e.points < 0 ? "text-rose-ink" : "text-leaf"}`}>{e.points < 0 ? "−" : "+"}{formatNumber(Math.abs(e.points))}</span>
               </motion.li>
             );
           })}

@@ -13,8 +13,8 @@ export interface Facts {
   need: HardshipReason[];
 }
 
-/** Points ever earned. Spending points on rewards never lowers a student's eligibility. */
-export const earnedPoints = (ledger: PointEntry[]) => ledger.reduce((sum, e) => sum + Math.max(0, e.points), 0);
+/** Points ever earned. Spending never lowers a student's eligibility, and points that come back are not earned twice. */
+export const earnedPoints = (ledger: PointEntry[]) => ledger.reduce((sum, e) => sum + (e.kind === "refund" ? 0 : Math.max(0, e.points)), 0);
 export const pointBalance = (ledger: PointEntry[]) => ledger.reduce((sum, e) => sum + e.points, 0);
 
 export function latestScore(student: Student) {

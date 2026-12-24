@@ -129,7 +129,7 @@ function Outcome({ run }: { run: AgentRun }) {
           </ul>
         </>
       )}
-      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Passport", companion: "Open Companion" }[run.suggestView]}</LiquidButton>}
+      {run.suggestView && <LiquidButton className="mt-4 w-full" onClick={() => go(run.suggestView!)}>{{ support: "Open Support", school: "Open School", pathways: "Open Pathways", passport: "Open Passport", rewards: "Open Rewards", companion: "Open Companion" }[run.suggestView]}</LiquidButton>}
     </motion.section>
   );
 }

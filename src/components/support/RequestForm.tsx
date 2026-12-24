@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { PROGRAMMES, REASONS } from "@/data/mockData";
 import { ageAt, formatPkr } from "@/lib/format";
 import { useApp } from "@/lib/store";
+import { isLive } from "@/lib/summary";
 import type { HardshipReason } from "@/lib/types";
 import { SupportStatus } from "../passport/SupportStatus";
 import { Glass, Stagger } from "../ui/Glass";
@@ -31,7 +32,7 @@ export function RequestForm() {
   const adult = ageAt(student.dateOfBirth, Date.now()) >= 18;
   const reasons = (Object.keys(REASONS) as HardshipReason[]).filter((r) => !(adult && r === "child-labour"));
   const programme = PROGRAMMES.find((p) => p.id === (reason === "child-labour" ? "return-to-school" : "fee-shield"))!;
-  const open = myCases.some((c) => c.kind === "hardship" && c.status !== "withdrawn");
+  const open = myCases.some((c) => c.kind === "hardship" && isLive(c));
 
   function submit(e: FormEvent) {
     e.preventDefault();

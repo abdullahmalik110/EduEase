@@ -1,13 +1,16 @@
 import { accountById, COMPLAINT_KINDS, HOURS_TO_ANSWER, SCHOOLS, seedComplaints, seedHomework, seedMarks, seedNotices, seedReviews, seedTeacherRatings, seedToday } from "@/data/schools";
 import { QUESTIONS_PER_QUIZ, QUIZZES, quizPoints } from "@/data/quizzes";
-import { REWARDS, seedCases, seedCohorts, seedFunding, seedSchoolTasks, seedStudents } from "@/data/mockData";
+import { MIN_JOB_AGE, seedApplications, seedEmployers, seedJobs } from "@/data/jobs";
+import { BOARD_CLASSES, boardPoints, defaultBands, defaultRules, MIN_TEST_TOTAL, OFFICER_FROM, POINT_RULES, seedOrders, seedRewards, TEACHER_AWARDS, testRule } from "@/data/rewards";
+import { seedCases, seedCohorts, seedFunding, seedSchoolTasks, seedStudents } from "@/data/mockData";
 import { maskRequest, runDone } from "./agent";
 import { appendBlock } from "./crypto";
-import { pointBalance } from "./eligibility";
-import { DAY, HOUR } from "./format";
+import { earnedPoints, pointBalance } from "./eligibility";
+import { personName } from "./summary";
+import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
-  AccountId, AgentRun, CaseEvent, Cohort, Complaint, ComplaintKind, FundingBlock, FoundationView, GovernmentView, Homework, Mark, Notice, Portal, Presence,
-  QuizCheck, RecordAccess, SchoolAspect, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
+  AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, Portal, Presence,
+  QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
   TeacherRating, ViewId, WatchEvent,
 } from "./types";
 import { WARNING_LIMIT, warnings } from "./watch";
@@ -18,27 +21,29 @@ export interface Toast {
   detail?: string;
 }
 
-export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "companion", "support"];
+export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "support"];
 export const STAFF_VIEWS: StaffView[] = ["overview", "classes", "concerns", "feedback", "checks"];
-export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "requests", "schools", "complaints", "funding"];
+export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "requests", "rewards-desk", "schools", "jobs-desk", "complaints", "funding"];
 export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "groups", "ledger"];
+export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts"];
 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
-const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS };
+const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS, employer: EMPLOYER_VIEWS };
 /** Each account can open only its own views. */
 export const viewsFor = (id: AccountId): ViewId[] => VIEWS_BY_PORTAL[accountById(id).portal];
 
 /** Decisions that belong to one portal. Anyone else who tries is ignored. */
 const ONLY: Partial<Record<Action["type"], Portal>> = {
   "case-approve": "government", "case-visit": "government", "case-reveal": "government", task: "government", access: "government",
-  fund: "foundation", "marks-add": "school", register: "school", "notice-add": "school", "homework-add": "school", "check-accept": "school", "check-retake": "school",
+  fund: "foundation", "marks-add": "school", register: "school", "notice-add": "school", "homework-add": "school", "check-accept": "school", "check-retake": "school", "unit-finish": "school", award: "school", "order-given": "school",
+  "case-decline": "government", "order-approve": "government", "order-decline": "government", "rule-set": "government", "board-result": "government", "band-set": "government", "reward-set": "government", "employer-set": "government", "job-decide": "government",
+  "job-post": "employer", "job-close": "employer", "application-set": "employer",
 };
 
-export interface AppState {
-  /** Null when signed out. */
-  account: AccountId | null;
-  view: ViewId;
-  studentId: StudentId;
+/** Shared by all five apps. Saved in the browser, so an approval in one tab shows in another. */
+export interface World {
+  /** When this copy of the demo began. All its dates are relative to that moment. */
+  seededAt: number;
   students: Record<StudentId, Student>;
   cases: SupportCase[];
   tasks: SchoolTask[];
@@ -46,19 +51,16 @@ export interface AppState {
   funding: FundingBlock[];
   /** Best number of correct answers, by student and subject. */
   quizBest: Record<StudentId, Partial<Record<SubjectId, number>>>;
-  redeemed: Record<StudentId, string[]>;
   recovery: Record<StudentId, boolean>;
   /** Programmes already shown in the popup, so each appears once. */
   announced: Record<StudentId, string[]>;
-  popup: string[];
-  run: AgentRun | null;
-  sheets: number;
-  /** Set when a reviewer changes something on the passport the student has not opened yet. */
-  passportNews: boolean;
-  schoolNews: boolean;
+  /** Views that changed while the student was not looking. They get a red dot. */
+  news: Record<StudentId, StudentView[]>;
   marks: Mark[];
   /** Today's register, by person. */
   register: Record<string, Presence>;
+  /** Units finished in each course since the demo began, with the name of the unit taught now. */
+  units: Record<string, { finished: number; name: string }>;
   homework: Homework[];
   homeworkDone: string[];
   notices: Notice[];
@@ -68,18 +70,61 @@ export interface AppState {
   quizChecks: QuizCheck[];
   /** Newest first. */
   access: RecordAccess[];
+  pointRules: PointRules;
+  boardBands: BoardBand[];
+  rewards: Reward[];
+  orders: RewardOrder[];
+  employers: Record<EmployerId, Employer>;
+  jobs: Job[];
+  applications: JobApplication[];
+}
+
+/** Belongs to one tab: who is signed in and what is on screen. */
+export interface Session {
+  /** Null when signed out. */
+  account: AccountId | null;
+  view: ViewId;
+  studentId: StudentId;
+  popup: string[];
+  run: AgentRun | null;
+  sheets: number;
   toasts: Toast[];
 }
 
+export interface AppState extends World, Session {}
+
+export function worldOf(state: AppState): World {
+  const { account: _a, view: _v, studentId: _s, popup: _p, run: _r, sheets: _h, toasts: _t, ...world } = state;
+  return world;
+}
+export const sessionOf = ({ account, view, studentId }: AppState) => ({ account, view, studentId });
+
 export type Action =
-  | { type: "restore"; state: AppState }
+  | { type: "sync"; world: World }
   | { type: "reset"; now: number }
   | { type: "view"; view: ViewId }
   | { type: "sign-in"; id: AccountId }
   | { type: "sign-out" }
+  | { type: "case-decline"; id: string; reason: string; now: number }
+  | { type: "unit-finish"; courseId: string; next: string; attended: string[]; finished: string[]; now: number }
+  | { type: "award"; personId: string; rule: (typeof TEACHER_AWARDS)[number]; note: string; now: number }
+  | { type: "board-result"; personId: string; level: number; percent: number; now: number }
+  | { type: "band-set"; index: number; band: BoardBand }
+  | { type: "order-approve"; id: string; now: number }
+  | { type: "order-decline"; id: string; reason: string; now: number }
+  | { type: "order-given"; id: string; now: number }
+  | { type: "rule-set"; rule: PointRuleId; points: number }
+  | { type: "reward-set"; id: string; change: Partial<Pick<Reward, "cost" | "stock" | "open">> }
+  | { type: "employer-set"; id: EmployerId; status: Employer["status"] }
+  | { type: "job-post"; job: Pick<Job, "title" | "place" | "pay" | "hours" | "minClass" | "minPoints" | "summary">; days: number; now: number }
+  | { type: "job-decide"; id: string; open: boolean }
+  | { type: "job-close"; id: string }
+  | { type: "job-apply"; id: string; now: number }
+  | { type: "application-withdraw"; id: string; now: number }
+  | { type: "application-set"; id: string; status: Exclude<ApplicationStatus, "sent" | "withdrawn">; note: string; now: number }
   | { type: "homework"; id: string }
   | { type: "marks-add"; courseId: string; title: string; of: number; marks: { personId: string; got: number }[]; now: number }
-  | { type: "register"; entries: Record<string, Presence> }
+  | { type: "register"; entries: Record<string, Presence>; now: number }
   | { type: "notice-add"; title: string; body: string; now: number }
   | { type: "homework-add"; courseId: string; title: string; days: number; now: number }
   | { type: "review"; ratings: Record<SchoolAspect, number>; comment: string; teachers: Record<string, { clear: number; respectful: number }>; now: number }
@@ -113,13 +158,14 @@ export type Action =
 export function initialState(now: number): AppState {
   const cohorts = seedCohorts();
   return {
-    account: null, view: "passport", studentId: "hamza", students: seedStudents(now),
+    account: null, view: "passport", studentId: "hamza", popup: [], run: null, sheets: 0, toasts: [],
+    seededAt: now, students: seedStudents(now),
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
-    quizBest: { hamza: {}, ayesha: {} }, redeemed: { hamza: [], ayesha: [] },
-    recovery: { hamza: true, ayesha: true }, announced: { hamza: [], ayesha: [] },
-    popup: [], run: null, sheets: 0, passportNews: false, schoolNews: false, toasts: [],
-    marks: seedMarks(now), register: seedToday(), homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
+    quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
+    marks: seedMarks(now), register: seedToday(), units: {}, homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
     reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now), quizChecks: [], access: [],
+    pointRules: defaultRules(), boardBands: defaultBands(), rewards: seedRewards(), orders: seedOrders(now),
+    employers: seedEmployers(), jobs: seedJobs(now), applications: seedApplications(now),
   };
 }
 
@@ -127,9 +173,42 @@ const toast = (state: AppState, id: string, title: string, detail?: string): App
   ...state, toasts: [...state.toasts.filter((t) => t.id !== id), { id, title, detail }].slice(-2),
 });
 
-const withStudent = (state: AppState, change: Partial<Student>): AppState => ({
+const withStudent = (state: AppState, change: Partial<Student>, id = state.studentId): AppState => ({
   ...state,
-  students: { ...state.students, [state.studentId]: { ...state.students[state.studentId], ...change } },
+  students: { ...state.students, [id]: { ...state.students[id], ...change } },
+});
+
+/** Puts a red dot on a view of one student's app. Seed people without an account are skipped. */
+function ping(state: AppState, id: string | undefined, view: StudentView): AppState {
+  if (id !== "hamza" && id !== "ayesha") return state;
+  if (state.news[id].includes(view)) return state;
+  return { ...state, news: { ...state.news, [id]: [...state.news[id], view] } };
+}
+const pingSchool = (state: AppState, schoolId: SchoolId) =>
+  Object.values(state.students).filter((s) => s.schoolId === schoolId).reduce((next, s) => ping(next, s.id, "school"), state);
+
+/** Adds one line to a student's points. Each id is paid once, and a person without a passport has no points yet. */
+function pay(state: AppState, personId: string, entry: PointEntry): AppState {
+  if (personId !== "hamza" && personId !== "ayesha") return state;
+  const { ledger } = state.students[personId];
+  if (entry.points === 0 || ledger.some((e) => e.id === entry.id)) return state;
+  return ping(withStudent(state, { ledger: [entry, ...ledger] }, personId), personId, "rewards");
+}
+
+const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
+
+/** An award given by hand. The id makes sure the same award is never given twice. */
+function give(state: AppState, personId: string, rule: PointRuleId, id: string, detail: string, kind: PointEntry["kind"], now: number): AppState {
+  const name = personName(personId);
+  if (state.students[personId as StudentId]?.ledger.some((e) => e.id === id)) return toast(state, "award", "Already given", `${name} has this award.`);
+  const points = state.pointRules[rule];
+  return toast(pay(state, personId, { id, label: POINT_RULES[rule].label, detail, kind, points, at: now }), "award", `${formatNumber(points)} points given`, name);
+}
+
+export const needsOfficer = (reward: Pick<Reward, "cost">) => reward.cost >= OFFICER_FROM;
+
+const withOrder = (state: AppState, id: string, change: Partial<RewardOrder>, event: CaseEvent): AppState => ({
+  ...state, orders: state.orders.map((o) => (o.id === id ? { ...o, ...change, events: [...o.events, event] } : o)),
 });
 
 const withCase = (state: AppState, id: string, change: (c: SupportCase) => SupportCase): AppState => ({
@@ -151,12 +230,10 @@ function commitRun(state: AppState): AppState {
   return run.newCase ? { ...next, cases: [run.newCase, ...state.cases] } : next;
 }
 
-const news = (state: AppState, c: SupportCase): AppState =>
-  c.studentId === state.studentId && state.view !== "passport" ? { ...state, passportNews: true } : state;
+const news = (state: AppState, c: SupportCase): AppState => ping(state, c.studentId, "passport");
 
 const portalOf = (state: AppState): Portal | undefined => (state.account ? accountById(state.account).portal : undefined);
 const mySchool = (state: AppState) => accountById(state.account ?? state.studentId).schoolId ?? state.students[state.studentId].schoolId;
-const schoolNews = (state: AppState, mine: boolean): AppState => (mine && state.view !== "school" ? { ...state, schoolNews: true } : state);
 const event = (at: number, actor: string, text: string): CaseEvent => ({ at, actor, text });
 const holds = (state: AppState, c: Complaint) => (c.handler === "district" ? portalOf(state) === "government" : portalOf(state) === "school" && mySchool(state) === c.schoolId);
 const office = (c: Complaint) => (c.handler === "district" ? "District officer" : "School");
@@ -167,7 +244,7 @@ function changeComplaint(
   const found = state.complaints.find((c) => c.id === id);
   if (!found || !allowed(found)) return state;
   const next = { ...change(found), events: [...found.events, note(found)] };
-  return schoolNews({ ...state, complaints: state.complaints.map((c) => (c.id === id ? next : c)) }, found.studentId === state.studentId);
+  return ping({ ...state, complaints: state.complaints.map((c) => (c.id === id ? next : c)) }, found.studentId, "school");
 }
 
 /** Supervised tries used so far. A retake given by a teacher does not count. */
@@ -186,6 +263,36 @@ export function classAverage(marks: Mark[], roster: { id: string }[], courseId?:
   return each.length ? Math.round(each.reduce((a, b) => a + b, 0) / each.length) : undefined;
 }
 
+/** The unit being taught now, and how many are done. */
+export function unitOf(state: Pick<World, "units">, course: Course) {
+  const moved = state.units[course.id];
+  return { name: moved?.name ?? course.unit, done: course.unitsDone + (moved?.finished ?? 0) };
+}
+
+/** Why a student can't take a reward now, or nothing when they can. Points are checked last. */
+export function rewardBlock(state: World, student: Student, reward: Reward, now: number): string | undefined {
+  const mine = state.orders.filter((o) => o.studentId === student.id && o.rewardId === reward.id && o.status !== "declined");
+  const month = (at: number) => new Date(at).toISOString().slice(0, 7);
+  if (!reward.open) return "Paused for now";
+  if (reward.stock < 1) return "Out of stock";
+  if (reward.limit === "once" && mine.length > 0) return "You already have this one";
+  if (reward.limit === "month" && mine.some((o) => month(o.at) === month(now))) return "Once a month";
+  if (reward.minAge && ageAt(student.dateOfBirth, now) < reward.minAge) return `Opens at age ${reward.minAge}`;
+  if (reward.minClass && student.classLevel < reward.minClass) return `Opens in class ${reward.minClass}`;
+  if (reward.minAverage && (averageMark(state.marks, student.id) ?? 0) < reward.minAverage) return `Needs a ${reward.minAverage}% average`;
+  const missing = reward.cost - pointBalance(student.ledger);
+  return missing > 0 ? `${formatNumber(missing)} points to go` : undefined;
+}
+
+/** Why a student can't apply for a job, or nothing when they can. */
+export function jobBlock(student: Student, job: Job, now: number): string | undefined {
+  if (job.status !== "open" || job.closesAt < now) return "Closed";
+  if (ageAt(student.dateOfBirth, now) < MIN_JOB_AGE) return `Opens at age ${MIN_JOB_AGE}`;
+  if (student.classLevel < job.minClass) return `Needs class ${job.minClass}`;
+  const missing = job.minPoints - earnedPoints(student.ledger);
+  return missing > 0 ? `${formatNumber(missing)} points to go` : undefined;
+}
+
 export const schoolOf = (state: AppState) => SCHOOLS[mySchool(state)];
 
 export function reducer(state: AppState, action: Action): AppState {
@@ -193,24 +300,21 @@ export function reducer(state: AppState, action: Action): AppState {
   if (owner && portalOf(state) !== owner) return state;
   const student = state.students[state.studentId];
   switch (action.type) {
-    case "restore":
-      return { ...action.state, sheets: 0 };
+    case "sync":
+      return { ...state, ...action.world };
     case "reset":
       return toast({ ...initialState(action.now), account: state.account, studentId: state.studentId, view: state.view }, "reset", "Demo reset", "Everything is back to the start.");
     case "view":
       if (!state.account || !viewsFor(state.account).includes(action.view)) return state;
       return {
         ...state, view: action.view,
-        passportNews: action.view === "passport" ? false : state.passportNews,
-        schoolNews: action.view === "school" ? false : state.schoolNews,
+        // Leaving a view also clears its dot, because the student has just seen it.
+        news: isStudent(state.account) ? { ...state.news, [state.account]: state.news[state.account].filter((v) => v !== action.view && v !== state.view) } : state.news,
       };
     case "sign-in":
       return {
         ...state, account: action.id, studentId: isStudent(action.id) ? action.id : state.studentId,
         view: viewsFor(action.id)[0]!, run: null, popup: [], toasts: [],
-        // Officers and donors change things while the student is away, so the red dots wait for that student.
-        passportNews: (!isStudent(action.id) || action.id === state.studentId) && state.passportNews,
-        schoolNews: (!isStudent(action.id) || action.id === state.studentId) && state.schoolNews,
       };
     case "sign-out":
       return { ...commitRun(reducer(state, { type: "run-skip" })), account: null, run: null, popup: [], toasts: [], sheets: 0 };
@@ -223,19 +327,129 @@ export function reducer(state: AppState, action: Action): AppState {
       );
     }
     case "redeem": {
-      const reward = REWARDS.find((r) => r.id === action.rewardId);
-      const done = state.redeemed[student.id];
-      if (!reward || done.includes(reward.id) || pointBalance(student.ledger) < reward.cost) return state;
+      const reward = state.rewards.find((x) => x.id === action.rewardId);
+      if (!reward || rewardBlock(state, student, reward, action.now)) return state;
+      const officer = needsOfficer(reward);
+      const id = `RW-${710 + state.orders.length}`;
       const next = withStudent(state, {
-        ledger: [{ id: `R-${action.now}`, label: reward.title, detail: "Points redeemed", kind: "redeem", points: -reward.cost, at: action.now }, ...student.ledger],
+        ledger: [{ id: `R-${id}`, label: reward.title, detail: officer ? "Points held for a reward" : "Points spent on a reward", kind: "redeem", points: -reward.cost, at: action.now }, ...student.ledger],
       });
-      return toast({ ...next, redeemed: { ...state.redeemed, [student.id]: [...done, reward.id] } }, "redeem", `${reward.title} reserved`, "Collect it from your school office with your passport.");
+      const order: RewardOrder = {
+        id, rewardId: reward.id, title: reward.title, cost: reward.cost, studentId: student.id, maskedName: maskName(student.name), classLabel: student.classLabel.split(",")[0]!,
+        average: averageMark(state.marks, student.id) ?? 0, status: officer ? "review" : "ready", at: action.now, dueAt: action.now + 72 * HOUR,
+        events: [event(action.now, "Student", officer ? "Asked for this reward. Points held" : "Points spent. Ready at the school office")],
+      };
+      return toast({
+        ...next, orders: [order, ...state.orders], rewards: state.rewards.map((x) => (x.id === reward.id ? { ...x, stock: x.stock - 1 } : x)),
+      }, "redeem", officer ? `${reward.title} requested` : `${reward.title} is yours`, officer ? "An officer decides within 72 hours. If the answer is no, your points come back." : `Show code ${id} at your school office.`);
+    }
+    case "order-approve": {
+      const order = state.orders.find((o) => o.id === action.id);
+      if (order?.status !== "review") return state;
+      const paid = state.rewards.find((x) => x.id === order.rewardId)?.tier === "fees";
+      return toast(ping(withOrder(state, order.id, { status: paid ? "given" : "approved" }, event(action.now, "Government officer", paid ? "Approved. Paid to the school" : "Approved. Ready at the school office soon")), order.studentId, "rewards"), `ok-${order.id}`, `${order.title} approved`, "The student has been told.");
+    }
+    case "order-decline": {
+      const order = state.orders.find((o) => o.id === action.id);
+      if (order?.status !== "review") return state;
+      let next = withOrder(state, order.id, { status: "declined" }, event(action.now, "Government officer", `Not approved: ${action.reason}. All points returned`));
+      next = { ...next, rewards: next.rewards.map((x) => (x.id === order.rewardId ? { ...x, stock: x.stock + 1 } : x)) };
+      if (order.studentId) next = pay(next, order.studentId, { id: `F-${order.id}`, label: `${order.title} not approved`, detail: "Points returned", kind: "refund", points: order.cost, at: action.now });
+      return toast(next, `no-${order.id}`, "Request declined", `${formatNumber(order.cost)} points went back to the student.`);
+    }
+    case "order-given": {
+      const order = state.orders.find((o) => o.id === action.id);
+      if ((order?.status !== "ready" && order?.status !== "approved") || !order.studentId || state.students[order.studentId].schoolId !== schoolOf(state).id) return state;
+      return toast(ping(withOrder(state, order.id, { status: "given" }, event(action.now, "School office", "Handed over")), order.studentId, "rewards"), `given-${order.id}`, `${order.title} handed over`);
+    }
+    case "rule-set":
+      if (!(action.points >= 0 && action.points <= 1_000_000)) return state;
+      return { ...state, pointRules: { ...state.pointRules, [action.rule]: Math.round(action.points) } };
+    case "reward-set":
+      if ((action.change.cost ?? 1) < 1 || (action.change.stock ?? 0) < 0) return state;
+      return { ...state, rewards: state.rewards.map((x) => (x.id === action.id ? { ...x, ...action.change } : x)) };
+    case "unit-finish": {
+      const school = schoolOf(state);
+      const course = school.courses.find((c) => c.id === action.courseId);
+      if (!course) return state;
+      const unit = unitOf(state, course);
+      if (unit.done >= course.unitsTotal) return state;
+      let next: AppState = { ...state, units: { ...state.units, [course.id]: { finished: (state.units[course.id]?.finished ?? 0) + 1, name: action.next.trim() || "Next unit" } } };
+      const line = (personId: string, rule: "unitClasses" | "unitDone", label: string) => pay(next, personId, {
+        id: `U-${course.id}-${unit.done + 1}-${rule}`, label, detail: `${course.subject}, ${unit.name}`, kind: "unit", points: state.pointRules[rule], at: action.now,
+      });
+      for (const id of action.attended) next = line(id, "unitClasses", "Every class attended");
+      for (const id of action.finished) next = line(id, "unitDone", "Unit finished");
+      return toast(pingSchool(next, school.id), "unit", `${course.subject} unit ${unit.done + 1} finished`, "Points are on each student's passport.");
+    }
+    case "award": {
+      const by = schoolOf(state).roster;
+      const kind = action.rule === "certificate" ? "certificate" : action.rule === "month" ? "attendance" : "grade";
+      // One place a year, first or second.
+      const id = action.rule === "certificate" ? `A-certificate-${action.note.trim().toLowerCase()}` : action.rule === "month" ? `A-month-${isoDay(action.now).slice(0, 7)}` : `A-place-${isoDay(action.now).slice(0, 4)}`;
+      return by.some((p) => p.id === action.personId) ? give(state, action.personId, action.rule, id, action.note.trim() || "Given by the class teacher", kind, action.now) : state;
+    }
+    case "board-result": {
+      const passport = state.students[action.personId as StudentId];
+      if (!passport || !BOARD_CLASSES.some((c) => c === action.level) || action.level > passport.classLevel || !(action.percent >= 0 && action.percent <= 100)) return state;
+      const id = `B-${action.level}`;
+      if (passport.ledger.some((e) => e.id === id)) return toast(state, "board", "Already recorded", `The class ${action.level} board result was added before.`);
+      const points = boardPoints(state.boardBands, action.percent);
+      if (points === 0) return toast(state, "board", "No points for this result", `Board points start at ${state.boardBands[0]!.from}%.`);
+      return toast(pay(state, passport.id, { id, label: `Class ${action.level} board result`, detail: `${action.percent}%, confirmed by an officer`, kind: "grade", points, at: action.now }), "board", `${formatNumber(points)} points given`, passport.name);
+    }
+    case "band-set": {
+      const { index, band } = action;
+      const below = state.boardBands[index - 1]?.from ?? 0;
+      const above = state.boardBands[index + 1]?.from ?? 101;
+      // Bands must stay in order, or a higher mark could earn less.
+      if (!(band.from > below && band.from < above && band.points >= 0 && band.points <= 1_000_000)) return state;
+      return { ...state, boardBands: state.boardBands.map((b, i) => (i === index ? band : b)) };
+    }
+    case "employer-set":
+      return toast({ ...state, employers: { ...state.employers, [action.id]: { ...state.employers[action.id], status: action.status } } }, "employer", action.status === "verified" ? "Employer verified" : "Employer refused", state.employers[action.id].name);
+    case "job-post": {
+      const employerId = accountById(state.account!).employerId!;
+      if (state.employers[employerId].status !== "verified") return state;
+      const job: Job = { ...action.job, id: `job-${action.now}`, employerId, status: "review", at: action.now, closesAt: action.now + action.days * DAY };
+      return toast({ ...state, jobs: [job, ...state.jobs] }, "job", "Sent for approval", "Students see it once an officer approves.");
+    }
+    case "job-decide": {
+      const job = state.jobs.find((j) => j.id === action.id);
+      if (!job || job.status === "closed" || (action.open && state.employers[job.employerId].status !== "verified")) return state;
+      return toast({ ...state, jobs: state.jobs.map((j) => (j.id === job.id ? { ...j, status: action.open ? "open" : "refused" } : j)) }, "job", action.open ? "Job is live" : "Job taken down", job.title);
+    }
+    case "job-close": {
+      const job = state.jobs.find((j) => j.id === action.id);
+      if (job?.employerId !== accountById(state.account!).employerId) return state;
+      return toast({ ...state, jobs: state.jobs.map((j) => (j.id === action.id ? { ...j, status: "closed" } : j)) }, "job", "Job closed", "Students can't apply any more.");
+    }
+    case "job-apply": {
+      const job = state.jobs.find((j) => j.id === action.id);
+      if (!job || jobBlock(student, job, action.now) || state.applications.some((a) => a.jobId === job.id && a.studentId === student.id && a.status !== "withdrawn")) return state;
+      const application: JobApplication = {
+        id: `JA-${310 + state.applications.length}`, jobId: job.id, studentId: student.id, name: student.name, classLabel: student.classLabel,
+        average: averageMark(state.marks, student.id) ?? 0, points: earnedPoints(student.ledger),
+        records: student.records.filter((x) => x.kind !== "attendance").map((x) => (x.percent === undefined ? x.title : `${x.title}, ${x.percent}%`)),
+        status: "sent", at: action.now, events: [event(action.now, "Student", "Applied with the Verified CV")],
+      };
+      return toast({ ...state, popup: [], applications: [application, ...state.applications] }, "apply", "Application sent", `${state.employers[job.employerId].name} sees your name and Verified CV, not your ID or family details.`);
+    }
+    case "application-withdraw":
+      return toast({ ...state, applications: state.applications.map((a) => (a.id === action.id && a.studentId === student.id && a.status !== "hired" ? { ...a, status: "withdrawn", events: [...a.events, event(action.now, "Student", "Withdrawn")] } : a)) }, "apply", "Application withdrawn");
+    case "application-set": {
+      const found = state.applications.find((a) => a.id === action.id);
+      const job = state.jobs.find((j) => j.id === found?.jobId);
+      if (!found || job?.employerId !== accountById(state.account!).employerId || ["withdrawn", "declined", "hired"].includes(found.status)) return state;
+      const said = { shortlisted: "Shortlisted", interview: "Invited to an interview", hired: "Offered the job", declined: "Not chosen this time" }[action.status];
+      const next: AppState = { ...state, applications: state.applications.map((a) => (a.id === found.id ? { ...a, status: action.status, events: [...a.events, event(action.now, accountById(state.account!).org!, action.note.trim() ? `${said}. ${action.note.trim()}` : said)] } : a)) };
+      return toast(ping(next, found.studentId, "pathways"), "application", said, `${found.name} has been told.`);
     }
     case "quiz": {
       const quiz = QUIZZES[action.subject];
       const best = state.quizBest[student.id][action.subject];
       // A retake pays only for the improvement, so points cannot be farmed.
-      const gained = quizPoints(action.correct) - (best === undefined ? 0 : quizPoints(best));
+      const gained = quizPoints(action.correct, state.pointRules) - (best === undefined ? 0 : quizPoints(best, state.pointRules));
       if (best !== undefined && gained <= 0) return state;
       const percent = Math.round((action.correct / QUESTIONS_PER_QUIZ) * 100);
       const recordId = `${student.id}-${quiz.id}`;
@@ -288,6 +502,13 @@ export function reducer(state: AppState, action: Action): AppState {
       }));
       return news(toast(next, `visit-${found.id}`, `Field visit requested for ${found.ticket}`, "The timer now runs for 72 hours."), found);
     }
+    case "case-decline": {
+      const found = state.cases.find((c) => c.id === action.id);
+      if (!found || (found.status !== "review" && found.status !== "visit")) return state;
+      return news(toast(withCase(state, found.id, (c) => ({
+        ...c, status: "declined", events: [...c.events, { at: action.now, actor: "Government reviewer", text: `Not approved: ${action.reason}` }],
+      })), `no-${found.id}`, `${found.ticket} declined`, "The student sees the reason and can ask again."), found);
+    }
     case "case-reveal":
       return withCase(state, action.id, (c) => c.revealed ? c : ({
         ...c, revealed: true,
@@ -312,7 +533,7 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "access": {
       const entry: RecordAccess = { id: `ac-${action.now}`, personId: action.personId, actor: accountById(state.account!).role, reason: action.reason, at: action.now };
-      return { ...state, access: [entry, ...state.access], passportNews: state.passportNews || action.personId === state.studentId };
+      return ping({ ...state, access: [entry, ...state.access] }, action.personId, "passport");
     }
     case "fund": {
       const foundation = accountById(state.account!).org!;
@@ -334,9 +555,8 @@ export function reducer(state: AppState, action: Action): AppState {
           ? { ...c, status: "funded", events: [...c.events, { at: action.now, actor: foundation, text: "Funded for one term. Fees go to the school and the stipend to the guardian" }] }
           : c),
       };
-      const mine = next.cases.find((c) => paid.has(c.id) && c.studentId === state.studentId);
       const said = toast(next, `fund-${state.funding.length}`, `${count} ${count === 1 ? "student" : "students"} funded for a term`, "Added to the public ledger.");
-      return mine ? news(said, mine) : said;
+      return next.cases.filter((c) => paid.has(c.id)).reduce(news, said);
     }
     case "homework":
       return { ...state, homeworkDone: state.homeworkDone.includes(action.id) ? state.homeworkDone.filter((id) => id !== action.id) : [...state.homeworkDone, action.id] };
@@ -344,17 +564,35 @@ export function reducer(state: AppState, action: Action): AppState {
       const good = action.marks.filter((m) => m.got >= 0 && m.got <= action.of);
       if (!good.length || !(action.of > 0)) return state;
       const added = good.map((m): Mark => ({ id: `${m.personId}-${action.courseId}-${action.now}`, personId: m.personId, courseId: action.courseId, title: action.title, got: m.got, of: action.of, at: action.now }));
-      return schoolNews(toast({ ...state, marks: [...state.marks, ...added] }, "marks", "Marks published", `${added.length} ${added.length === 1 ? "student" : "students"} can see them now.`), added.some((m) => m.personId === state.studentId));
+      let next = toast({ ...state, marks: [...state.marks, ...added] }, "marks", "Marks published", `${added.length} ${added.length === 1 ? "student" : "students"} can see them now.`);
+      const subject = schoolOf(state).courses.find((c) => c.id === action.courseId)?.subject ?? "";
+      for (const m of added) {
+        const percent = (m.got / m.of) * 100;
+        const rule = m.of >= MIN_TEST_TOTAL ? testRule(percent) : undefined;
+        if (rule) next = pay(next, m.personId, { id: `T-${action.courseId}-${action.title.toLowerCase()}`, label: action.title, detail: `${subject}, ${Math.round(percent)}%`, kind: "grade", points: state.pointRules[rule], at: action.now });
+        next = ping(next, m.personId, "school");
+      }
+      return next;
     }
-    case "register":
-      return schoolNews(toast({ ...state, register: { ...state.register, ...action.entries } }, "register", "Register saved", "Each student sees their own entry."), state.studentId in action.entries);
+    case "register": {
+      let next = toast({ ...state, register: { ...state.register, ...action.entries } }, "register", "Register saved", "Each student sees their own entry.");
+      const day = isoDay(action.now);
+      for (const [id, presence] of Object.entries(action.entries)) {
+        // A corrected register replaces the day's points, so they are never paid twice.
+        const known = next.students[id as StudentId];
+        if (known) next = withStudent(next, { ledger: known.ledger.filter((e) => e.id !== `D-${day}`) }, known.id);
+        if (presence === "present") next = pay(next, id, { id: `D-${day}`, label: "At school on time", detail: "Today's register", kind: "attendance", points: state.pointRules.onTime, at: action.now });
+        next = ping(next, id, "school");
+      }
+      return next;
+    }
     case "notice-add": {
       const schoolId = mySchool(state);
-      return schoolNews(toast({ ...state, notices: [{ id: `nt-${action.now}`, schoolId, title: action.title, body: action.body, at: action.now }, ...state.notices] }, "notice", "Notice posted"), schoolId === student.schoolId);
+      return pingSchool(toast({ ...state, notices: [{ id: `nt-${action.now}`, schoolId, title: action.title, body: action.body, at: action.now }, ...state.notices] }, "notice", "Notice posted"), schoolId);
     }
     case "homework-add": {
       const schoolId = mySchool(state);
-      return schoolNews(toast({ ...state, homework: [...state.homework, { id: `hw-${action.now}`, schoolId, courseId: action.courseId, title: action.title, dueAt: action.now + action.days * DAY }] }, "homework", "Homework set"), schoolId === student.schoolId);
+      return pingSchool(toast({ ...state, homework: [...state.homework, { id: `hw-${action.now}`, schoolId, courseId: action.courseId, title: action.title, dueAt: action.now + action.days * DAY }] }, "homework", "Homework set"), schoolId);
     }
     case "review": {
       const others = state.reviews.filter((r) => r.author !== student.id);
@@ -408,10 +646,9 @@ export function reducer(state: AppState, action: Action): AppState {
       const theirs = { ...state, studentId: check.studentId };
       const next = { ...reducer(theirs, { type: "quiz", subject: check.subject, correct: check.correct, now: action.now }), studentId: state.studentId };
       const points = pointBalance(next.students[check.studentId].ledger) - pointBalance(state.students[check.studentId].ledger);
-      return toast({
-        ...next, passportNews: state.passportNews || check.studentId === state.studentId,
-        quizChecks: state.quizChecks.map((c) => (c.id === check.id ? { ...c, status: "accepted", points } : c)),
-      }, "check", "Score accepted", `${points} points added.`);
+      return toast(ping({
+        ...next, quizChecks: state.quizChecks.map((c) => (c.id === check.id ? { ...c, status: "accepted", points } : c)),
+      }, check.studentId, "rewards"), "check", "Score accepted", `${points} points added.`);
     }
     case "check-retake":
       return toast({ ...state, quizChecks: state.quizChecks.map((c) => (c.id === action.id && c.status === "held" ? { ...c, status: "retake" } : c)) }, "check", "Retake given", "This attempt no longer counts as a try.");

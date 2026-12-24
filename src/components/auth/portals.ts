@@ -1,9 +1,21 @@
-import { GraduationCap, Landmark, School, Sprout } from "lucide-react";
+import { Briefcase, GraduationCap, Landmark, School, Sprout } from "lucide-react";
 import type { Portal } from "@/lib/types";
 
-export const PORTALS: Record<Portal, { label: string; title: string; note: string; tint: string; Icon: typeof School }> = {
-  student: { label: "Student", title: "Student sign in", note: "Passport, marks, quizzes and support", tint: "bg-mint text-leaf-deep", Icon: GraduationCap },
-  school: { label: "School", title: "School sign in", note: "Marks, register, complaints and reviews", tint: "bg-lilac text-[#473a9e]", Icon: School },
-  government: { label: "Government", title: "Government sign in", note: "Every school, request, complaint and payment", tint: "bg-sky-tint text-[#0d4f86]", Icon: Landmark },
-  foundation: { label: "Foundation", title: "Foundation sign in", note: "Fund groups of verified students", tint: "bg-amber-tint text-amber-ink", Icon: Sprout },
+interface PortalInfo {
+  /** Shown beside the logo, so nobody mistakes one app for another. */
+  label: string;
+  title: string;
+  note: string;
+  /** Who the sign-in page is for. */
+  who: string;
+  tint: string;
+  Icon: typeof School;
+}
+
+export const PORTALS: Record<Portal, PortalInfo> = {
+  student: { label: "Student", title: "Sign in to EduEase", note: "One passport for your school, your results and the help you qualify for.", who: "Student sign in", tint: "bg-mint text-leaf-deep", Icon: GraduationCap },
+  school: { label: "School", title: "EduEase for schools", note: "Marks, register, units, complaints and rewards for your class.", who: "Staff sign in", tint: "bg-mint text-leaf-deep", Icon: School },
+  government: { label: "Government", title: "EduEase for government", note: "Every school, request, reward, job and payment in the district.", who: "Officer sign in", tint: "bg-mint text-leaf-deep", Icon: Landmark },
+  foundation: { label: "NGO", title: "EduEase for NGOs", note: "Fund groups of verified students and see where every rupee went.", who: "NGO sign in", tint: "bg-mint text-leaf-deep", Icon: Sprout },
+  employer: { label: "Employers", title: "EduEase for employers", note: "Post a job and hire young people with checked school records.", who: "Employer sign in", tint: "bg-mint text-leaf-deep", Icon: Briefcase },
 };

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const TONES = {
-  leaf: "bg-mint text-leaf-deep",
+  leaf: "bg-[#d3f3e6] text-[#075f47]",
   sky: "bg-sky-tint text-[#0d4f86]",
   iris: "bg-lilac text-[#473a9e]",
   amber: "bg-amber-tint text-amber-ink",

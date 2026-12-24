@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { BadgeCheck, X, Zap } from "lucide-react";
 import { useEffect } from "react";
 import { useApp } from "@/lib/store";
+import { isLive } from "@/lib/summary";
 import { LiquidButton } from "../ui/LiquidButton";
 import { SETTLE } from "../ui/motion";
 import { Pill } from "../ui/Pill";
@@ -12,8 +13,8 @@ import { WhyMatch } from "./WhyMatch";
 
 /** Appears by itself when a programme starts to match: on arrival, and again when new points unlock one. */
 export function OpportunityPopup() {
-  const { state, dispatch, matches, myCases, student, apply } = useApp();
-  const applied = new Set(myCases.filter((c) => c.status !== "withdrawn").map((c) => c.programmeId));
+  const { state, dispatch, matches, myCases, myJobs, student, apply } = useApp();
+  const applied = new Set([...myCases.filter(isLive).map((c) => c.programmeId), ...myJobs.map((a) => a.jobId)]);
   const eligible = matches.filter((m) => m.eligible && m.programme.kind !== "aid" && !applied.has(m.programme.id));
   const fresh = eligible.filter((m) => !state.announced[student.id].includes(m.programme.id)).map((m) => m.programme.id);
   const freshKey = fresh.join();

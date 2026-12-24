@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { useApp } from "@/lib/store";
+import { isLive } from "@/lib/summary";
 import { Stagger } from "../ui/Glass";
 import { rise } from "../ui/motion";
 import { Segmented } from "../ui/Segmented";
@@ -13,9 +14,9 @@ import { ProgrammeCard } from "./ProgrammeCard";
 type Filter = "all" | "yes" | "almost" | "applied";
 
 export function CompanionView() {
-  const { matches, myCases, student, state } = useApp();
+  const { matches, myCases, myJobs, student, state } = useApp();
   const [filter, setFilter] = useState<Filter>("all");
-  const applied = new Set(myCases.filter((c) => c.status !== "withdrawn").map((c) => c.programmeId));
+  const applied = new Set([...myCases.filter(isLive).map((c) => c.programmeId), ...myJobs.map((a) => a.jobId)]);
   const groups: Record<Filter, typeof matches> = {
     all: matches,
     yes: matches.filter((m) => m.eligible && !applied.has(m.programme.id)),
