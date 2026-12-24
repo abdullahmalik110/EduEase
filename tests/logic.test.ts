@@ -116,7 +116,7 @@ describe("agent pipeline", () => {
 
 describe("full journey", () => {
   it("unlocks a new award after a good quiz, and pays a retake only for improvement", () => {
-    const s = initialState(NOW);
+    const s = play(initialState(NOW), { type: "sign-in", id: "hamza" });
     expect(ids(s)).toEqual(["district-merit"]);
     const three = play(s, { type: "quiz", subject: "physics9", correct: 3, now: NOW });
     expect(pointBalance(three.students.hamza.ledger)).toBe(695 + quizPoints(3, s.pointRules));
@@ -126,7 +126,7 @@ describe("full journey", () => {
     expect(five.students.hamza.records.filter((r) => r.kind === "quiz")).toHaveLength(1);
   });
   it("spends points on a reward once, without lowering eligibility", () => {
-    const s = play(initialState(NOW), { type: "redeem", rewardId: "stationery", now: NOW }, { type: "redeem", rewardId: "stationery", now: NOW });
+    const s = play(initialState(NOW), { type: "sign-in", id: "hamza" }, { type: "redeem", rewardId: "stationery", now: NOW }, { type: "redeem", rewardId: "stationery", now: NOW });
     expect(pointBalance(s.students.hamza.ledger)).toBe(195);
     expect(s.orders[0]).toMatchObject({ status: "ready", studentId: "hamza" });
     expect(ids(s)).toContain("district-merit");
@@ -493,5 +493,41 @@ describe("impact measures", () => {
     const after = impactOf(decided, s.complaints);
     expect(after.decided).toBe(1);
     expect(after.decisionHours).toBeCloseTo(6, 5);
+  });
+});
+
+describe("who may do what", () => {
+  const hamza = (s: AppState) => pointBalance(s.students.hamza.ledger);
+  it("lets only the student spend points, take quizzes or speak in the student's name", () => {
+    const s = initialState(NOW);
+    for (const id of ["staff-township", "gov-lahore", "org-roshan", "job-chenab"] as const) {
+      const t = play(s, { type: "sign-in", id },
+        { type: "redeem", rewardId: "gift", now: NOW },
+        { type: "quiz", subject: "physics9", correct: 5, now: NOW },
+        { type: "complaint-add", kind: "facilities", detail: "The fans in room 4 are broken", hideName: false, now: NOW },
+        { type: "review", ratings: { teaching: 1, safety: 1, cleanliness: 1, facilities: 1 }, comment: "", teachers: {}, now: NOW });
+      expect([hamza(t), t.complaints.length, t.reviews.length, t.orders.length]).toEqual([hamza(s), s.complaints.length, s.reviews.length, s.orders.length]);
+    }
+    const own = play(s, { type: "sign-in", id: "hamza" }, { type: "redeem", rewardId: "gift", now: NOW });
+    expect(hamza(own)).toBe(hamza(s) - 200);
+  });
+  it("closes a refused employer's jobs", () => {
+    const s = play(initialState(NOW), { type: "sign-in", id: "gov-lahore" }, { type: "employer-set", id: "chenab", status: "refused" });
+    expect(s.jobs.filter((j) => j.employerId === "chenab").every((j) => j.status === "closed")).toBe(true);
+    expect(s.jobs.find((j) => j.id === "library-job")!.status).toBe("open");
+  });
+  it("lets only the student's own school accept a held quiz", () => {
+    let s = play(initialState(NOW), { type: "sign-in", id: "hamza" }, { type: "quiz-finish", subject: "physics9", correct: 4, total: 5, questions: [], events: [], stopped: true, now: NOW });
+    const id = s.quizChecks[0]!.id;
+    const other = play(s, { type: "sign-in", id: "staff-samanabad" }, { type: "check-accept", id, now: NOW });
+    expect(other.quizChecks[0]!.status).toBe("held");
+    s = play(s, { type: "sign-in", id: "staff-township" }, { type: "check-accept", id, now: NOW });
+    expect(s.quizChecks[0]!.status).toBe("accepted");
+  });
+  it("records a withdrawal once", () => {
+    let s = play({ ...initialState(NOW), studentId: "ayesha" }, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id: "library-job", now: NOW });
+    const id = s.applications[0]!.id;
+    s = play(s, { type: "application-withdraw", id, now: NOW }, { type: "application-withdraw", id, now: NOW });
+    expect(s.applications[0]!.events.filter((e) => e.text === "Withdrawn")).toHaveLength(1);
   });
 });

@@ -49,7 +49,7 @@ A login opens only its own app.
 
 Open the apps in separate tabs of one browser. A decision in one tab shows in the others at once.
 The round button at the top right logs out, switches account in that app, or resets the demo data.
-The reducer checks the account too, so a donor can't approve a request and an officer can't fund a group.
+The reducer checks the account too, so a donor can't approve a request, an officer can't fund a group, and nobody but the student can spend their points or write in their name.
 
 The government account can open any student's record, but not silently. The officer picks a reason, the opening is logged,
 and the student sees it on their passport. A private hardship reason and the name on an anonymous complaint stay hidden.
@@ -67,7 +67,8 @@ and the student sees it on their passport. A private hardship reason and the nam
 6. **NGO.** Open `/ngo` as Omar. Fund one student in *Classes 9 and 10*, then edit an old ledger entry to see the chain break.
 7. **Rewards.** In the student app, switch to Ayesha. In *Rewards*, ask for the school bag. Approve it in the government tab
    under *Rewards*. Ayesha gets a collection code, and Rabia hands the bag over in `/school`, under *Class*, *Rewards*.
-8. **Jobs.** Ayesha applies in *Pathways*, *Jobs*. Open `/jobs` as Maryam to shortlist her.
+8. **Jobs.** Ayesha applies for *Junior App Tester* in *Pathways*, *Jobs*. Open `/jobs` as Maryam of Chenab Softworks to shortlist her.
+   (Maryam sees only her own company's applicants, so the library job goes to Kashif instead.)
 
 ## Points and rewards
 
@@ -98,7 +99,7 @@ Every entry has a fixed id, so the same day, test, unit or result is never paid 
 
 ## Jobs
 
-An officer verifies each employer and approves each job before students see it. Applicants must be 18.
+An officer verifies each employer and approves each job before students see it. Refusing an employer closes all its jobs. Applicants must be 18.
 An employer sees a name, class, average, points and the signed records, never an ID number, income or support request.
 
 ## Complaints
@@ -125,6 +126,7 @@ and the model can never remove what the rules found. Everything after that, elig
 - **Before it leaves the browser:** private phrases the rules know, ID and phone numbers, and the student's own name are hidden (`src/lib/reading.ts`).
   The server hides ID and phone numbers again. Phrases the model marks as private are hidden in everything EduEase keeps.
 - **What the model can't do:** decide on money, apply for anything, or see records. It only labels the message.
+- **Limits:** each address may ask 30 times in 10 minutes, so nobody who finds the route can spend the account's credit.
 - **When it fails:** no credentials, a slow answer (12 seconds), a refusal or an answer that misses the schema all fall back to the fixed rules,
   and the trace says so. The one-file demo never calls it.
 - **Data:** messages go to Anthropic's API under Anthropic's data policy. Claude Opus 5.6 needs the account's 30-day data retention.

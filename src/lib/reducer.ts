@@ -40,6 +40,10 @@ const ONLY: Partial<Record<Action["type"], Portal>> = {
   fund: "foundation", "marks-add": "school", register: "school", "notice-add": "school", "homework-add": "school", "check-accept": "school", "check-retake": "school", "unit-finish": "school", "claim-verify": "school", "claim-refuse": "school", award: "school", "order-given": "school",
   "case-decline": "government", "order-approve": "government", "order-decline": "government", "rule-set": "government", "board-result": "government", "band-set": "government", "reward-set": "government", "employer-set": "government", "job-decide": "government",
   "job-post": "employer", "job-close": "employer", "application-set": "employer",
+  // A student's own actions. Without these, a signed-in officer or school could spend a student's points or speak in their name.
+  redeem: "student", quiz: "student", "quiz-finish": "student", "job-apply": "student", "application-withdraw": "student", "claim-add": "student",
+  "complaint-add": "student", "complaint-close": "student", "complaint-reopen": "student", review: "student", "case-withdraw": "student",
+  recovery: "student", homework: "student",
 };
 
 /** Shared by all five apps. Saved in the browser, so an approval in one tab shows in another. */
@@ -325,6 +329,28 @@ export function jobBlock(student: Student, job: Job, now: number): string | unde
 
 export const schoolOf = (state: AppState) => SCHOOLS[mySchool(state)];
 
+/** Pays a quiz score to the student in `state.studentId`. A retake pays only for the improvement. */
+function scoreQuiz(state: AppState, subject: SubjectId, correct: number, now: number): AppState {
+  const student = state.students[state.studentId];
+  const quiz = QUIZZES[subject];
+  const best = state.quizBest[student.id][subject];
+  // A retake pays only for the improvement, so points cannot be farmed.
+  const gained = quizPoints(correct, state.pointRules) - (best === undefined ? 0 : quizPoints(best, state.pointRules));
+  if (best !== undefined && gained <= 0) return state;
+  const percent = Math.round((correct / QUESTIONS_PER_QUIZ) * 100);
+  const recordId = `${student.id}-${quiz.id}`;
+  const next = withStudent(state, {
+    ledger: gained > 0
+      ? [{ id: `Q-${now}`, label: `${quiz.subject} diagnostic quiz`, detail: `${correct} of ${QUESTIONS_PER_QUIZ} correct`, kind: "quiz", points: gained, at: now }, ...student.ledger]
+      : student.ledger,
+    records: [
+      { id: recordId, subject: student.name, kind: "quiz", title: `${quiz.subject} diagnostic quiz`, issuer: "EduEase Learning", result: `${correct} of ${QUESTIONS_PER_QUIZ} correct`, percent, issuedAt: now },
+      ...student.records.filter((r) => r.id !== recordId),
+    ],
+  });
+  return { ...next, quizBest: { ...state.quizBest, [student.id]: { ...state.quizBest[student.id], [subject]: correct } } };
+}
+
 export function reducer(state: AppState, action: Action): AppState {
   const owner = ONLY[action.type];
   if (owner && portalOf(state) !== owner) return state;
@@ -455,8 +481,12 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!(band.from > below && band.from < above && band.points >= 0 && band.points <= 1_000_000)) return state;
       return { ...state, boardBands: state.boardBands.map((b, i) => (i === index ? band : b)) };
     }
-    case "employer-set":
-      return toast({ ...state, employers: { ...state.employers, [action.id]: { ...state.employers[action.id], status: action.status } } }, "employer", action.status === "verified" ? "Employer verified" : "Employer refused", state.employers[action.id].name);
+    case "employer-set": {
+      const refused = action.status === "refused";
+      // A refused employer's jobs close at once, so students stop seeing them.
+      const jobs = refused ? state.jobs.map((j) => (j.employerId === action.id && j.status !== "closed" ? { ...j, status: "closed" as const } : j)) : state.jobs;
+      return toast({ ...state, jobs, employers: { ...state.employers, [action.id]: { ...state.employers[action.id], status: action.status } } }, "employer", refused ? "Employer refused" : "Employer verified", refused ? `${state.employers[action.id].name}. Its jobs are closed.` : state.employers[action.id].name);
+    }
     case "job-post": {
       const employerId = accountById(state.account!).employerId!;
       if (state.employers[employerId].status !== "verified") return state;
@@ -485,7 +515,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return toast({ ...state, popup: [], applications: [application, ...state.applications] }, "apply", "Application sent", `${state.employers[job.employerId].name} sees your name and Verified CV, not your ID or family details.`);
     }
     case "application-withdraw":
-      return toast({ ...state, applications: state.applications.map((a) => (a.id === action.id && a.studentId === student.id && a.status !== "hired" ? { ...a, status: "withdrawn", events: [...a.events, event(action.now, "Student", "Withdrawn")] } : a)) }, "apply", "Application withdrawn");
+      return toast({ ...state, applications: state.applications.map((a) => (a.id === action.id && a.studentId === student.id && a.status !== "hired" && a.status !== "withdrawn" ? { ...a, status: "withdrawn", events: [...a.events, event(action.now, "Student", "Withdrawn")] } : a)) }, "apply", "Application withdrawn");
     case "application-set": {
       const found = state.applications.find((a) => a.id === action.id);
       const job = state.jobs.find((j) => j.id === found?.jobId);
@@ -494,25 +524,8 @@ export function reducer(state: AppState, action: Action): AppState {
       const next: AppState = { ...state, applications: state.applications.map((a) => (a.id === found.id ? { ...a, status: action.status, events: [...a.events, event(action.now, accountById(state.account!).org!, action.note.trim() ? `${said}. ${action.note.trim()}` : said)] } : a)) };
       return toast(ping(next, found.studentId, "pathways"), "application", said, `${found.name} has been told.`);
     }
-    case "quiz": {
-      const quiz = QUIZZES[action.subject];
-      const best = state.quizBest[student.id][action.subject];
-      // A retake pays only for the improvement, so points cannot be farmed.
-      const gained = quizPoints(action.correct, state.pointRules) - (best === undefined ? 0 : quizPoints(best, state.pointRules));
-      if (best !== undefined && gained <= 0) return state;
-      const percent = Math.round((action.correct / QUESTIONS_PER_QUIZ) * 100);
-      const recordId = `${student.id}-${quiz.id}`;
-      const next = withStudent(state, {
-        ledger: gained > 0
-          ? [{ id: `Q-${action.now}`, label: `${quiz.subject} diagnostic quiz`, detail: `${action.correct} of ${QUESTIONS_PER_QUIZ} correct`, kind: "quiz", points: gained, at: action.now }, ...student.ledger]
-          : student.ledger,
-        records: [
-          { id: recordId, subject: student.name, kind: "quiz", title: `${quiz.subject} diagnostic quiz`, issuer: "EduEase Learning", result: `${action.correct} of ${QUESTIONS_PER_QUIZ} correct`, percent, issuedAt: action.now },
-          ...student.records.filter((r) => r.id !== recordId),
-        ],
-      });
-      return { ...next, quizBest: { ...state.quizBest, [student.id]: { ...state.quizBest[student.id], [action.subject]: action.correct } } };
-    }
+    case "quiz":
+      return scoreQuiz(state, action.subject, action.correct, action.now);
     case "run":
       return { ...state, run: action.run, popup: [] };
     case "run-step":
@@ -693,22 +706,26 @@ export function reducer(state: AppState, action: Action): AppState {
         questions: action.questions, events: action.events, stopped: action.stopped, status: held ? "held" : "clear", points: 0, at: action.now,
       };
       if (held) return { ...state, quizChecks: [check, ...state.quizChecks] };
-      const next = reducer(state, { type: "quiz", subject: action.subject, correct: action.correct, now: action.now });
+      const next = scoreQuiz(state, action.subject, action.correct, action.now);
       const points = pointBalance(next.students[student.id].ledger) - pointBalance(student.ledger);
       return { ...next, quizChecks: [{ ...check, points }, ...state.quizChecks] };
     }
     case "check-accept": {
       const check = state.quizChecks.find((c) => c.id === action.id);
-      if (check?.status !== "held") return state;
+      // Only the student's own school can accept the score.
+      if (check?.status !== "held" || state.students[check.studentId].schoolId !== schoolOf(state).id) return state;
       const theirs = { ...state, studentId: check.studentId };
-      const next = { ...reducer(theirs, { type: "quiz", subject: check.subject, correct: check.correct, now: action.now }), studentId: state.studentId };
+      const next = { ...scoreQuiz(theirs, check.subject, check.correct, action.now), studentId: state.studentId };
       const points = pointBalance(next.students[check.studentId].ledger) - pointBalance(state.students[check.studentId].ledger);
       return toast(ping({
         ...next, quizChecks: state.quizChecks.map((c) => (c.id === check.id ? { ...c, status: "accepted", points } : c)),
       }, check.studentId, "rewards"), "check", "Score accepted", `${points} points added.`);
     }
-    case "check-retake":
-      return toast({ ...state, quizChecks: state.quizChecks.map((c) => (c.id === action.id && c.status === "held" ? { ...c, status: "retake" } : c)) }, "check", "Retake given", "This attempt no longer counts as a try.");
+    case "check-retake": {
+      const check = state.quizChecks.find((c) => c.id === action.id);
+      if (check?.status !== "held" || state.students[check.studentId].schoolId !== schoolOf(state).id) return state;
+      return toast({ ...state, quizChecks: state.quizChecks.map((c) => (c.id === check.id ? { ...c, status: "retake" } : c)) }, "check", "Retake given", "This attempt no longer counts as a try.");
+    }
     case "sheet":
       return { ...state, sheets: Math.max(0, state.sheets + action.delta) };
     case "toast-close":
