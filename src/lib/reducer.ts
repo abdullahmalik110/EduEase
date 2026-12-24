@@ -27,10 +27,10 @@ export interface Toast {
 }
 
 export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "support", "settings"];
-export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes", "concerns", "feedback"];
-export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding"];
-export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger"];
-export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts"];
+export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes", "concerns", "feedback", "settings"];
+export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding", "settings"];
+export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger", "settings"];
+export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts", "settings"];
 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
 const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS, employer: EMPLOYER_VIEWS };

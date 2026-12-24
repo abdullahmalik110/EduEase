@@ -10,8 +10,9 @@ import { RewardsDeskView } from "../government/RewardsDeskView";
 import { SchoolsView } from "../government/SchoolsView";
 import { StudentsView } from "../government/StudentsView";
 import { AppShell, type Views } from "../shell/AppShell";
+import { StaffSettingsView } from "../settings/StaffSettingsView";
 
-export const VIEWS: Views = { district: DistrictView, insights: InsightsView, requests: RequestsView, "rewards-desk": RewardsDeskView, schools: SchoolsView, students: StudentsView, "jobs-desk": JobsDeskView, complaints: ComplaintsView, funding: FundingView };
+export const VIEWS: Views = { settings: StaffSettingsView, district: DistrictView, insights: InsightsView, requests: RequestsView, "rewards-desk": RewardsDeskView, schools: SchoolsView, students: StudentsView, "jobs-desk": JobsDeskView, complaints: ComplaintsView, funding: FundingView };
 
 export function GovernmentApp() {
   return <AppShell portal="government" views={VIEWS} />;

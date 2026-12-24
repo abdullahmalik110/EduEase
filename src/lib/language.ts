@@ -2,11 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { URDU } from "@/data/urdu";
-import { useApp } from "./store";
 
 /**
- * English or Urdu for the student app. The choice is kept in this browser only.
- * Other apps stay in English, because officers, schools and employers work from English records.
+ * English or Urdu, for every role. The choice is kept on this device and shared by every role opened in it.
  */
 export type Lang = "en" | "ur";
 const KEY = "eduease-lang";
@@ -44,11 +42,9 @@ export function translate(lang: Lang, text: string, vars?: Record<string, string
   return vars ? base.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? "")) : base;
 }
 
-/** The language the student picked. Always English outside the student app. */
+/** The language picked in Settings. */
 export function useLang(): Lang {
-  const { portal } = useApp();
-  const picked = useSyncExternalStore(subscribe, () => memory ?? read(), () => "en" as Lang);
-  return portal === "student" ? picked : "en";
+  return useSyncExternalStore(subscribe, () => memory ?? read(), () => "en" as Lang);
 }
 
 export function useT() {

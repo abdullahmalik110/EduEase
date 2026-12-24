@@ -48,7 +48,7 @@ A login opens only its own role.
 | Employers | http://localhost:3000/jobs | Kashif Raza, Punjab Public Libraries. Maryam Iqbal, Chenab Softworks | Post jobs, read checked CVs, shortlist, interview, hire |
 
 Open the roles in separate tabs of one browser. A decision in one tab shows in the others at once.
-The round button at the top right logs out, switches account in that role, or resets the demo data.
+Every role has *Settings* in its menu (the bottom bar on a phone, the side bar on a computer). It holds the language, the account details, *Log out*, *Switch account* and *Reset the demo data*.
 The reducer checks the account too, so a donor can't approve a request, an officer can't fund a group, and nobody but the student can spend their points or write in their name.
 
 The government account can open any student's record, but not silently. The officer picks a reason, the opening is logged,
@@ -133,7 +133,7 @@ Matching can miss an issue described in very different words, so every complaint
 
 ## Student settings
 
-The gear in the student's top bar opens *Settings*, which is also in the account menu. The student can change only what is
+*Settings* is the last item in the student's bottom menu. The student can change only what is
 theirs, each in one place only: English or Urdu, guardian recovery (if they lose their phone, their guardian can help
 get the profile back; off means a visit to a facilitation centre; the Profile shows whether it is on and links here),
 whether employers see their strong areas, whether new matches pop up, and their own phone number for alerts,
@@ -208,11 +208,12 @@ Reports are made in the browser and a cell that looks like a formula is saved as
 
 ## Urdu
 
-The language choice is in the student's *Settings*, the only place to change it: *English* or *اردو*. Urdu switches every screen of the student app to Urdu, right to left:
-navigation, buttons, cards, empty states, the quiz room, school, rewards, support, programme names and the companion's
-fixed replies (`src/data/urdu.ts`, `src/data/urduScreens.ts`, and `src/components/shell/UrduText.tsx`, which swaps any
-on-screen text that has an Urdu entry and puts the English back when switched off). Names, numbers, signed records,
-the career tree and quiz questions stay as written. The choice is kept in this browser. The other four roles stay in English.
+The language choice is in *Settings*, in every role: *English* or *اردو*. It is kept on this device, so every role opened
+on it follows the same choice. Urdu switches the screens to Urdu, right to left: navigation, headings, buttons, cards and
+empty states in all five roles, plus the student's quiz room, rewards, support, programme names and the companion's fixed
+replies (`src/data/urdu.ts`, `src/data/urduScreens.ts`, `src/data/urduStaff.ts`, and `src/components/shell/UrduText.tsx`,
+which swaps any on-screen text that has an Urdu entry and puts the English back when switched off). Names, numbers,
+signed records, the career tree, quiz questions and sentences built from live numbers stay as written.
 
 ## Checking every screen
 

@@ -92,7 +92,7 @@ function Frame({ views, extras }: Omit<Props, "portal">) {
         </div>
       </div>
       {extras}
-      {portal === "student" && <UrduText />}
+      <UrduText />
       <Dock />
       <Toasts />
     </>

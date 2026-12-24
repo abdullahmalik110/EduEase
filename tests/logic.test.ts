@@ -595,7 +595,8 @@ describe("student settings", () => {
     expect(s.prefs.hamza.phone).toBe("03•• ••••567");
     expect(JSON.stringify(s.prefs)).not.toContain("1234567");
     expect(play(s, { type: "view", view: "settings" }).view).toBe("settings");
-    expect(play(start, { type: "sign-in", id: "gov-lahore" }, { type: "view", view: "settings" }).view).not.toBe("settings");
+    // Every role has its own Settings, with language and log out.
+    for (const id of ["gov-lahore", "staff-township", "org-roshan", "job-chenab"] as const) expect(play(start, { type: "sign-in", id }, { type: "view", view: "settings" }).view).toBe("settings");
   });
 
   it("keeps strengths from employers when the student turns sharing off", () => {
@@ -753,5 +754,12 @@ describe("moving between schools", () => {
   it("fails the check when a signed move is changed", () => {
     const s = play(initialState(NOW), { type: "sign-in", id: "staff-township" }, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW });
     expect(transferLines({ ...s.transfers[0]!, to: "Somewhere else" }).every(checkLine)).toBe(false);
+  });
+});
+
+describe("Urdu for every role", () => {
+  it("covers the staff screens' navigation and main labels, with no blank entry", () => {
+    for (const k of ["Overview", "Needs help", "Insights", "Impact", "Applicants", "Log out", "Lahore district", "Plan a budget", "Post a job"]) expect(translate("ur", k)).not.toBe(k);
+    expect(Object.values(URDU).every((v) => v.trim().length > 0)).toBe(true);
   });
 });

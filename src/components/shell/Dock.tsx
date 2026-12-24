@@ -19,13 +19,12 @@ export function Dock() {
   const waiting = useWaiting();
   const t = useT();
   const [more, setMore] = useState(false);
-  // Settings opens from the top bar, so the dock keeps its six places.
-  const views: ViewId[] = state.account ? viewsFor(state.account).filter((v) => v !== "settings") : [];
+  const views: ViewId[] = state.account ? viewsFor(state.account) : [];
   const fits = portal === "student" || views.length <= 5;
   const shown = fits ? views : views.slice(0, 4);
   const rest = fits ? [] : views.slice(4);
   const open = (view: ViewId) => { dispatch({ type: "view", view }); setMore(false); };
-  const width = views.length > 5 && fits ? "w-[15vw] max-w-24 sm:w-24" : "w-[18.2vw] max-w-28 sm:w-28";
+  const width = views.length > 6 && fits ? "w-[13vw] max-w-[5.5rem] sm:w-[5.5rem]" : views.length > 5 && fits ? "w-[15vw] max-w-24 sm:w-24" : "w-[18.2vw] max-w-28 sm:w-28";
   const look = (active: boolean) => `relative flex min-h-14 ${width} flex-col items-center justify-center gap-0.5 rounded-full text-[11px] min-[400px]:text-xs font-semibold transition-colors ${active ? "text-white" : "text-soft hover:text-ink"}`;
   const bubble = <motion.span layoutId="dock-bubble" transition={GLIDE} className="liquid-leaf absolute inset-0 rounded-full" />;
   return (

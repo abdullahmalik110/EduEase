@@ -1,14 +1,15 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bell, Download, Eye, Languages, Lock, Phone, ShieldCheck } from "lucide-react";
+import { Bell, Download, Eye, Lock, Phone, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { formatDate, formatNationalId } from "@/lib/format";
 import { downloadFile } from "@/lib/download";
 import { historyOf } from "@/lib/history";
-import { setLang, useLang, useT } from "@/lib/language";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import { Glass, Stagger } from "../ui/Glass";
+import { AccountCard, LanguageChoice } from "./SettingsParts";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
 import { LIQUID } from "../ui/motion";
@@ -30,7 +31,6 @@ function Switch({ id, on, onChange, label, note, Icon }: { id: string; on: boole
 /** What a student may change for themselves. Signed records can't change here, so they are shown, not edited. */
 export function SettingsView() {
   const { state, student, dispatch } = useApp();
-  const lang = useLang();
   const t = useT();
   const prefs = state.prefs[student.id];
   const recovery = state.recovery[student.id];
@@ -60,16 +60,7 @@ export function SettingsView() {
         <Glass>
           <h2 className="text-xl font-bold">{t("You choose")}</h2>
           <div className="mt-4 grid gap-3">
-            <div className="glass-inset flex items-center gap-4 rounded-3xl p-4">
-              <Languages size={20} className="shrink-0 text-leaf" aria-hidden />
-              <div className="min-w-0 flex-1"><p id="set-lang" className="text-[15px] font-bold">{t("Language")}</p><p className="text-sm text-soft">{t("The student app in English, or in Urdu from right to left. Kept on this device.")}</p></div>
-              <div role="radiogroup" aria-labelledby="set-lang" className="flex shrink-0 rounded-full bg-[#dfe7f1] p-1">
-                {([["en", "English"], ["ur", "اردو"]] as const).map(([code, name]) => (
-                  <button key={code} type="button" role="radio" aria-checked={lang === code} lang={code} onClick={() => setLang(code)}
-                    className={`min-h-9 rounded-full px-3.5 text-sm font-bold ${lang === code ? "liquid-leaf text-white" : "text-soft"}`}>{name}</button>
-                ))}
-              </div>
-            </div>
+            <LanguageChoice />
             <Switch id="set-recovery" Icon={ShieldCheck} label="Guardian recovery" on={recovery} onChange={() => dispatch({ type: "recovery" })}
               note={recovery ? `${t("If you lose your phone, your guardian can help get your profile back:")} ${student.guardian.name}, ${student.guardian.phoneMasked}` : t("Off. Lost access means a visit to a facilitation centre.")} />
             <Switch id="set-strengths" Icon={Eye} label="Show my strengths to employers" on={prefs.shareStrengths} onChange={() => dispatch({ type: "prefs", patch: { shareStrengths: !prefs.shareStrengths } })}
@@ -87,6 +78,7 @@ export function SettingsView() {
           {prefs.phone && <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => dispatch({ type: "prefs", patch: { phone: "" } })}>{t("Remove my number")}</button>}
         </Glass>
         <div className="grid gap-5">
+          <AccountCard />
           <Glass>
             <h2 className="flex items-center gap-2 text-xl font-bold"><Lock size={19} className="text-leaf" aria-hidden /> {t("Fixed by your school or NADRA")}</h2>
             <p className="text-[15px] text-soft">{t("These are signed, so nobody can change them here. Ask your school if one is wrong.")}</p>
