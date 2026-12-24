@@ -5,9 +5,9 @@ import { ClassesView } from "../staff/ClassesView";
 import { ConcernsView } from "../staff/ConcernsView";
 import { FeedbackView } from "../staff/FeedbackView";
 import { OverviewView } from "../staff/OverviewView";
-import { QuizChecksView } from "../staff/QuizChecksView";
+import { VerifyView } from "../staff/VerifyView";
 
-const VIEWS: Views = { overview: OverviewView, classes: ClassesView, concerns: ConcernsView, feedback: FeedbackView, checks: QuizChecksView };
+const VIEWS: Views = { overview: OverviewView, classes: ClassesView, concerns: ConcernsView, feedback: FeedbackView, checks: VerifyView };
 
 export function SchoolApp() {
   return <AppShell portal="school" views={VIEWS} />;

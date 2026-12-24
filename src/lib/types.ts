@@ -1,6 +1,6 @@
 export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "support";
 export type StaffView = "overview" | "classes" | "concerns" | "feedback" | "checks";
-export type GovernmentView = "district" | "requests" | "rewards-desk" | "schools" | "jobs-desk" | "complaints" | "funding";
+export type GovernmentView = "district" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "giving" | "groups" | "ledger";
 export type EmployerView = "hiring" | "applicants" | "posts";
 export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView;
@@ -42,6 +42,17 @@ export interface RecordClaim {
   /** Percentage used by the eligibility rules, when the record carries one. */
   percent?: number;
   issuedAt: number;
+}
+
+/** A certificate a student asks the school to verify. */
+export interface ProofClaim {
+  id: string;
+  personId: string;
+  title: string;
+  issuer: string;
+  at: number;
+  status: "waiting" | "verified" | "refused";
+  reason?: string;
 }
 
 export interface SignedRecord extends RecordClaim {

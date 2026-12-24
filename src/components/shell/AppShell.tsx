@@ -11,7 +11,8 @@ import { Toasts } from "../ui/Toasts";
 import { Ambient } from "./Ambient";
 import { Dock } from "./Dock";
 import { SideBar } from "./SideBar";
-import { Logo, TopBar } from "./TopBar";
+import { Logo } from "./Logo";
+import { TopBar } from "./TopBar";
 
 export type Views = Partial<Record<ViewId, () => ReactNode>>;
 interface Props { portal: Portal; views: Views; /** Shown over every view, such as the student's companion. */ extras?: ReactNode }

@@ -1,5 +1,5 @@
-import { StudentApp } from "@/components/apps/StudentApp";
+import { StartPage } from "@/components/start/StartPage";
 
 export default function Page() {
-  return <StudentApp />;
+  return <StartPage />;
 }

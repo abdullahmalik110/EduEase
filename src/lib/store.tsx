@@ -6,12 +6,13 @@ import { buildApplyRun, buildAskRun, runDone, type AskInput } from "./agent";
 import { signRecord } from "./crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "./eligibility";
 import { HOUR } from "./format";
+import { demoFromAddress } from "./links";
 import { initialState, reducer, sessionOf, viewsFor, worldOf, type Action, type AppState, type Session, type World } from "./reducer";
 import { isLive } from "./summary";
 import type { HardshipReason, JobApplication, MatchResult, Portal, SignedRecord, Student, SupportCase } from "./types";
 
 /** One shared copy of the data for all five apps in this browser. */
-const WORLD_KEY = "eduease-world-1";
+const WORLD_KEY = "eduease-world-2";
 /** Each app keeps its own sign-in, so an officer and a student can be open side by side. */
 const sessionKey = (portal: Portal) => `eduease-session-1-${portal}`;
 /** Deadlines are relative to the start, so an old copy is replaced instead of showing everything late. */
@@ -46,7 +47,8 @@ function open(portal: Portal): AppState {
   try {
     const world = parseWorld(localStorage.getItem(WORLD_KEY));
     const saved = JSON.parse(sessionStorage.getItem(sessionKey(portal)) ?? "null") as Pick<Session, "account" | "view" | "studentId"> | null;
-    const mine = saved?.account && accountById(saved.account)?.portal === portal && viewsFor(saved.account).includes(saved.view);
+    // A demo link names the person to sign in, so an earlier sign-in does not get in the way.
+    const mine = !demoFromAddress() && saved?.account && accountById(saved.account)?.portal === portal && viewsFor(saved.account).includes(saved.view);
     return { ...start, ...world, ...(mine ? saved : {}) };
   } catch {
     return start;

@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store";
 import { Glass } from "../ui/Glass";
 import { LiquidButton } from "../ui/LiquidButton";
 import { SETTLE } from "../ui/motion";
+import { AddCertificate } from "./AddCertificate";
 
 export function CvCard({ className = "", onOpen }: { className?: string; onOpen: () => void }) {
   const { signed } = useApp();
@@ -29,6 +30,7 @@ export function CvCard({ className = "", onOpen }: { className?: string; onOpen:
       </motion.div>
       <p className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-leaf-deep"><FileCheck2 size={18} aria-hidden /> {valid} of {signed.length} signatures valid</p>
       <LiquidButton onClick={onOpen} className="mt-auto w-full">Preview the CV</LiquidButton>
+      <AddCertificate />
     </Glass>
   );
 }

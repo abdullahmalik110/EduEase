@@ -7,9 +7,10 @@ import { JobsDeskView } from "../government/JobsDeskView";
 import { RequestsView } from "../government/RequestsView";
 import { RewardsDeskView } from "../government/RewardsDeskView";
 import { SchoolsView } from "../government/SchoolsView";
+import { StudentsView } from "../government/StudentsView";
 import { AppShell, type Views } from "../shell/AppShell";
 
-const VIEWS: Views = { district: DistrictView, requests: RequestsView, "rewards-desk": RewardsDeskView, schools: SchoolsView, "jobs-desk": JobsDeskView, complaints: ComplaintsView, funding: FundingView };
+const VIEWS: Views = { district: DistrictView, requests: RequestsView, "rewards-desk": RewardsDeskView, schools: SchoolsView, students: StudentsView, "jobs-desk": JobsDeskView, complaints: ComplaintsView, funding: FundingView };
 
 export function GovernmentApp() {
   return <AppShell portal="government" views={VIEWS} />;

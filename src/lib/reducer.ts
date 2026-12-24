@@ -1,4 +1,4 @@
-import { accountById, COMPLAINT_KINDS, HOURS_TO_ANSWER, SCHOOLS, seedComplaints, seedHomework, seedMarks, seedNotices, seedReviews, seedTeacherRatings, seedToday } from "@/data/schools";
+import { accountById, COMPLAINT_KINDS, HOURS_TO_ANSWER, SCHOOLS, seedClaims, seedComplaints, seedHomework, seedMarks, seedNotices, seedReviews, seedTeacherRatings, seedToday } from "@/data/schools";
 import { QUESTIONS_PER_QUIZ, QUIZZES, quizPoints } from "@/data/quizzes";
 import { MIN_JOB_AGE, seedApplications, seedEmployers, seedJobs } from "@/data/jobs";
 import { BOARD_CLASSES, boardPoints, defaultBands, defaultRules, MIN_TEST_TOTAL, OFFICER_FROM, POINT_RULES, seedOrders, seedRewards, TEACHER_AWARDS, testRule } from "@/data/rewards";
@@ -9,7 +9,7 @@ import { earnedPoints, pointBalance } from "./eligibility";
 import { personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
-  AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, Portal, Presence,
+  AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
   QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, StaffView, Student, StudentId, StudentView, SubjectId, SupportCase,
   TeacherRating, ViewId, WatchEvent,
 } from "./types";
@@ -22,8 +22,8 @@ export interface Toast {
 }
 
 export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "support"];
-export const STAFF_VIEWS: StaffView[] = ["overview", "classes", "concerns", "feedback", "checks"];
-export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "requests", "rewards-desk", "schools", "jobs-desk", "complaints", "funding"];
+export const STAFF_VIEWS: StaffView[] = ["overview", "checks", "classes", "concerns", "feedback"];
+export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding"];
 export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "groups", "ledger"];
 export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts"];
 
@@ -35,7 +35,7 @@ export const viewsFor = (id: AccountId): ViewId[] => VIEWS_BY_PORTAL[accountById
 /** Decisions that belong to one portal. Anyone else who tries is ignored. */
 const ONLY: Partial<Record<Action["type"], Portal>> = {
   "case-approve": "government", "case-visit": "government", "case-reveal": "government", task: "government", access: "government",
-  fund: "foundation", "marks-add": "school", register: "school", "notice-add": "school", "homework-add": "school", "check-accept": "school", "check-retake": "school", "unit-finish": "school", award: "school", "order-given": "school",
+  fund: "foundation", "marks-add": "school", register: "school", "notice-add": "school", "homework-add": "school", "check-accept": "school", "check-retake": "school", "unit-finish": "school", "claim-verify": "school", "claim-refuse": "school", award: "school", "order-given": "school",
   "case-decline": "government", "order-approve": "government", "order-decline": "government", "rule-set": "government", "board-result": "government", "band-set": "government", "reward-set": "government", "employer-set": "government", "job-decide": "government",
   "job-post": "employer", "job-close": "employer", "application-set": "employer",
 };
@@ -68,6 +68,7 @@ export interface World {
   teacherRatings: TeacherRating[];
   complaints: Complaint[];
   quizChecks: QuizCheck[];
+  claims: ProofClaim[];
   /** Newest first. */
   access: RecordAccess[];
   pointRules: PointRules;
@@ -107,6 +108,9 @@ export type Action =
   | { type: "sign-out" }
   | { type: "case-decline"; id: string; reason: string; now: number }
   | { type: "unit-finish"; courseId: string; next: string; attended: string[]; finished: string[]; now: number }
+  | { type: "claim-add"; title: string; issuer: string; now: number }
+  | { type: "claim-verify"; id: string; now: number }
+  | { type: "claim-refuse"; id: string; reason: string }
   | { type: "award"; personId: string; rule: (typeof TEACHER_AWARDS)[number]; note: string; now: number }
   | { type: "board-result"; personId: string; level: number; percent: number; now: number }
   | { type: "band-set"; index: number; band: BoardBand }
@@ -163,7 +167,7 @@ export function initialState(now: number): AppState {
     cases: seedCases(now), tasks: seedSchoolTasks(now), cohorts, funding: seedFunding(now, cohorts),
     quizBest: { hamza: {}, ayesha: {} }, recovery: { hamza: true, ayesha: true }, announced: { hamza: [], ayesha: [] }, news: { hamza: [], ayesha: [] },
     marks: seedMarks(now), register: seedToday(), units: {}, homework: seedHomework(now), homeworkDone: ["hw-1"], notices: seedNotices(now),
-    reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now), quizChecks: [], access: [],
+    reviews: seedReviews(now), teacherRatings: seedTeacherRatings(), complaints: seedComplaints(now), quizChecks: [], claims: seedClaims(now), access: [],
     pointRules: defaultRules(), boardBands: defaultBands(), rewards: seedRewards(), orders: seedOrders(now),
     employers: seedEmployers(), jobs: seedJobs(now), applications: seedApplications(now),
   };
@@ -381,6 +385,25 @@ export function reducer(state: AppState, action: Action): AppState {
       for (const id of action.attended) next = line(id, "unitClasses", "Every class attended");
       for (const id of action.finished) next = line(id, "unitDone", "Unit finished");
       return toast(pingSchool(next, school.id), "unit", `${course.subject} unit ${unit.done + 1} finished`, "Points are on each student's passport.");
+    }
+    case "claim-add": {
+      if (state.claims.some((c) => c.personId === student.id && c.status !== "refused" && c.title.toLowerCase() === action.title.toLowerCase())) return toast(state, "claim", "Already sent", "Your school has this certificate.");
+      const claim: ProofClaim = { id: `PC-${action.now}`, personId: student.id, title: action.title, issuer: action.issuer, at: action.now, status: "waiting" };
+      return toast({ ...state, claims: [claim, ...state.claims] }, "claim", "Sent to your school", "Take the original paper to the school office.");
+    }
+    case "claim-verify":
+    case "claim-refuse": {
+      const claim = state.claims.find((c) => c.id === action.id);
+      if (claim?.status !== "waiting" || !schoolOf(state).roster.some((p) => p.id === claim.personId)) return state;
+      const refused = action.type === "claim-refuse";
+      let next: AppState = { ...state, claims: state.claims.map((c) => (c.id === claim.id ? { ...c, status: refused ? "refused" : "verified", reason: refused ? action.reason : undefined } : c)) };
+      const owner = state.students[claim.personId as StudentId];
+      if (!refused && owner) {
+        next = withStudent(next, { records: [{ id: claim.id, subject: owner.name, kind: "certificate", title: claim.title, issuer: claim.issuer, result: "Original checked by the school", issuedAt: action.now }, ...owner.records] }, owner.id);
+        // The same id as an award given by hand, so one certificate is never paid twice.
+        next = pay(next, owner.id, { id: `A-certificate-${claim.title.toLowerCase()}`, label: claim.title, detail: "Certificate verified by your school", kind: "certificate", points: state.pointRules.certificate, at: action.now });
+      }
+      return toast(ping(next, claim.personId, "passport"), "claim", refused ? "Certificate not verified" : "Certificate verified", personName(claim.personId));
     }
     case "award": {
       const by = schoolOf(state).roster;

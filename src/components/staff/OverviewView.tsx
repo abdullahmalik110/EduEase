@@ -18,6 +18,7 @@ export function OverviewView() {
   const go = (view: ViewId) => dispatch({ type: "view", view });
   const complaints = state.complaints.filter((c) => c.schoolId === school.id && c.handler === "school" && isOpen(c));
   const held = state.quizChecks.filter((c) => c.status === "held" && state.students[c.studentId].schoolId === school.id);
+  const claims = state.claims.filter((c) => c.status === "waiting" && school.roster.some((p) => p.id === c.personId));
   const rows = school.roster.map((p) => ({ ...p, average: averageMark(state.marks, p.id) ?? 0 })).sort((a, b) => a.average - b.average);
   return (
     <>
@@ -26,7 +27,7 @@ export function OverviewView() {
         <Stat value={`${classAverage(state.marks, school.roster)}%`} label="Class average" note={school.className} onOpen={() => go("classes")} />
         <Stat value={complaints.length} label="Complaints to answer" note={complaints.length ? "The clock is running" : "None waiting"} onOpen={() => go("concerns")} />
         <Stat value={schoolRating(state.reviews, school.id) ?? "None"} label="Student rating" note="Out of 5" onOpen={() => go("feedback")} />
-        <Stat value={held.length} label="Quizzes to check" note={held.length ? "Needs your decision" : "None waiting"} onOpen={() => go("checks")} />
+        <Stat value={held.length + claims.length} label="To verify" note="Certificates and quizzes" onOpen={() => go("checks")} />
       </Stagger>
       <Stagger className="mt-5 grid items-start gap-5 lg:grid-cols-12">
         <Glass className="lg:col-span-7">

@@ -24,14 +24,17 @@ npm start
 Other checks: `npm test` and `npm run typecheck`.
 
 There are five separate apps. Each has its own address, sign-in, colour and screens, and none shows another's.
-There are no passwords in the demo.
+Start at http://localhost:3000. It links to every demo login. Tap a person, then *Sign in*.
+
+The username is the name in small letters with a dot, such as `nadia.rehman`. The password is `EduEase-2026` for everyone.
+A login opens only its own app.
 
 | App | Address | Accounts | What they do |
 | --- | --- | --- | --- |
-| Student | http://localhost:3000 | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Passport, career tree, quizzes, jobs, school, rewards, AI companion, private support |
-| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Decide requests and rewards, set the points table and prices, verify employers and jobs, see every school, student, complaint and payment |
+| Student | http://localhost:3000/student | Hamza Tariq, class 9. Ayesha Siddiqui, 18, second year | Passport, career tree, quizzes, jobs, school, rewards, AI companion, private support |
+| Government | http://localhost:3000/government | Nadia Rehman, district officer. Imran Qureshi, case officer | Solve reported problems, open student records, decide requests and rewards, set the points table and prices, verify employers and jobs, see every school and payment |
 | NGO | http://localhost:3000/ngo | Omar Siddique, Roshan Kal. Hira Malik, Taleem Dost | Their own giving, groups of students to fund, the public ledger |
-| School | http://localhost:3000/school | Naveed Akhtar, Township. Rabia Aslam, Samanabad | Marks, register, units, homework, notices, awards, handing over rewards, complaints, reviews, quiz checks |
+| School | http://localhost:3000/school | Naveed Akhtar, Township. Rabia Aslam, Samanabad | Verify certificates and quizzes, marks, register, units, homework, notices, awards, handing over rewards, complaints, reviews |
 | Employers | http://localhost:3000/jobs | Kashif Raza, Punjab Public Libraries. Maryam Iqbal, Chenab Softworks | Post jobs, read checked CVs, shortlist, interview, hire |
 
 Open the apps in separate tabs of one browser. A decision in one tab shows in the others at once.
@@ -126,7 +129,7 @@ a real service must keep them on a server.
 | Eligibility | Real rules in `src/lib/eligibility.ts`, the same answer every time |
 | AI companion | Fixed language rules for English and Roman Urdu. No language model and no network call |
 | Quiz supervision | Real camera and microphone checks on the device. Nothing leaves it |
-| Accounts | Simulated. Anyone can choose any demo account |
+| Accounts | Demo usernames and one public password, checked in the browser. They protect nothing. A real service needs a server |
 | Government, NGO, employer, school and NADRA links | Simulated. There is no payment, delivery or outside service |
 | Separate apps | Real separate pages and code. A real service also needs separate logins checked on a server |
 | Data | Shared by the five apps in this browser only. It starts again after 12 hours, or when you reset it |
@@ -134,15 +137,16 @@ a real service must keep them on a server.
 ## Where things are
 
 ```
-src/app/                  one page for each app, layout and global styles
+src/app/                  the start page, one page for each app, layout and global styles
 src/components/apps/      the five apps and the screens each one has
 src/components/ui/        glass cards, liquid buttons, tabs, sheets, rings
 src/components/shell/     top bar, side bar, dock, page transitions
 src/components/passport/  passport card, points summary, ledger, Verified CV
 src/components/pathways/  career tree, quizzes, the supervised quiz room, jobs
+src/components/start/     the start page that links the demo logins
 src/components/auth/      the sign-in page and its account list
 src/components/school/    marks, courses, reviews, complaints
-src/components/staff/     school overview, class tools, complaints, reviews, quiz checks
+src/components/staff/     school overview, class tools, complaints, reviews, certificate and quiz checks
 src/components/agent/     companion, match popup, live trace
 src/components/support/   private request for help
 src/components/government/ district dashboard, requests, rewards, jobs, schools, complaints, funding

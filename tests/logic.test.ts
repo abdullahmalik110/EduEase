@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CLOSED, FIELDS, ROUTES, STOPS, SWITCHES } from "@/data/careers";
 import { PROGRAMMES, seedCohorts, seedFunding } from "@/data/mockData";
 import { boardPoints } from "@/data/rewards";
+import { DEMO_PASSWORD, findLogin, usernameOf } from "@/data/logins";
+import { ACCOUNTS } from "@/data/schools";
 import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
@@ -354,5 +356,22 @@ describe("jobs", () => {
     const status = (s: AppState) => s.jobs.find((j) => j.id === "print-job")!.status;
     expect(status(play(officer, open))).toBe("review");
     expect(status(play(officer, { type: "employer-set", id: "ravi", status: "verified" }, open))).toBe("open");
+  });
+});
+
+describe("logins and verification", () => {
+  it("opens every demo account with its own username and rejects a wrong password", () => {
+    for (const a of ACCOUNTS) expect(findLogin(` ${usernameOf(a.name).toUpperCase()} `, DEMO_PASSWORD)).toBe(a.id);
+    expect(new Set(ACCOUNTS.map((a) => usernameOf(a.name))).size).toBe(ACCOUNTS.length);
+    expect(findLogin("nadia.rehman", "wrong")).toBeUndefined();
+  });
+  it("adds a certificate to the CV only after the right school verifies it, and pays once", () => {
+    const s = play(initialState(NOW), { type: "sign-in", id: "hamza" }, { type: "claim-add", title: "Football winner", issuer: "Sports Board", now: NOW });
+    const verify: Action = { type: "claim-verify", id: s.claims[0]!.id, now: NOW };
+    expect(play(s, verify, { type: "sign-in", id: "staff-samanabad" }, verify).claims[0]!.status).toBe("waiting");
+    const done = play(s, { type: "sign-in", id: "staff-township" }, verify, verify, { type: "award", personId: "hamza", rule: "certificate", note: "football winner", now: NOW });
+    expect(pointBalance(done.students.hamza.ledger)).toBe(745);
+    expect(done.students.hamza.records[0]!.title).toBe("Football winner");
+    expect(verifyRecord(signRecord(done.students.hamza.records[0]!))).toBe(true);
   });
 });

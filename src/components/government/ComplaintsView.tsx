@@ -27,7 +27,7 @@ export function ComplaintsView() {
   const rows = [...lists[tab]].sort((a, b) => a.dueAt - b.dueAt);
   return (
     <>
-      <Heading title="Student complaints">You answer the ones about safety or staff, and the ones a school didn&apos;t solve.</Heading>
+      <Heading title="Problems students report">You answer the ones about safety or staff, and the ones a school didn&apos;t solve.</Heading>
       <div className="mt-3"><Segmented id="complaint-chip" kind="chips" label="Filter complaints" value={tab} onChange={setTab} options={[
         { value: "district", label: "With you", count: lists.district.length }, { value: "school", label: "With schools", count: lists.school.length }, { value: "closed", label: "Solved", count: lists.closed.length }]} /></div>
       {rows.length === 0 && <p className="glass mt-2 rounded-[28px] p-6 text-soft">Nothing here now.</p>}

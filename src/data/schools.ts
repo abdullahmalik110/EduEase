@@ -1,7 +1,7 @@
 import { DAY, HOUR } from "@/lib/format";
 import { FOUNDATIONS } from "./mockData";
 import type {
-  Account, AccountId, Complaint, ComplaintKind, Course, Homework, Mark, Notice, Presence, School, SchoolAspect, SchoolId,
+  Account, AccountId, Complaint, ComplaintKind, Course, Homework, Mark, Notice, Presence, ProofClaim, School, SchoolAspect, SchoolId,
   SchoolReview, TeacherRating,
 } from "@/lib/types";
 
@@ -95,6 +95,13 @@ export function seedMarks(now: number): Mark[] {
   );
 }
 
+export function seedClaims(now: number): ProofClaim[] {
+  return [
+    { id: "PC-41", personId: "tw-02", title: "District spelling contest, third place", issuer: "Lahore Education Authority", at: now - 20 * HOUR, status: "waiting" },
+    { id: "PC-42", personId: "sm-04", title: "First aid course", issuer: "Rescue 1122 training centre", at: now - 2 * DAY, status: "waiting" },
+  ];
+}
+
 export const seedToday = (): Record<string, Presence> => ({ hamza: "present", ayesha: "present" });
 
 export function seedHomework(now: number): Homework[] {
@@ -185,6 +192,15 @@ export function seedComplaints(now: number): Complaint[] {
       id: "CP-LHR-511", schoolId: "samanabad", kind: "teaching", handler: "school", status: "sent", hideName: true, authorName: "A student",
       detail: "The chemistry practical has been cancelled three weeks in a row.", dueAt: now + 40 * HOUR,
       events: [{ at: now - 32 * HOUR, actor: "Student", text: "Complaint sent" }],
+    },
+    {
+      id: "CP-LHR-503", schoolId: "samanabad", kind: "fees", handler: "district", status: "sent", hideName: true, authorName: "A student",
+      detail: "The office asks for a computer fee, but we have no computer class.", dueAt: now + 14 * HOUR,
+      events: [
+        { at: now - 6 * DAY, actor: "Student", text: "Complaint sent" },
+        { at: now - 4 * DAY, actor: "School", text: "The fee is the same for every class." },
+        { at: now - 10 * HOUR, actor: "Student", text: "Not solved. Sent to the district officer" },
+      ],
     },
   ];
 }
