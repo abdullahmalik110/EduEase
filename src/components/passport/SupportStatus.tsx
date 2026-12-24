@@ -55,7 +55,7 @@ function CaseTrack({ item, onWithdraw }: { item: SupportCase; onWithdraw: () => 
       </ol>
       <p className="mt-3 text-sm"><strong>{last.actor}:</strong> {last.text}. <span className="text-soft">{formatAgo(last.at, now)}</span></p>
       {item.kind === "hardship" && <p className="mt-2 flex items-center gap-2 text-sm text-soft"><EyeOff size={15} aria-hidden /> Your reason is sealed as {item.tag}</p>}
-      {(item.status === "review" || item.status === "visit") && <button type="button" onClick={onWithdraw} className="mt-1 min-h-11 text-sm font-bold text-rose-ink underline-offset-4 hover:underline">Withdraw</button>}
+      {(item.status === "review" || item.status === "visit") && <button type="button" data-mood="caring" onClick={onWithdraw} className="mt-1 min-h-11 text-sm font-bold text-rose-ink underline-offset-4 hover:underline">Withdraw</button>}
     </motion.li>
   );
 }

@@ -7,7 +7,7 @@ export function SupportView() {
   return (
     <>
       <Heading title="Ask for help, privately">For a child who has lost a parent, is working, or may have to leave school.</Heading>
-      <div className="mt-6"><RequestForm /></div>
+      <div data-mood="caring" className="mt-6"><RequestForm /></div>
     </>
   );
 }

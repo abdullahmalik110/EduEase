@@ -31,7 +31,7 @@ export function ComplaintsPanel() {
   }
 
   return (
-    <Stagger className="grid items-start gap-5 lg:grid-cols-12">
+    <Stagger data-mood="caring" className="grid items-start gap-5 lg:grid-cols-12">
       <Glass className="lg:col-span-6">
         <h2 className="text-xl font-bold">Make a complaint</h2>
         <form onSubmit={submit} className="mt-4 grid gap-5">
@@ -50,7 +50,7 @@ export function ComplaintsPanel() {
               })}
             </div>
           </fieldset>
-          <div><label htmlFor="complaint" className="mb-2 block font-bold">What happened?</label><textarea id="complaint" rows={4} required minLength={10} maxLength={500} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Say what, where and since when" className="field resize-none" /></div>
+          <div><label htmlFor="complaint" className="mb-2 block font-bold">What happened?</label><textarea id="complaint" data-private rows={4} required minLength={10} maxLength={500} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Say what, where and since when" className="field resize-none" /></div>
           {danger && <p role="status" className="rounded-3xl bg-rose-tint p-4 text-[15px]"><strong className="text-rose-ink">In danger now? Call 1122, or 1121 for child protection.</strong> This will go to the district officer, not your school.</p>}
           <label className="flex cursor-pointer items-start gap-3 text-[15px]"><input type="checkbox" checked={hideName} onChange={(e) => setHideName(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-leaf" /><span><strong>Hide my name.</strong> <span className="text-soft">Whoever answers sees only “A student”.</span></span></label>
           <p className="flex items-center gap-2 text-[15px] font-semibold text-leaf-deep">{direct ? <Landmark size={18} aria-hidden /> : <School size={18} aria-hidden />}{direct ? "Goes to the district officer. Answer within 24 hours." : "Goes to your school. Answer within 72 hours."}</p>

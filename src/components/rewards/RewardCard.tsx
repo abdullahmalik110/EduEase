@@ -35,7 +35,7 @@ export function RewardCard({ reward: r, onPick }: { reward: Reward; onPick: () =
         <div className="mt-auto pt-4">
           <Bar value={balance / r.cost} label={`Your points towards ${r.title}`} />
           <div className="mt-3 flex min-h-11 items-center">
-            {block ? <Pill>{block}</Pill> : <LiquidButton size="sm" className="w-full" aria-label={`Get ${r.title} for ${r.cost} points`} onClick={onPick}><Gift size={16} aria-hidden /> Get this</LiquidButton>}
+            {block ? <Pill>{block}</Pill> : <LiquidButton data-mood="excited" size="sm" className="w-full" aria-label={`Get ${r.title} for ${r.cost} points`} onClick={onPick}><Gift size={16} aria-hidden /> Get this</LiquidButton>}
           </div>
         </div>
       </div>

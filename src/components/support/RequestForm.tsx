@@ -66,7 +66,7 @@ export function RequestForm() {
             </fieldset>
             <div>
               <label htmlFor="note" className="mb-2 block font-bold">Anything else? <span className="font-normal text-soft">Optional</span></label>
-              <textarea id="note" rows={3} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, how many months of fees are due" className="field resize-none" />
+              <textarea id="note" data-private rows={3} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, how many months of fees are due" className="field resize-none" />
             </div>
             <div className="rounded-3xl bg-sky-tint/60 p-5">
               <p className="font-bold">You are asking for {formatPkr(programme.tuition + programme.stipend)} a month</p>

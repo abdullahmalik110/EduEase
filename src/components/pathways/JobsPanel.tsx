@@ -38,9 +38,9 @@ export function JobsPanel() {
               {last && mine!.events.length > 1 && <p className="mt-3 rounded-2xl bg-mint/60 px-4 py-3 text-[15px]"><strong>{last.actor}:</strong> {last.text}</p>}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
                 <span className="text-sm text-soft">Closes {formatDate(j.closesAt)}</span>
-                {mine ? (mine.status === "hired" || mine.status === "declined" ? null : <button type="button" onClick={() => dispatch({ type: "application-withdraw", id: mine.id, now: Date.now() })} className="min-h-11 text-sm font-bold text-rose-ink underline-offset-4 hover:underline">Withdraw</button>)
+                {mine ? (mine.status === "hired" || mine.status === "declined" ? null : <button type="button" data-mood="caring" onClick={() => dispatch({ type: "application-withdraw", id: mine.id, now: Date.now() })} className="min-h-11 text-sm font-bold text-rose-ink underline-offset-4 hover:underline">Withdraw</button>)
                   : block ? <Pill>{block}</Pill>
-                  : <LiquidButton size="sm" aria-label={`Apply for ${j.title}`} onClick={() => apply(j.id)}><Zap size={15} fill="currentColor" aria-hidden /> Apply with my CV</LiquidButton>}
+                  : <LiquidButton data-mood="excited" size="sm" aria-label={`Apply for ${j.title}`} onClick={() => apply(j.id)}><Zap size={15} fill="currentColor" aria-hidden /> Apply with my CV</LiquidButton>}
               </div>
             </motion.article>
           );

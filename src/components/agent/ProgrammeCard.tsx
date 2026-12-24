@@ -51,7 +51,7 @@ export function ProgrammeCard({ match }: { match: MatchResult }) {
           {eligible ? "Why you match" : "What it needs"}<motion.span animate={{ rotate: open ? 180 : 0 }} transition={SETTLE}><ChevronDown size={17} aria-hidden /></motion.span>
         </button>
         {existing || job ? <LiquidButton size="sm" tone="clear" onClick={() => dispatch({ type: "view", view: job ? "pathways" : "passport" })}>See status</LiquidButton>
-          : eligible ? <LiquidButton size="sm" aria-label={`Apply for ${p.title} in one tap`} onClick={() => apply(p.id)}><Zap size={15} fill="currentColor" aria-hidden /> Apply in one tap</LiquidButton>
+          : eligible ? <LiquidButton data-mood="excited" size="sm" aria-label={`Apply for ${p.title} in one tap`} onClick={() => apply(p.id)}><Zap size={15} fill="currentColor" aria-hidden /> Apply in one tap</LiquidButton>
           : privateNeed && <LiquidButton size="sm" tone="clear" onClick={() => dispatch({ type: "view", view: "support" })}>Ask privately</LiquidButton>}
       </div>
     </motion.li>

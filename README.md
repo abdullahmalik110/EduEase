@@ -90,6 +90,13 @@ Every entry has a fixed id, so the same day, test, unit or result is never paid 
 An officer verifies each employer and approves each job before students see it. Applicants must be 18.
 An employer sees a name, class, average, points and the signed records, never an ID number, income or support request.
 
+## The companion's face
+
+The companion looks towards the mouse, the finger or the focused control, and reacts to what is pressed: happy for a button,
+excited for an application, a reward or new points, curious for a menu or a field, and caring in Support and Complaints.
+It closes its eyes while a private reason is typed. Set the mood of any element with `data-mood`; see `src/lib/companion.ts`.
+Nothing about the mouse is stored. With reduced motion switched on, only the expression changes.
+
 ## Career tree
 
 `src/data/careers.ts` holds 42 stops and the routes between them, from classes 9 and 10 to a job. Students can explore by career,

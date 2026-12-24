@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { react } from "@/lib/companion";
 import { useApp } from "@/lib/store";
 import { LIQUID, SETTLE } from "../ui/motion";
 import { Sheet } from "../ui/Sheet";
@@ -9,9 +10,15 @@ import { AskBar } from "./AskBar";
 import { Orb } from "./Orb";
 
 export function CompanionOrb() {
-  const { state, student } = useApp();
+  const { state, student, earned } = useApp();
   const [open, setOpen] = useState(false);
   const shown = state.view !== "companion" && state.popup.length === 0;
+  // New points are good news, wherever they came from.
+  const before = useRef({ id: student.id, earned });
+  useEffect(() => {
+    if (before.current.id === student.id && earned > before.current.earned) react("excited");
+    before.current = { id: student.id, earned };
+  }, [student.id, earned]);
   return (
     <>
       <AnimatePresence>

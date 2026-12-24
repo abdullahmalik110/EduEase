@@ -51,7 +51,7 @@ export function OpportunityPopup() {
               <WhyMatch results={top.results} />
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <LiquidButton size="lg" className="flex-auto whitespace-nowrap" onClick={() => apply(top.programme.id)}><Zap size={18} fill="currentColor" aria-hidden /> Apply in one tap</LiquidButton>
+              <LiquidButton data-mood="excited" size="lg" className="flex-auto whitespace-nowrap" onClick={() => apply(top.programme.id)}><Zap size={18} fill="currentColor" aria-hidden /> Apply in one tap</LiquidButton>
               {others > 0 && <LiquidButton size="lg" tone="clear" onClick={() => { dispatch({ type: "popup-close" }); dispatch({ type: "view", view: "companion" }); }}>{others} more</LiquidButton>}
             </div>
           </div>

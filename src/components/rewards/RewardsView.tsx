@@ -66,7 +66,7 @@ function Shop({ onDone }: { onDone: () => void }) {
             <p className="text-lg">This uses <strong>{formatNumber(picked.cost)} points</strong>. You will have {formatNumber(balance - picked.cost)} left.</p>
             <p className="mt-2 text-soft">{needsOfficer(picked) ? "An officer decides within 72 hours. Your points are held until then, and come back if the answer is no." : "You get a code to show at your school office."}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <LiquidButton size="lg" className="flex-auto" onClick={() => { dispatch({ type: "redeem", rewardId: picked.id, now: Date.now() }); setPicked(undefined); onDone(); }}>{needsOfficer(picked) ? "Send my request" : "Use my points"}</LiquidButton>
+              <LiquidButton data-mood="excited" size="lg" className="flex-auto" onClick={() => { dispatch({ type: "redeem", rewardId: picked.id, now: Date.now() }); setPicked(undefined); onDone(); }}>{needsOfficer(picked) ? "Send my request" : "Use my points"}</LiquidButton>
               <LiquidButton size="lg" tone="clear" className="flex-auto" onClick={() => setPicked(undefined)}>Not now</LiquidButton>
             </div>
           </>

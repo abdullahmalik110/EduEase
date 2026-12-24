@@ -5,6 +5,7 @@ import { boardPoints } from "@/data/rewards";
 import { DEMO_PASSWORD, findLogin, usernameOf } from "@/data/logins";
 import { ACCOUNTS } from "@/data/schools";
 import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
+import { gaze } from "@/lib/companion";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, triage } from "@/lib/agent";
 import { firstBrokenBlock, signRecord, verifyRecord } from "@/lib/crypto";
@@ -373,5 +374,15 @@ describe("logins and verification", () => {
     expect(pointBalance(done.students.hamza.ledger)).toBe(745);
     expect(done.students.hamza.records[0]!.title).toBe("Football winner");
     expect(verifyRecord(signRecord(done.students.hamza.records[0]!))).toBe(true);
+  });
+});
+
+describe("companion", () => {
+  it("looks towards the pointer, gently when it is near", () => {
+    const from = { x: 500, y: 500 };
+    expect(gaze(from, { x: 0, y: 500 })).toEqual({ x: -1, y: 0 });
+    expect(gaze(from, { x: 500, y: 900 })).toEqual({ x: 0, y: 1 });
+    expect(gaze(from, { x: 626, y: 500 }, 252)).toEqual({ x: 0.5, y: 0 });
+    expect(gaze(from, from)).toEqual({ x: 0, y: 0 });
   });
 });
