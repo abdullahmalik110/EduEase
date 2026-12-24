@@ -5,6 +5,7 @@ import { BriefcaseBusiness, HeartCrack, HeartPulse, Lock, Phone, Wallet } from "
 import { useState, type FormEvent } from "react";
 import { PROGRAMMES, REASONS } from "@/data/mockData";
 import { ageAt, formatPkr } from "@/lib/format";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import { isLive } from "@/lib/summary";
 import type { HardshipReason } from "@/lib/types";
@@ -24,6 +25,7 @@ const VISIBLE: [string, string][] = [
 ];
 
 export function RequestForm() {
+  const t = useT();
   const { student, myCases, ask } = useApp();
   const [who, setWho] = useState<"student" | "guardian">("student");
   const [reason, setReason] = useState<HardshipReason>("guardian-loss");
@@ -79,7 +81,7 @@ export function RequestForm() {
       )}
       <div className="grid gap-5 lg:col-span-5">
         <Glass>
-          <h2 className="text-xl font-bold">Who sees what</h2>
+          <h2 className="text-xl font-bold">{t("Who sees what")}</h2>
           <dl className="mt-3">{VISIBLE.map(([w, what]) => <div key={w} className="border-b border-[#dbe5f0]/80 py-3 last:border-0"><dt className="text-[15px] font-bold">{w}</dt><dd className="text-[15px] text-soft">{what}</dd></div>)}</dl>
         </Glass>
         <Glass className="bg-rose-tint/70!">

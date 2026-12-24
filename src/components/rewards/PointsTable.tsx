@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { POINT_RULES } from "@/data/rewards";
 import { formatNumber } from "@/lib/format";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { PointRuleId } from "@/lib/types";
 import { Glass, Stagger } from "../ui/Glass";
@@ -11,12 +12,13 @@ const GROUPS = { Class: "In class", Tests: "Tests of 20 marks or more", Quizzes:
 
 /** The one table of what earns points. An officer passes an input as the amount, everyone else just reads it. */
 export function PointsTable({ amount, board }: { amount?: (id: PointRuleId, label: string) => ReactNode; board?: ReactNode }) {
+  const t = useT();
   const { state } = useApp();
   const rules = Object.entries(POINT_RULES) as [PointRuleId, (typeof POINT_RULES)[PointRuleId]][];
   return (
     <Stagger className="grid items-start gap-5 md:grid-cols-2">
       <Glass className="md:col-span-2">
-        <h2 className="text-xl font-bold">Board exams, classes 9 to 12</h2>
+        <h2 className="text-xl font-bold">{t("Board exams, classes 9 to 12")}</h2>
         <p className="text-soft">These count the most. An officer adds the points once the board confirms the result.</p>
         {board ?? (
           <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import { viewsFor } from "@/lib/reducer";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
 import { GLIDE, LIQUID, SETTLE } from "../ui/motion";
@@ -16,6 +17,7 @@ const Dot = () => <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} tra
 export function Dock() {
   const { state, portal, dispatch } = useApp();
   const waiting = useWaiting();
+  const t = useT();
   const [more, setMore] = useState(false);
   const views = state.account ? viewsFor(state.account) : [];
   const fits = portal === "student" || views.length <= 5;
@@ -35,7 +37,7 @@ export function Dock() {
             <motion.button key={id} type="button" aria-current={active ? "page" : undefined} onClick={() => open(id)} whileHover={{ scale: 1.04 }} whileTap={{ scaleX: 1.06, scaleY: 0.94 }} transition={LIQUID} className={look(active)}>
               {active && bubble}
               <span className="relative"><Icon size={20} aria-hidden />{waiting[id] && <Dot />}</span>
-              <span className="relative">{label}</span>
+              <span className="relative">{t(label)}</span>
             </motion.button>
           );
         })}
@@ -52,7 +54,7 @@ export function Dock() {
           <ul className="grid gap-3">
             {rest.map((id) => {
               const { label, Icon } = NAV[id];
-              return <li key={id}><button type="button" aria-current={state.view === id ? "page" : undefined} onClick={() => open(id)} className="liquid-clear flex min-h-14 w-full items-center gap-4 rounded-3xl px-5 text-left font-bold"><span className="relative text-leaf"><Icon size={22} aria-hidden />{waiting[id] && <Dot />}</span>{label}</button></li>;
+              return <li key={id}><button type="button" aria-current={state.view === id ? "page" : undefined} onClick={() => open(id)} className="liquid-clear flex min-h-14 w-full items-center gap-4 rounded-3xl px-5 text-left font-bold"><span className="relative text-leaf"><Icon size={22} aria-hidden />{waiting[id] && <Dot />}</span>{t(label)}</button></li>;
             })}
           </ul>
         </Sheet>

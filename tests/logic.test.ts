@@ -12,6 +12,8 @@ import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@
 import { impactOf } from "@/lib/impact";
 import { shareable, strengthsOf } from "@/lib/strengths";
 import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
+import { translate } from "@/lib/language";
+import { URDU } from "@/data/urdu";
 import { firstBrokenBlock, signRecord, verifyRecord } from "@/lib/crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "@/lib/eligibility";
 import { ageAt, formatNationalId } from "@/lib/format";
@@ -559,5 +561,17 @@ describe("strengths profile", () => {
     expect(shared.some((x) => x.startsWith("Digital skills"))).toBe(false);
     const applied = play({ ...s, studentId: "ayesha" }, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id: "tester-job", now: NOW });
     expect(applied.applications[0]!.strengths).toEqual(shared);
+  });
+});
+
+describe("Urdu", () => {
+  it("translates, fills gaps, and falls back to English", () => {
+    expect(translate("ur", "Passport")).toBe("پاسپورٹ");
+    expect(translate("ur", "What do you need, {name}?", { name: "Hamza" })).toBe("Hamza، آپ کو کیا چاہیے؟");
+    expect(translate("ur", "Something with no Urdu yet")).toBe("Something with no Urdu yet");
+    expect(translate("en", "Passport")).toBe("Passport");
+  });
+  it("keeps every gap in the Urdu text", () => {
+    for (const [en, ur] of Object.entries(URDU)) expect(ur.match(/\{\w+\}/g) ?? []).toEqual(en.match(/\{\w+\}/g) ?? []);
   });
 });

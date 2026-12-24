@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Check, Megaphone } from "lucide-react";
 import { DAY, formatAgo, formatDate } from "@/lib/format";
 import { schoolOf } from "@/lib/reducer";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { Presence } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
@@ -18,6 +19,7 @@ const PRESENCE: Record<Presence, { label: string; dot: string }> = {
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 export function TodayPanel() {
+  const t = useT();
   const { state, student, dispatch } = useApp();
   const now = useNow();
   const school = schoolOf(state);
@@ -51,7 +53,7 @@ export function TodayPanel() {
       </Glass>
       <div className="grid gap-5 lg:col-span-7">
         <Glass>
-          <h2 className="text-xl font-bold">Homework</h2>
+          <h2 className="text-xl font-bold">{t("Homework")}</h2>
           <ul className="mt-2">
             {homework.map((h) => {
               const done = state.homeworkDone.includes(h.id);
@@ -68,7 +70,7 @@ export function TodayPanel() {
           </ul>
         </Glass>
         <Glass>
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Attendance</h2><Pill tone={today === "present" ? "leaf" : today === "late" ? "amber" : "rose"}>Today: {PRESENCE[today].label}</Pill></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">{t("Attendance")}</h2><Pill tone={today === "present" ? "leaf" : today === "late" ? "amber" : "rose"}>Today: {PRESENCE[today].label}</Pill></div>
           <p className="text-soft"><strong className="text-3xl font-extrabold text-ink">{student.attendance}%</strong> this session</p>
           <div className="mt-3 flex flex-wrap gap-1.5" role="img" aria-label="Last 24 school days: 1 absent, 1 late">{[...past, today].map((p, i) => <span key={i} className={`size-5 rounded-lg ${PRESENCE[p].dot}`} />)}</div>
           <p className="mt-3 flex flex-wrap gap-4 text-sm text-soft">{Object.values(PRESENCE).map((p) => <span key={p.label} className="flex items-center gap-1.5"><span aria-hidden className={`size-3 rounded ${p.dot}`} />{p.label}</span>)}</p>

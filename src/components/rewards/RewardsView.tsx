@@ -5,6 +5,7 @@ import { Gift, ListChecks, ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { formatAgo, formatNumber } from "@/lib/format";
 import { needsOfficer } from "@/lib/reducer";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { Reward } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
@@ -29,12 +30,13 @@ const TIERS = [
 type Tab = "rewards" | "earn" | "mine";
 
 export function RewardsView() {
+  const t = useT();
   const { balance, state, student } = useApp();
   const [tab, setTab] = useState<Tab>("rewards");
   const orders = state.orders.filter((o) => o.studentId === student.id);
   return (
     <>
-      <Heading title={`You have ${formatNumber(balance)} points`}>One point is worth one rupee. Board results earn the most, and spending points never lowers your chance of a scholarship.</Heading>
+      <Heading title={t("You have {n} points", { n: formatNumber(balance) })}>One point is worth one rupee. Board results earn the most. Points are for rewards only: scholarships and jobs look at your strengths.</Heading>
       <div className="mt-5"><Segmented id="rewards-tab" label="Rewards" value={tab} onChange={setTab} options={[
         { value: "rewards", label: "Rewards", icon: <Gift size={16} /> }, { value: "earn", label: "How to earn", icon: <ListChecks size={16} /> }, { value: "mine", label: "My rewards", icon: <ReceiptText size={16} />, count: orders.length || undefined }]} /></div>
       <AnimatePresence mode="wait">
@@ -77,13 +79,14 @@ function Shop({ onDone }: { onDone: () => void }) {
 }
 
 function Mine() {
+  const t = useT();
   const { state, student } = useApp();
   const now = useNow();
   const orders = state.orders.filter((o) => o.studentId === student.id);
   return (
     <Stagger className="grid items-start gap-5 lg:grid-cols-2">
       <Glass>
-        <h2 className="text-xl font-bold">Rewards you asked for</h2>
+        <h2 className="text-xl font-bold">{t("Rewards you asked for")}</h2>
         {orders.length === 0 && <p className="mt-3 text-soft">None yet. Your first small reward is closer than you think.</p>}
         <ul className="mt-2">
           {orders.map((o) => {

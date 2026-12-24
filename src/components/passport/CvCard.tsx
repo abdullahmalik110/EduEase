@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { BadgeCheck, FileCheck2 } from "lucide-react";
 import { useMemo } from "react";
 import { verifyRecord } from "@/lib/crypto";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import { Glass } from "../ui/Glass";
 import { LiquidButton } from "../ui/LiquidButton";
@@ -11,13 +12,14 @@ import { SETTLE } from "../ui/motion";
 import { AddCertificate } from "./AddCertificate";
 
 export function CvCard({ className = "", onOpen }: { className?: string; onOpen: () => void }) {
+  const t = useT();
   const { signed } = useApp();
   const valid = useMemo(() => signed.filter(verifyRecord).length, [signed]);
   const top = signed.slice(0, 3);
   return (
     <Glass className={`flex flex-col ${className}`}>
-      <h2 className="text-xl font-bold">Verified CV</h2>
-      <p className="mt-1 text-soft">Signed by the school, board or issuer. It fills every application for you.</p>
+      <h2 className="text-xl font-bold">{t("Verified CV")}</h2>
+      <p className="mt-1 text-soft">{t("Signed by the school, board or issuer. It fills every application for you.")}</p>
       <motion.div aria-hidden className="relative mx-auto my-6 h-52 w-full max-w-80" initial="rest" whileHover="open" animate="rest">
         {top.map((r, i) => (
           <motion.div key={r.id} transition={{ ...SETTLE, delay: i * 0.03 }}
@@ -29,7 +31,7 @@ export function CvCard({ className = "", onOpen }: { className?: string; onOpen:
         ))}
       </motion.div>
       <p className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-leaf-deep"><FileCheck2 size={18} aria-hidden /> {valid} of {signed.length} signatures valid</p>
-      <LiquidButton onClick={onOpen} className="mt-auto w-full">Preview the CV</LiquidButton>
+      <LiquidButton onClick={onOpen} className="mt-auto w-full">{t("Preview the CV")}</LiquidButton>
       <AddCertificate />
     </Glass>
   );

@@ -1,11 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Lock, LogOut, RotateCcw, Star, UsersRound } from "lucide-react";
+import { Languages, Lock, LogOut, RotateCcw, Star, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { accountById } from "@/data/schools";
 import { ageAt, formatNationalId } from "@/lib/format";
 import { isStudent, schoolOf } from "@/lib/reducer";
+import { setLang, useLang } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { Student } from "@/lib/types";
 import { AccountList } from "../auth/AccountList";
@@ -22,6 +23,7 @@ export const initials = (name: string) => name.split(" ").map((p) => p[0]).join(
 export function TopBar() {
   const { portal, student, balance, state, dispatch } = useApp();
   const [open, setOpen] = useState(false);
+  const lang = useLang();
   if (!state.account) return null;
   const account = accountById(state.account);
   const { label, Icon: Mark } = PORTALS[portal];
@@ -39,6 +41,10 @@ export function TopBar() {
             <motion.button type="button" onClick={() => dispatch({ type: "view", view: "rewards" })} key={balance} initial={{ scale: 1.14 }} animate={{ scale: 1 }} transition={LIQUID} className="flex min-h-11 items-center gap-1.5 rounded-full bg-mint px-3 text-sm font-bold text-leaf-deep md:ml-auto">
               <Star size={14} fill="currentColor" aria-hidden /><CountUp value={balance} /><span className="sr-only sm:not-sr-only"> points</span>
             </motion.button>
+            <button type="button" onClick={() => setLang(lang === "ur" ? "en" : "ur")} aria-label={lang === "ur" ? "Switch to English" : "اردو میں دیکھیں"} lang={lang === "ur" ? "en" : "ur"}
+              className="glass-inset flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-leaf-deep">
+              <Languages size={15} aria-hidden /><span className="max-[379px]:sr-only">{lang === "ur" ? "English" : "اردو"}</span>
+            </button>
           </>
         ) : (
           <span className="glass-inset mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold"><Mark size={15} className="shrink-0 text-leaf" aria-hidden /><span className="truncate">{account.org ?? schoolOf(state).name}</span></span>

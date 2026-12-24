@@ -105,3 +105,7 @@
 @media (prefers-reduced-motion: reduce) {
   .blob, .orb-swirl, .orb-eye { animation: none; }
 }
+
+/* Urdu: Latin letters keep the app font, Urdu letters use a Nastaliq or Naskh font the device already has. Nastaliq needs taller lines. */
+[lang="ur"] { font-family: var(--font-sans), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", "Segoe UI", sans-serif; line-height: 1.9; }
+[lang="ur"] h1, [lang="ur"] h2 { line-height: 1.6; }

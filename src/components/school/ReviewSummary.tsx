@@ -2,6 +2,7 @@
 
 import { ASPECTS, MIN_REVIEWS } from "@/data/schools";
 import { formatAgo } from "@/lib/format";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { School, SchoolAspect } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
@@ -12,6 +13,7 @@ import { StarScore } from "./Stars";
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 export function ReviewSummary({ school, className = "" }: { school: School; className?: string }) {
+  const t = useT();
   const { state } = useApp();
   const now = useNow();
   const reviews = state.reviews.filter((r) => r.schoolId === school.id);
@@ -20,7 +22,7 @@ export function ReviewSummary({ school, className = "" }: { school: School; clas
   return (
     <Glass className={className}>
       <div className="flex items-end justify-between gap-4">
-        <div><h2 className="text-xl font-bold">What students say</h2><p className="text-soft">{reviews.length} reviews this term, all without names</p></div>
+        <div><h2 className="text-xl font-bold">{t("What students say")}</h2><p className="text-soft">{reviews.length} reviews this term, all without names</p></div>
         <p className="text-5xl font-extrabold tracking-tight">{mean(aspects.map((a) => a.score)).toFixed(1)}<span className="text-lg font-bold text-soft"> of 5</span></p>
       </div>
       <ul className="mt-5 grid gap-4">

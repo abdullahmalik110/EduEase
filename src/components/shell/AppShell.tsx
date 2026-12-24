@@ -3,6 +3,7 @@
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { viewsFor } from "@/lib/reducer";
+import { useLang, useT } from "@/lib/language";
 import { AppProvider, useApp } from "@/lib/store";
 import type { Portal, ViewId } from "@/lib/types";
 import { SignIn } from "../auth/SignIn";
@@ -50,6 +51,8 @@ function Frame({ views, extras }: Omit<Props, "portal">) {
   const first = useRef(true);
   const View = views[view];
   const office = portal !== "student";
+  const lang = useLang();
+  const t = useT();
 
   // The view lives in the address, so Back works and a view can be linked.
   useEffect(() => {
@@ -76,10 +79,11 @@ function Frame({ views, extras }: Omit<Props, "portal">) {
             <motion.main
               key={`${view}-${account}`}
               initial={{ opacity: 0, y: 18, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1, transition: SETTLE }} exit={{ opacity: 0, y: -12, scale: 0.99, transition: { duration: 0.14 } }}
+              lang={lang} dir={lang === "ur" ? "rtl" : "ltr"}
               className={`mx-auto w-full max-w-6xl px-4 pt-6 pb-44 sm:px-6 sm:pt-8 ${office ? "lg:pb-16" : ""}`}
             >
               {View && <View />}
-              <p className="mt-10 text-center text-[13px] text-soft">HackX 2026 prototype. All people, schools, employers, awards and amounts are invented.</p>
+              <p className="mt-10 text-center text-[13px] text-soft">{t("HackX 2026 prototype. All people, schools, employers, awards and amounts are invented.")}</p>
             </motion.main>
           </AnimatePresence>
         </div>

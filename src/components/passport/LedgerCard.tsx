@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Award, BookCheck, CalendarCheck, Gift, GraduationCap, PencilLine, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { formatAgo, formatNumber } from "@/lib/format";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { PointEntry } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
@@ -23,6 +24,7 @@ const KINDS: Record<PointEntry["kind"], { Icon: typeof Gift; tint: string }> = {
 type Filter = "all" | "grade" | "quiz" | "attendance" | "unit";
 
 export function LedgerCard({ className = "" }: { className?: string }) {
+  const t = useT();
   const { student } = useApp();
   const now = useNow();
   const [filter, setFilter] = useState<Filter>("all");
@@ -31,7 +33,7 @@ export function LedgerCard({ className = "" }: { className?: string }) {
   const shown = all ? rows : rows.slice(0, 5);
   return (
     <Glass className={className}>
-      <h2 className="text-xl font-bold">How the points were earned</h2>
+      <h2 className="text-xl font-bold">{t("How the points were earned")}</h2>
       <div className="mt-2">
         <Segmented id="ledger-chip" kind="chips" label="Filter points" value={filter} onChange={setFilter}
           options={[{ value: "all", label: "All" }, { value: "grade", label: "Grades" }, { value: "unit", label: "Units" }, { value: "quiz", label: "Quizzes" }, { value: "attendance", label: "Attendance" }]} />

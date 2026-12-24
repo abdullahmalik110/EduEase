@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Check, EyeOff } from "lucide-react";
 import { formatAgo } from "@/lib/format";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { CaseStatus, SupportCase } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
@@ -20,10 +21,11 @@ export const STATUS: Record<CaseStatus, { label: string; tone: PillTone }> = {
 };
 
 export function SupportStatus({ className = "" }: { className?: string }) {
+  const t = useT();
   const { myCases, dispatch } = useApp();
   return (
     <Glass className={className}>
-      <h2 className="text-xl font-bold">Your applications</h2>
+      <h2 className="text-xl font-bold">{t("Your applications")}</h2>
       <ul className="mt-4 grid gap-4 lg:grid-cols-2">
         {myCases.map((c) => <CaseTrack key={c.id} item={c} onWithdraw={() => dispatch({ type: "case-withdraw", id: c.id, now: Date.now() })} />)}
       </ul>

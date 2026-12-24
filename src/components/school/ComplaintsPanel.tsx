@@ -7,6 +7,7 @@ import { COMPLAINT_KINDS } from "@/data/schools";
 import { triage } from "@/lib/agent";
 import { assess, issueOf, preview, URGENCY } from "@/lib/complaints";
 import { saveEvidence, type Draft } from "@/lib/evidence";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import type { Complaint, ComplaintKind } from "@/lib/types";
 import { Glass, Stagger } from "../ui/Glass";
@@ -20,6 +21,7 @@ import { EvidencePicker } from "./EvidencePicker";
 import { UrgencyPill } from "./UrgencyPill";
 
 export function ComplaintsPanel() {
+  const t = useT();
   const { state, student, dispatch } = useApp();
   const [kind, setKind] = useState<ComplaintKind>("teaching");
   const [detail, setDetail] = useState("");
@@ -55,7 +57,7 @@ export function ComplaintsPanel() {
   return (
     <Stagger data-mood="caring" className="grid items-start gap-5 lg:grid-cols-12">
       <Glass className="lg:col-span-6">
-        <h2 className="text-xl font-bold">Make a complaint</h2>
+        <h2 className="text-xl font-bold">{t("Make a complaint")}</h2>
         <form onSubmit={submit} className="mt-4 grid gap-5">
           <fieldset>
             <legend className="mb-2 font-bold">What is it about?</legend>
@@ -89,7 +91,7 @@ export function ComplaintsPanel() {
         </form>
       </Glass>
       <Glass className="lg:col-span-6">
-        <h2 className="text-xl font-bold">Your complaints</h2>
+        <h2 className="text-xl font-bold">{t("Your complaints")}</h2>
         {mine.length === 0 && <p className="mt-2 text-soft">None so far.</p>}
         <ul className="mt-3 grid gap-4"><AnimatePresence initial={false}>{mine.map((c) => <MyComplaint key={c.id} complaint={c} />)}</AnimatePresence></ul>
       </Glass>

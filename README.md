@@ -131,6 +131,12 @@ An employer sees a name, class, average, Strong areas and the signed records, ne
 
 Matching can miss an issue described in very different words, so every complaint is still listed on its own.
 
+## Urdu
+
+The student app has an *اردو* button in the top bar. It switches navigation, headings and the main cards to Urdu and lays
+the page out right to left. Text that has no Urdu yet stays in English, so nothing is ever blank (`src/data/urdu.ts`).
+The choice is kept in this browser. The other four apps stay in English.
+
 ## The language model
 
 `src/app/api/understand/route.ts` asks Claude to read one message in English, Roman Urdu, Urdu script or a mix, and to say which hardship,
