@@ -1,0 +1,83 @@
+{
+  "shell": { "skip": "Skip to content", "logout": "Log out", "menu": "Main menu", "demo": "Demo. All people, schools and money schemes here are invented." },
+  "nav": { "profile": "Profile", "quizzes": "Quizzes", "careers": "Careers", "funding": "Funding", "help": "Help", "students": "Students", "checks": "Checks", "applications": "Applications", "helpRequests": "Help", "audit": "Log" },
+  "status": { "pending": "Waiting for check", "approved": "Approved", "rejected": "Rejected" },
+  "errors": {
+    "badLogin": "The email or password is wrong.",
+    "tooManyTries": "Too many wrong tries. Wait 15 minutes and try again.",
+    "missingFields": "Some details are missing or not right. Check the form and try again.",
+    "emailTaken": "An account with this email already exists.",
+    "weakPassword": "Use a password with at least 8 characters.",
+    "registrationTaken": "A school with this registration number already exists. Choose it from the list, or wait for its check to finish.",
+    "notAllowed": "You are not allowed to do this.",
+    "notFound": "We could not find that record.",
+    "linkInvalid": "This link has been used or is too old.",
+    "teacherNotVerified": "An admin must check your account and school first.",
+    "badMarks": "Marks must be between 0 and the total.",
+    "badDate": "Enter a date that is not in the future.",
+    "duplicateResult": "A result for this subject and term is already there.",
+    "consentNeeded": "Your guardian must agree before you can apply.",
+    "notEligible": "You do not meet every rule for this scheme yet.",
+    "alreadyApplied": "You have already applied for this scheme.",
+    "closed": "The last date for this scheme has passed.",
+    "alreadyDecided": "Someone has already decided this.",
+    "reasonNeeded": "Write a reason of at least 5 characters.",
+    "tooLong": "That text is too long."
+  },
+  "ok": {
+    "resultSent": "Result sent. An admin will check it.",
+    "certificateSent": "Certificate sent. An admin will check it.",
+    "applied": "Your application is sent. A person will read it and decide.",
+    "decided": "Your decision is saved and logged.",
+    "helpSent": "Sent. A person will reply here.",
+    "answered": "Your reply is sent."
+  },
+  "home": {
+    "title": "From school to a first job, one step at a time",
+    "intro": "See your results, find what to practise, explore careers and apply for support.",
+    "demoTitle": "Try the demo",
+    "demo": { "student": "Student, class 6", "student2": "Student, class 10", "teacher": "Teacher", "admin": "Government admin" },
+    "loginTitle": "Log in", "email": "Email", "password": "Password", "login": "Log in",
+    "newTeacher": "New teacher or school?", "register": "Register here"
+  },
+  "register": {
+    "title": "Register as a teacher",
+    "intro": "An admin checks every teacher and school. Until then you cannot see any student.",
+    "name": "Your full name", "email": "Email", "password": "Password (8 characters or more)",
+    "school": "Your school", "choose": "Choose a school", "newSchool": "My school is not in the list",
+    "newSchoolDetails": "Only if your school is not in the list", "schoolName": "School name",
+    "registrationNo": "Registration number", "district": "District", "submit": "Register"
+  },
+  "consent": {
+    "title": "Your permission for {student}",
+    "intro": "Dear {guardian}, {student} is asking for your permission to use more of EduEase.",
+    "ifYes": "If you agree",
+    "yes1": "{student} can apply for scholarships and loans.",
+    "yes2": "Government officers who decide on applications can see the checked school results and the family income you give here.",
+    "yes3": "No one else gets this information. It is never sold.",
+    "ifNo": "If you do not agree",
+    "no1": "{student} can still see results, do quizzes and explore careers. The family income is deleted.",
+    "change": "You can change your mind at any time. Ask for a new link from the profile page.",
+    "income": "Family income each month, in rupees (optional)",
+    "incomeHelp": "Some schemes need this. Leave it empty to keep it as it is.",
+    "agree": "I agree", "refuse": "I do not agree",
+    "expires": "This link works once, until {date}.",
+    "invalidTitle": "This link does not work", "invalid": "It has been used or is too old. Ask for a new one from the student's profile page.",
+    "doneYesTitle": "Thank you. Your permission is saved.", "doneYes": "You can change your mind at any time with a new link.",
+    "doneNoTitle": "Your answer is saved.", "doneNo": "No application can be made. You can change your mind at any time with a new link."
+  },
+  "consentCard": {
+    "title": "Guardian's permission",
+    "state": { "none": "Not given yet", "granted": "Given", "refused": "Not given" },
+    "text": {
+      "none": "{guardian} must agree before you can apply for scholarships or loans.",
+      "granted": "{guardian} has agreed. You can apply for scholarships and loans.",
+      "refused": "{guardian} has not agreed. You can still use quizzes and careers."
+    },
+    "ask": "Ask for permission", "askAgain": "Send a new link to change it",
+    "waiting": "A link is waiting for an answer.",
+    "linkDemo": "In a real service this link goes to {guardian} by SMS, and you would not see it.",
+    "openLink": "Open the link as the guardian"
+  },
+  "profile": { "classLevel": "Class {level}" }
+}
