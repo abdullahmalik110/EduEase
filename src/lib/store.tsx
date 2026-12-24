@@ -75,7 +75,8 @@ export function AppProvider({ portal, children, fallback }: ProviderProps) {
   return start ? <Ready start={start} portal={portal}>{children}</Ready> : fallback;
 }
 
-function Ready({ start, portal, children }: { start: AppState; portal: Portal; children: ReactNode }) {
+/** The app with a given starting state. Exported so tests can draw every screen without a browser. */
+export function Ready({ start, portal, children }: { start: AppState; portal: Portal; children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, start);
   const student = state.students[state.studentId];
   const lastWorld = useRef("");

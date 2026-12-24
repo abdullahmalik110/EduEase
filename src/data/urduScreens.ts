@@ -3,6 +3,11 @@
  * Keyed by the exact English text on screen. Names, numbers, programme rules from records and the career tree stay as they are.
  */
 export const URDU_SCREENS: Record<string, string> = {
+  Language: "زبان",
+  "The student app in English, or in Urdu from right to left. Kept on this device.": "طالب علم کی ایپ انگریزی میں، یا اردو میں دائیں سے بائیں۔ اس آلے پر محفوظ رہتا ہے۔",
+  On: "آن",
+  Off: "بند",
+  Change: "بدلیں",
   // School history
   "Where you have studied": "آپ نے کہاں پڑھا",
   "Every line signed by its school": "ہر سطر اپنے اسکول کی دستخط شدہ",

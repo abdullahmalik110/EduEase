@@ -59,7 +59,16 @@ export function SettingsView() {
         <Glass>
           <h2 className="text-xl font-bold">{t("You choose")}</h2>
           <div className="mt-4 grid gap-3">
-            <Switch id="set-lang" Icon={Languages} label="Urdu" on={lang === "ur"} onChange={() => setLang(lang === "ur" ? "en" : "ur")} note={t("Show the student app in Urdu, right to left.")} />
+            <div className="glass-inset flex items-center gap-4 rounded-3xl p-4">
+              <Languages size={20} className="shrink-0 text-leaf" aria-hidden />
+              <div className="min-w-0 flex-1"><p id="set-lang" className="text-[15px] font-bold">{t("Language")}</p><p className="text-sm text-soft">{t("The student app in English, or in Urdu from right to left. Kept on this device.")}</p></div>
+              <div role="radiogroup" aria-labelledby="set-lang" className="flex shrink-0 rounded-full bg-[#dfe7f1] p-1">
+                {([["en", "English"], ["ur", "اردو"]] as const).map(([code, name]) => (
+                  <button key={code} type="button" role="radio" aria-checked={lang === code} lang={code} onClick={() => setLang(code)}
+                    className={`min-h-9 rounded-full px-3.5 text-sm font-bold ${lang === code ? "liquid-leaf text-white" : "text-soft"}`}>{name}</button>
+                ))}
+              </div>
+            </div>
             <Switch id="set-recovery" Icon={ShieldCheck} label="Guardian recovery" on={recovery} onChange={() => dispatch({ type: "recovery" })}
               note={recovery ? `${t("If you lose your phone, your guardian can help get your profile back:")} ${student.guardian.name}, ${student.guardian.phoneMasked}` : t("Off. Lost access means a visit to a facilitation centre.")} />
             <Switch id="set-strengths" Icon={Eye} label="Show my strengths to employers" on={prefs.shareStrengths} onChange={() => dispatch({ type: "prefs", patch: { shareStrengths: !prefs.shareStrengths } })}

@@ -35,7 +35,7 @@ export function AppShell({ portal, views, extras }: Props) {
   );
 }
 
-function Gate(props: Omit<Props, "portal">) {
+export function Gate(props: Omit<Props, "portal">) {
   const { state } = useApp();
   return (
     <AnimatePresence mode="wait">

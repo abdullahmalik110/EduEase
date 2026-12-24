@@ -33,7 +33,7 @@ export function setLang(lang: Lang) {
 let memory: Lang | undefined;
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (e: StorageEvent) => { if (e.key === KEY) listener(); };
+  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { memory = undefined; listener(); } };
   window.addEventListener("storage", onStorage);
   return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage); };
 }

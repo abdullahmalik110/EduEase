@@ -1,12 +1,11 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Check, Lock, ShieldCheck } from "lucide-react";
 import { DAY, eighteenthBirthday, formatDate, formatNationalId } from "@/lib/format";
+import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import { idPrefix, initials } from "../shell/TopBar";
 import { Glass } from "../ui/Glass";
-import { LIQUID } from "../ui/motion";
 import { Pill } from "../ui/Pill";
 import { Guilloche } from "./Guilloche";
 
@@ -19,6 +18,7 @@ function timeUntil(at: number) {
 
 export function PassportCard({ className = "" }: { className?: string }) {
   const { student, state, dispatch } = useApp();
+  const t = useT();
   const adultAt = eighteenthBirthday(student.dateOfBirth);
   const adult = adultAt <= Date.now();
   const recovery = state.recovery[student.id];
@@ -62,10 +62,8 @@ export function PassportCard({ className = "" }: { className?: string }) {
           <p id="recovery-label" className="text-[15px] font-bold">Guardian recovery</p>
           <p className="text-sm text-soft">{recovery ? `${student.guardian.name} (${student.guardian.relation.toLowerCase()}), ${student.guardian.phoneMasked}` : "Off. Lost access means a visit to a facilitation centre."}</p>
         </div>
-        <button type="button" role="switch" aria-checked={recovery} aria-labelledby="recovery-label" onClick={() => dispatch({ type: "recovery" })}
-          className={`flex h-9 w-16 shrink-0 items-center rounded-full p-1 transition-colors ${recovery ? "liquid-leaf justify-end" : "justify-start bg-[#c6d3e2]"}`}>
-          <motion.span layout transition={LIQUID} className="size-7 rounded-full bg-white shadow-md" />
-        </button>
+        <button type="button" onClick={() => dispatch({ type: "view", view: "settings" })} aria-describedby="recovery-label"
+          className="glass-inset min-h-10 shrink-0 rounded-full px-4 text-sm font-bold text-leaf-deep">{t(recovery ? "On" : "Off")} · {t("Change")}</button>
       </div>
 
       <div aria-hidden className="relative mt-auto pt-6 font-mono text-[clamp(11px,3.7vw,17px)] leading-relaxed font-medium whitespace-pre text-ink/60 [font-variant-ligatures:none] lg:text-[clamp(13px,1.45vw,17px)]">

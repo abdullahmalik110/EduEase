@@ -22,13 +22,13 @@ export function seedJobs(now: number): Job[] {
 }
 
 export function seedApplications(now: number): JobApplication[] {
-  const make = (n: number, jobId: string, name: string, classLabel: string, average: number, strengths: string[], records: string[], hours: number): JobApplication => ({
-    id: `JA-${300 + n}`, jobId, name, classLabel, average, strengths, records, status: "sent", at: now - hours * HOUR,
+  const make = (n: number, jobId: string, name: string, classLabel: string, average: number, strengths: string[], records: string[], hours: number, latestSchool?: string): JobApplication => ({
+    id: `JA-${300 + n}`, jobId, name, classLabel, average, strengths, records, latestSchool, status: "sent", at: now - hours * HOUR,
     events: [{ at: now - hours * HOUR, actor: "Student", text: "Applied with the Verified CV" }],
   });
   return [
-    make(1, "library-job", "Usman Farooq", "ICS, second year", 78, ["Digital skills: Strong", "Helping and leading: Strong"], ["ICS Part I result, 77%", "Digital literacy, level 2"], 40),
-    make(2, "library-job", "Laiba Shahid", "FA, second year", 83, ["Languages and speaking: Strong", "Helping and leading: Strong", "Steady effort: Strong"], ["FA Part I result, 82%", "School library monitor, one year"], 22),
-    make(3, "tester-job", "Haris Mehmood", "ICS, second year", 81, ["Science and Maths: Strong", "Digital skills: Standout"], ["ICS Part I result, 80%", "Python basics certificate"], 15),
+    make(1, "library-job", "Usman Farooq", "ICS, second year", 78, ["Digital skills: Strong", "Helping and leading: Strong"], ["ICS Part I result, 77%", "Digital literacy, level 2"], 40, "ICS Part II, Govt. Degree College, Township"),
+    make(2, "library-job", "Laiba Shahid", "FA, second year", 83, ["Languages and speaking: Strong", "Helping and leading: Strong", "Steady effort: Strong"], ["FA Part I result, 82%", "School library monitor, one year"], 22, "FA Part II, Govt. Girls Degree College, Shadbagh"),
+    make(3, "tester-job", "Haris Mehmood", "ICS, second year", 81, ["Science and Maths: Strong", "Digital skills: Standout"], ["ICS Part I result, 80%", "Python basics certificate"], 15, "ICS Part II, Govt. Degree College, Gulberg"),
   ];
 }

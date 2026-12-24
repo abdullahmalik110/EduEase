@@ -20,6 +20,8 @@ interface Props {
 const FOCUSABLE = 'a[href],button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]';
 
 export function Sheet(props: Props) {
+  // There is no page to draw into on the server, so a sheet appears only in the browser.
+  if (typeof document === "undefined") return null;
   return createPortal(<AnimatePresence>{props.open && <Panel {...props} />}</AnimatePresence>, document.body);
 }
 

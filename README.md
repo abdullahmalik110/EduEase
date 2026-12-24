@@ -133,9 +133,10 @@ Matching can miss an issue described in very different words, so every complaint
 
 ## Student settings
 
-The gear in the student's top bar opens *Settings*. The student can change only what is theirs: Urdu or English, guardian
-recovery (if they lose their phone, their guardian can help get the profile back; off means a visit to a facilitation
-centre), whether employers see their strong areas, whether new matches pop up, and their own phone number for alerts,
+The gear in the student's top bar opens *Settings*, which is also in the account menu. The student can change only what is
+theirs, each in one place only: English or Urdu, guardian recovery (if they lose their phone, their guardian can help
+get the profile back; off means a visit to a facilitation centre; the Profile shows whether it is on and links here),
+whether employers see their strong areas, whether new matches pop up, and their own phone number for alerts,
 which is kept masked. Name, B-Form, date of birth, school and signed records are shown but can't be changed there,
 because they are signed. *Download my data* saves everything EduEase keeps about the student, including who opened
 their record and why.
@@ -169,11 +170,16 @@ Reports are made in the browser and a cell that looks like a formula is saved as
 
 ## Urdu
 
-The student app has an *اردو* button in the top bar. It switches every screen of the student app to Urdu, right to left:
+The language choice is in the student's *Settings*, the only place to change it: *English* or *اردو*. Urdu switches every screen of the student app to Urdu, right to left:
 navigation, buttons, cards, empty states, the quiz room, school, rewards, support, programme names and the companion's
 fixed replies (`src/data/urdu.ts`, `src/data/urduScreens.ts`, and `src/components/shell/UrduText.tsx`, which swaps any
 on-screen text that has an Urdu entry and puts the English back when switched off). Names, numbers, signed records,
 the career tree and quiz questions stay as written. The choice is kept in this browser. The other four roles stay in English.
+
+## Checking every screen
+
+`tests/screens.test.tsx` signs in as each demo person and draws every screen of every role, as the server would.
+A screen that throws, or shows `NaN` or `undefined%`, fails the tests.
 
 ## The language model
 

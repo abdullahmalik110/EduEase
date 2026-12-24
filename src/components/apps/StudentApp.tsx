@@ -12,7 +12,7 @@ import { SettingsView } from "../settings/SettingsView";
 import { AppShell, type Views } from "../shell/AppShell";
 import { SupportView } from "../support/SupportView";
 
-const VIEWS: Views = { passport: PassportView, pathways: PathwaysView, school: SchoolView, rewards: RewardsView, companion: CompanionView, support: SupportView, settings: SettingsView };
+export const VIEWS: Views = { passport: PassportView, pathways: PathwaysView, school: SchoolView, rewards: RewardsView, companion: CompanionView, support: SupportView, settings: SettingsView };
 
 export function StudentApp() {
   return <AppShell portal="student" views={VIEWS} extras={<><CompanionOrb /><OpportunityPopup /><TraceDrawer /></>} />;
