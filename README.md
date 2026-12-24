@@ -56,7 +56,8 @@ and the student sees it on their passport. A private hardship reason and the nam
 
 ## Five-minute demo
 
-1. **Student.** Sign in as Hamza. The District Merit Stipend pops up with the reasons he matches. Close it.
+1. **Student.** Sign in as Hamza. The District Merit Stipend and the Young Scientist Award pop up with the reasons he matches. Close them.
+   His passport shows *What you are strong in*: Science and Maths is Standout because of his tests and the science fair.
 2. **Verified CV.** Choose *Preview the CV*, then *Test it: change a mark to 98%*. The signature fails at once.
 3. **Pathways.** In *Medicine*, tap a step to light up its routes. Then tap *Pre-Medical to Computer Science* under *Can I change field?*
    Quizzes with camera supervision are in the second tab.
@@ -70,9 +71,22 @@ and the student sees it on their passport. A private hardship reason and the nam
 8. **Jobs.** Ayesha applies for *Junior App Tester* in *Pathways*, *Jobs*. Open `/jobs` as Maryam of Chenab Softworks to shortlist her.
    (Maryam sees only her own company's applicants, so the library job goes to Kashif instead.)
 
+## Strengths, not points, open opportunities
+
+Scholarships and jobs never ask for points. They ask for a strength, read from signed records only (`src/lib/strengths.ts`):
+Science and Maths, Languages and speaking, Digital skills, Helping and leading, and Steady effort. Class tests, results,
+supervised quizzes, certificates and attendance each count, and every level shows the records behind it.
+
+- **No score for the child.** There is no IQ, no single number and no ranking against other students. Each area says
+  Growing, Strong or Standout, or that no record shows it yet.
+- **Who sees it.** The student sees every area. An employer sees only areas that are Strong or above, so a weak area never
+  follows a student into an application. A teacher can correct a wrong record, and a person still decides every award.
+- **Matching.** The Young Scientist Award asks for Standout in Science and Maths; the library job asks for Helping and leading;
+  the app tester job asks for Science and Maths. A missing strength shows as a near miss with what would add it.
+
 ## Points and rewards
 
-One point is worth one rupee, so points are kept scarce. These are proposed values. The government app can change every one.
+Points are for rewards only. One point is worth one rupee, so points are kept scarce. These are proposed values. The government app can change every one.
 
 | What | Points |
 | --- | --- |
@@ -100,7 +114,7 @@ Every entry has a fixed id, so the same day, test, unit or result is never paid 
 ## Jobs
 
 An officer verifies each employer and approves each job before students see it. Refusing an employer closes all its jobs. Applicants must be 18.
-An employer sees a name, class, average, points and the signed records, never an ID number, income or support request.
+An employer sees a name, class, average, Strong areas and the signed records, never points, an ID number, income or support request.
 
 ## Complaints
 
@@ -180,6 +194,7 @@ a real service must keep them on a server.
 | Record signatures | Real Ed25519 signing and checking, with a public demo key |
 | Funding ledger | Real SHA-256 hash chain, kept in this browser only |
 | Eligibility | Real rules in `src/lib/eligibility.ts`, the same answer every time |
+| Strengths profile | Real rules in `src/lib/strengths.ts`, read from the signed records and class marks |
 | AI companion | Claude reads each message when the server has credentials, beside fixed rules for English and Roman Urdu that always run |
 | Face blurring | Real, on the device, with the same face model as the quizzes |
 | Impact measures | Real numbers from the demo records |
@@ -210,7 +225,7 @@ src/components/employer/  employer overview, applicants, job posts
 src/components/foundation/ giving, groups, public ledger
 src/data/                 mockData.ts, rewards.ts, jobs.ts, schools.ts, careers.ts, quizzes.ts
 src/app/api/understand/   the server route that asks the language model to read a message
-src/lib/                  agent, model reading, eligibility, career routes, signatures, camera checks, impact, state
+src/lib/                  agent, model reading, eligibility, strengths, career routes, signatures, camera checks, impact, state
 public/vision/            vision models, served by the app itself
 tests/                    logic tests
 ```

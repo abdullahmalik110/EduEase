@@ -22,7 +22,7 @@ export function JobsPanel() {
       <Stagger className="mt-5 grid gap-5 md:grid-cols-2">
         {jobs.map((j) => {
           const mine = myJobs.find((a) => a.jobId === j.id);
-          const block = jobBlock(student, j, now);
+          const block = jobBlock(student, j, now, state.marks);
           const last = mine?.events.at(-1);
           return (
             <motion.article key={j.id} variants={rise} className="glass flex flex-col rounded-[28px] p-5 sm:p-6">

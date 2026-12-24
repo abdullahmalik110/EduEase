@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { MIN_JOB_AGE } from "@/data/jobs";
 import { formatDate, formatPkr } from "@/lib/format";
 import { useApp } from "@/lib/store";
+import { STRENGTH_AREAS, STRENGTHS } from "@/lib/strengths";
+import type { StrengthArea } from "@/lib/types";
 import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
@@ -11,7 +13,7 @@ import { Pill } from "../ui/Pill";
 import { POST_STATUS } from "./status";
 import { useEmployer } from "./useEmployer";
 
-const EMPTY = { title: "", place: "", pay: "", hours: "", summary: "", minClass: "12", minPoints: "0", days: "14" };
+const EMPTY = { title: "", place: "", pay: "", hours: "", summary: "", minClass: "12", strength: "", days: "14" };
 
 export function PostsView() {
   const { dispatch } = useApp();
@@ -48,13 +50,13 @@ function NewJob() {
   const text = (key: "title" | "place" | "hours", label: string, hint: string, max = 50) => (
     <div><label htmlFor={`jb-${key}`} className="mb-2 block font-bold">{label}</label><input id={`jb-${key}`} className="field" maxLength={max} value={form[key]} placeholder={hint} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></div>
   );
-  const pick = (key: "minClass" | "minPoints" | "days", label: string, options: [string, string][]) => (
+  const pick = (key: "minClass" | "strength" | "days", label: string, options: [string, string][]) => (
     <div><label htmlFor={`jb-${key}`} className="mb-2 block font-bold">{label}</label><select id={`jb-${key}`} className="field" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
   );
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!ready) return;
-    dispatch({ type: "job-post", days: Number(form.days), now: Date.now(), job: { title: form.title.trim(), place: form.place.trim(), hours: form.hours.trim(), summary: form.summary.trim(), pay, minClass: Number(form.minClass), minPoints: Number(form.minPoints) } });
+    dispatch({ type: "job-post", days: Number(form.days), now: Date.now(), job: { title: form.title.trim(), place: form.place.trim(), hours: form.hours.trim(), summary: form.summary.trim(), pay, minClass: Number(form.minClass), strength: (form.strength || undefined) as StrengthArea | undefined } });
     setForm(EMPTY);
   }
   return (
@@ -67,7 +69,7 @@ function NewJob() {
           {text("hours", "Hours", "For example, 20 hours a week")}
           <div><label htmlFor="jb-pay" className="mb-2 block font-bold">Pay in rupees a month</label><input id="jb-pay" className="field" inputMode="numeric" value={form.pay} aria-invalid={form.pay !== "" && !(pay > 0)} onChange={(e) => setForm({ ...form, pay: e.target.value })} /></div>
           {pick("minClass", "Education needed", [["10", "Class 10"], ["12", "Class 12"]])}
-          {pick("minPoints", "Points needed", [["0", "None"], ["500", "500"], ["1000", "1,000"]])}
+          {pick("strength", "Strength needed", [["", "None"], ...STRENGTH_AREAS.map((a): [string, string] => [a, STRENGTHS[a].label])])}
           {pick("days", "Open for", [["7", "One week"], ["14", "Two weeks"], ["30", "One month"]])}
         </div>
         <div><label htmlFor="jb-summary" className="mb-2 block font-bold">What will they do?</label><textarea id="jb-summary" rows={3} maxLength={240} className="field resize-none" value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></div>

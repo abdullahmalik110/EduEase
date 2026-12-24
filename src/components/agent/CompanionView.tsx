@@ -23,7 +23,7 @@ export function CompanionView() {
     almost: matches.filter((m) => m.failed === 1 && m.programme.kind !== "aid"),
     applied: matches.filter((m) => applied.has(m.programme.id)),
   };
-  const empty = { all: "", yes: "You have applied for everything you qualify for today. Earn points in Pathways to open more.", almost: "Nothing is one step away right now.", applied: "You have not applied for anything yet." }[filter];
+  const empty = { all: "", yes: "You have applied for everything you qualify for today. A quiz or a verified certificate can add a strength and open more.", almost: "Nothing is one step away right now.", applied: "You have not applied for anything yet." }[filter];
   return (
     <>
       <Stagger className="mx-auto grid max-w-3xl justify-items-center gap-5 pt-2 text-center sm:pt-6">

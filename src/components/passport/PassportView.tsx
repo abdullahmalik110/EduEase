@@ -9,6 +9,7 @@ import { CvSheet } from "./CvSheet";
 import { LedgerCard } from "./LedgerCard";
 import { MeritCard } from "./MeritCard";
 import { PassportCard } from "./PassportCard";
+import { StrengthsCard } from "./StrengthsCard";
 import { SupportStatus } from "./SupportStatus";
 
 export function PassportView() {
@@ -20,6 +21,7 @@ export function PassportView() {
       <MeritCard className="lg:col-span-5" />
       {myCases.length > 0 && <SupportStatus className="lg:col-span-12" />}
       {state.access.some((a) => a.personId === student.id) && <AccessCard className="lg:col-span-12" />}
+      <StrengthsCard className="lg:col-span-12" />
       <CvCard className="lg:col-span-5" onOpen={() => setCvOpen(true)} />
       <LedgerCard className="lg:col-span-7" />
       <CvSheet open={cvOpen} onClose={() => setCvOpen(false)} />

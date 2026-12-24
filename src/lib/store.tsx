@@ -14,7 +14,8 @@ import { isLive } from "./summary";
 import type { HardshipReason, JobApplication, MatchResult, Portal, SignedRecord, Student, SupportCase } from "./types";
 
 /** One shared copy of the data for all five apps in this browser. */
-const WORLD_KEY = "eduease-world-3";
+// Raised when the saved shape changes (jobs and applications now carry strengths), so an old copy is replaced, not misread.
+const WORLD_KEY = "eduease-world-4";
 /** Each app keeps its own sign-in, so an officer and a student can be open side by side. */
 const sessionKey = (portal: Portal) => `eduease-session-1-${portal}`;
 /** Deadlines are relative to the start, so an old copy is replaced instead of showing everything late. */
@@ -131,14 +132,14 @@ function Ready({ start, portal, children }: { start: AppState; portal: Portal; c
 
   // A job programme shows only while an officer keeps that job open.
   const matches = useMemo(
-    () => matchAll(factsFor(student, Date.now(), need)).filter((m) => m.programme.kind !== "job" || state.jobs.some((j) => j.id === m.programme.id && j.status === "open")),
-    [student, need, state.jobs],
+    () => matchAll(factsFor(student, Date.now(), need, state.marks)).filter((m) => m.programme.kind !== "job" || state.jobs.some((j) => j.id === m.programme.id && j.status === "open")),
+    [student, need, state.jobs, state.marks],
   );
 
   const [thinking, setThinking] = useState(false);
   // The model answers after a moment, so the run is built from the data as it is then, not as it was when the student pressed send.
-  const latest = useRef({ student, cases: state.cases, jobs: state.jobs, myJobs, need });
-  useEffect(() => { latest.current = { student, cases: state.cases, jobs: state.jobs, myJobs, need }; }, [student, state.cases, state.jobs, myJobs, need]);
+  const latest = useRef({ student, cases: state.cases, jobs: state.jobs, myJobs, need, marks: state.marks });
+  useEffect(() => { latest.current = { student, cases: state.cases, jobs: state.jobs, myJobs, need, marks: state.marks }; }, [student, state.cases, state.jobs, myJobs, need, state.marks]);
   const ask = useCallback(async (input: AskInput) => {
     // Private details and the student's name are hidden here, in the browser, before anything is sent.
     const masked = hideName(maskRequest(input.text, triage(input.text).sensitive, "private"), latest.current.student.name);
@@ -147,7 +148,7 @@ function Ready({ start, portal, children }: { start: AppState; portal: Portal; c
     setThinking(false);
     const now = latest.current;
     const skip = now.jobs.filter((j) => j.status !== "open" || now.myJobs.some((a) => a.jobId === j.id)).map((j) => j.id);
-    dispatch({ type: "run", run: buildAskRun({ ...input, reading, modelTried: asked }, { student: now.student, cases: now.cases, need: now.need, skip, now: Date.now() }) });
+    dispatch({ type: "run", run: buildAskRun({ ...input, reading, modelTried: asked }, { student: now.student, cases: now.cases, need: now.need, marks: now.marks, skip, now: Date.now() }) });
   }, []);
   const apply = useCallback(
     (programmeId: string) => {
@@ -155,10 +156,10 @@ function Ready({ start, portal, children }: { start: AppState; portal: Portal; c
         dispatch({ type: "job-apply", id: programmeId, now: Date.now() });
         return;
       }
-      const next = buildApplyRun(programmeId, { student, cases: state.cases, need, now: Date.now() });
+      const next = buildApplyRun(programmeId, { student, cases: state.cases, need, marks: state.marks, now: Date.now() });
       if (next) dispatch({ type: "run", run: next });
     },
-    [student, state.cases, state.jobs, need],
+    [student, state.cases, state.jobs, state.marks, need],
   );
 
   const value = useMemo<AppContextValue>(

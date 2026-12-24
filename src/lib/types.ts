@@ -152,7 +152,8 @@ export interface Job {
   pay: number;
   hours: string;
   minClass: number;
-  minPoints: number;
+  /** A strength the job asks for at Strong or above. Points never decide who can apply. */
+  strength?: StrengthArea;
   summary: string;
   /** Students see a job only while it is open. */
   status: "review" | "open" | "closed" | "refused";
@@ -170,7 +171,8 @@ export interface JobApplication {
   name: string;
   classLabel: string;
   average: number;
-  points: number;
+  /** Strong areas only, each with its level. */
+  strengths: string[];
   records: string[];
   status: ApplicationStatus;
   at: number;
@@ -179,12 +181,15 @@ export interface JobApplication {
 
 export type HardshipReason = "guardian-loss" | "child-labour" | "income-shock" | "illness";
 
-export type RuleField = "classLevel" | "score" | "science" | "points" | "attendance" | "age" | "income" | "need";
+/** Areas of a strengths profile, read from verified records. See src/lib/strengths.ts. */
+export type StrengthArea = "science" | "language" | "digital" | "service" | "steady";
+
+export type RuleField = "classLevel" | "score" | "science" | "strength" | "attendance" | "age" | "income" | "need";
 
 export interface Rule {
   field: RuleField;
   op: "min" | "max" | "between" | "includes";
-  value: number | [number, number] | HardshipReason[];
+  value: number | [number, number] | HardshipReason[] | { area: StrengthArea; level: number };
 }
 
 export interface Programme {

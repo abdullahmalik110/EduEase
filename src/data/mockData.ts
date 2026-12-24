@@ -119,18 +119,17 @@ export const PROGRAMMES: Programme[] = [
       { field: "classLevel", op: "between", value: [9, 10] },
       { field: "score", op: "min", value: 75 },
       { field: "attendance", op: "min", value: 85 },
-      { field: "points", op: "min", value: 500 },
     ],
   },
   {
     id: "stem-talent", title: "Young Scientist Award", provider: "Punjab Science Education Fund", kind: "scholarship",
     award: "PKR 40,000 once", awardNote: "Plus a mentor from a Lahore university lab",
-    summary: "For science students who keep learning outside class. Quiz points count.",
+    summary: "For science students who keep learning outside class. Quizzes, class tests and science fairs all count.",
     closesInDays: 21, priority: 80, highStakes: false, tuition: 0, stipend: 40_000,
     rules: [
       { field: "classLevel", op: "between", value: [9, 12] },
       { field: "science", op: "min", value: 75 },
-      { field: "points", op: "min", value: 700 },
+      { field: "strength", op: "min", value: { area: "science", level: 3 } },
     ],
   },
   {
@@ -142,7 +141,6 @@ export const PROGRAMMES: Programme[] = [
       { field: "classLevel", op: "min", value: 12 },
       { field: "score", op: "min", value: 80 },
       { field: "income", op: "max", value: 300_000 },
-      { field: "points", op: "min", value: 1500 },
     ],
   },
   {
@@ -164,7 +162,7 @@ export const PROGRAMMES: Programme[] = [
     rules: [
       { field: "age", op: "min", value: 18 },
       { field: "classLevel", op: "min", value: 12 },
-      { field: "points", op: "min", value: 500 },
+      { field: "strength", op: "min", value: { area: "service", level: 2 } },
     ],
   },
 ];

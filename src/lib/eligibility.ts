@@ -1,12 +1,14 @@
 import { PROGRAMMES, REASONS } from "@/data/mockData";
-import { ageAt, formatNumber, formatPkr } from "./format";
-import type { HardshipReason, MatchResult, PointEntry, Programme, Rule, RuleField, RuleResult, Student } from "./types";
+import { ageAt, formatPkr } from "./format";
+import { LEVELS, levelsOf, STRENGTHS } from "./strengths";
+import type { HardshipReason, Mark, MatchResult, PointEntry, Programme, Rule, RuleField, RuleResult, StrengthArea, Student } from "./types";
 
 export interface Facts {
   classLevel: number;
   score: number;
   science: number;
-  points: number;
+  /** Level of each strength, from 0 to 3. Points are for rewards only and never decide eligibility. */
+  strengths: Record<StrengthArea, number>;
   attendance: number;
   age: number;
   income: number;
@@ -22,22 +24,21 @@ export function latestScore(student: Student) {
   return exams.sort((a, b) => b.issuedAt - a.issuedAt)[0]?.percent ?? 0;
 }
 
-export const factsFor = (student: Student, now: number, need: HardshipReason[] = []): Facts => ({
+export const factsFor = (student: Student, now: number, need: HardshipReason[] = [], marks: Mark[] = []): Facts => ({
   classLevel: student.classLevel,
   score: latestScore(student),
   science: student.sciencePercent,
-  points: earnedPoints(student.ledger),
+  strengths: levelsOf(student, marks),
   attendance: student.attendance,
   age: ageAt(student.dateOfBirth, now),
   income: student.incomeMonthly,
   need,
 });
 
-const FIELDS: Record<RuleField, { label: string; show: (n: number) => string }> = {
+const FIELDS: Record<Exclude<RuleField, "strength">, { label: string; show: (n: number) => string }> = {
   classLevel: { label: "Class", show: String },
   score: { label: "Latest result", show: (n) => `${n}%` },
   science: { label: "Science marks", show: (n) => `${n}%` },
-  points: { label: "Merit Points", show: formatNumber },
   attendance: { label: "Attendance", show: (n) => `${n}%` },
   age: { label: "Age", show: String },
   income: { label: "Family income", show: (n) => `${formatPkr(n)} a month` },
@@ -45,6 +46,11 @@ const FIELDS: Record<RuleField, { label: string; show: (n: number) => string }> 
 };
 
 export function checkRule(rule: Rule, facts: Facts): RuleResult {
+  if (rule.field === "strength") {
+    const { area, level } = rule.value as { area: StrengthArea; level: number };
+    const have = facts.strengths[area] ?? 0;
+    return { field: rule.field, label: STRENGTHS[area].label, pass: have >= level, needed: `${LEVELS[level] ?? ""} or more`, actual: LEVELS[have] ?? "" };
+  }
   const { label, show } = FIELDS[rule.field];
   if (rule.field === "need") {
     const accepted = rule.value as HardshipReason[];

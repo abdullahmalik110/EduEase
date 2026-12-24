@@ -5,7 +5,7 @@ import { HOUR, ageAt, maskName } from "./format";
 import type { ModelReading } from "./reading";
 import { isLive } from "./summary";
 import type {
-  AgentRun, AgentStage, HardshipReason, MatchResult, Programme, Student, SupportCase, TraceLine, Triage,
+  AgentRun, AgentStage, HardshipReason, Mark, MatchResult, Programme, Student, SupportCase, TraceLine, Triage,
 } from "./types";
 
 /**
@@ -96,6 +96,8 @@ export interface AgentContext {
   cases: SupportCase[];
   need: HardshipReason[];
   now: number;
+  /** Published class marks, so class tests count towards the strengths profile. */
+  marks?: Mark[];
   /** Jobs that are closed or already applied for. The companion leaves them out. */
   skip?: string[];
 }
@@ -172,7 +174,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
   const applied = new Set(open.map((c) => c.programmeId));
   const existing = reasons.length ? open.find((c) => c.kind === "hardship") : undefined;
 
-  const matched = matchAll(factsFor(student, now, reasons)).filter((m) => !ctx.skip?.includes(m.programme.id));
+  const matched = matchAll(factsFor(student, now, reasons, ctx.marks)).filter((m) => !ctx.skip?.includes(m.programme.id));
   const aid = matched.find((m) => m.eligible && m.programme.kind === "aid" && reasons.length > 0);
   const newCase = aid && !existing ? draftCase(ctx, aid.programme, reasons, urgent, input.raisedBy ?? "student") : undefined;
   const tag = newCase?.tag ?? existing?.tag ?? `HT-${shortCode(id)}`;
@@ -180,7 +182,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
 
   const lookingUp = reasons.length > 0 || (!found.wants.includes("complaint") && found.wants.some((w) => w !== "career" && w !== "quiz" && w !== "complaint"));
   const matches = matched.filter((m) => m.eligible && m.programme.kind !== "aid" && !applied.has(m.programme.id));
-  const near = matched.filter((m) => m.failed === 1 && m.programme.kind !== "aid" && m.results.some((r) => !r.pass && (r.field === "points" || r.field === "age")));
+  const near = matched.filter((m) => m.failed === 1 && m.programme.kind !== "aid" && m.results.some((r) => !r.pass && (r.field === "strength" || r.field === "age")));
 
   const triageLines: TraceLine[] = [line(`Read the request: “${request}”`)];
   if (input.reading) {
@@ -246,7 +248,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
   } else if (lookingUp) {
     reply = found.wants.includes("job") && !adult
       ? "Verified jobs open at 18. If your family needs income now, tell me what happened and I can ask for a household stipend."
-      : applied.size ? "You have applied for everything you qualify for today. New matches will pop up as your points grow." : "Nothing fits today. The closest options are below, with what each one still needs.";
+      : applied.size ? "You have applied for everything you qualify for today. New matches will pop up as your strengths grow." : "Nothing fits today. The closest options are below, with what each one still needs.";
   } else if (found.wants.length) {
     suggestView = found.wants.includes("complaint") ? "school" : "pathways";
     reply = found.wants.includes("complaint") ? "You can send a complaint in School. It is tracked until you say it is solved, and safety problems go past the school to the district officer." : found.wants.includes("quiz") ? "The quizzes are in Pathways. Each right answer adds Merit Points." : "The career map in Pathways shows each step, the subjects you need and other routes.";
@@ -267,7 +269,7 @@ export function buildApplyRun(programmeId: string, ctx: AgentContext): AgentRun 
   const programme = programmeById(programmeId);
   if (!programme) return undefined;
   if (cases.some((c) => c.studentId === student.id && c.programmeId === programmeId && ACTIVE(c))) return undefined;
-  const match = matchProgramme(programme, factsFor(student, now, need));
+  const match = matchProgramme(programme, factsFor(student, now, need, ctx.marks));
   if (!match.eligible) return undefined;
   const newCase = draftCase(ctx, programme, programme.kind === "aid" ? need : [], false, "student");
   return {

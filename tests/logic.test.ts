@@ -10,11 +10,12 @@ import { gaze } from "@/lib/companion";
 import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@/lib/agent";
 import { impactOf } from "@/lib/impact";
+import { shareable, strengthsOf } from "@/lib/strengths";
 import { cleanReading, hideName, type ModelReading } from "@/lib/reading";
 import { firstBrokenBlock, signRecord, verifyRecord } from "@/lib/crypto";
 import { earnedPoints, factsFor, matchAll, pointBalance } from "@/lib/eligibility";
 import { ageAt, formatNationalId } from "@/lib/format";
-import { averageMark, initialState, reducer, triesUsed, type Action, type AppState } from "@/lib/reducer";
+import { averageMark, initialState, jobBlock, reducer, triesUsed, type Action, type AppState } from "@/lib/reducer";
 import type { WatchEvent } from "@/lib/types";
 import { createJudge, type Observation } from "@/lib/watch";
 
@@ -115,15 +116,15 @@ describe("agent pipeline", () => {
 });
 
 describe("full journey", () => {
-  it("unlocks a new award after a good quiz, and pays a retake only for improvement", () => {
+  it("pays quiz points, and a retake only for improvement, without changing who qualifies", () => {
     const s = play(initialState(NOW), { type: "sign-in", id: "hamza" });
-    expect(ids(s)).toEqual(["district-merit"]);
+    expect(ids(s)).toEqual(["stem-talent", "district-merit"]);
     const three = play(s, { type: "quiz", subject: "physics9", correct: 3, now: NOW });
     expect(pointBalance(three.students.hamza.ledger)).toBe(695 + quizPoints(3, s.pointRules));
-    expect(ids(three)).toContain("stem-talent");
     const five = play(three, { type: "quiz", subject: "physics9", correct: 5, now: NOW + 1 }, { type: "quiz", subject: "physics9", correct: 5, now: NOW + 2 });
     expect(pointBalance(five.students.hamza.ledger)).toBe(695 + quizPoints(5, s.pointRules));
     expect(five.students.hamza.records.filter((r) => r.kind === "quiz")).toHaveLength(1);
+    expect(ids(five)).toEqual(ids(s));
   });
   it("spends points on a reward once, without lowering eligibility", () => {
     const s = play(initialState(NOW), { type: "sign-in", id: "hamza" }, { type: "redeem", rewardId: "stationery", now: NOW }, { type: "redeem", rewardId: "stationery", now: NOW });
@@ -343,7 +344,7 @@ describe("jobs", () => {
     for (const secret of [s.students.ayesha.nationalId, "income", "guardian"]) expect(shared).not.toContain(secret);
   });
   it("goes from a new post to a job offer, with an officer in between", () => {
-    let s = play(start, { type: "sign-in", id: "job-chenab" }, { type: "job-post", days: 14, now: NOW, job: { title: "Helper", place: "Lahore", pay: 20_000, hours: "10 hours", minClass: 12, minPoints: 0, summary: "Help" } });
+    let s = play(start, { type: "sign-in", id: "job-chenab" }, { type: "job-post", days: 14, now: NOW, job: { title: "Helper", place: "Lahore", pay: 20_000, hours: "10 hours", minClass: 12, summary: "Help" } });
     const id = s.jobs[0]!.id;
     s = play(s, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id, now: NOW });
     expect(s.applications).toHaveLength(3);
@@ -529,5 +530,34 @@ describe("who may do what", () => {
     const id = s.applications[0]!.id;
     s = play(s, { type: "application-withdraw", id, now: NOW }, { type: "application-withdraw", id, now: NOW });
     expect(s.applications[0]!.events.filter((e) => e.text === "Withdrawn")).toHaveLength(1);
+  });
+});
+
+describe("strengths profile", () => {
+  const s = initialState(NOW);
+  const level = (id: "hamza" | "ayesha", area: string) => strengthsOf(s.students[id], s.marks).find((x) => x.area === area)!.level;
+  it("reads each area from records, with the proof first", () => {
+    expect([level("hamza", "science"), level("hamza", "digital"), level("hamza", "service")]).toEqual([3, 2, 0]);
+    expect([level("ayesha", "language"), level("ayesha", "service"), level("ayesha", "digital")]).toEqual([3, 2, 0]);
+    expect(strengthsOf(s.students.hamza, s.marks)[0]!.proof[0]).toBe("District Science Fair, second place");
+  });
+  it("never lets points decide a scholarship or a job", () => {
+    const rich = { ...s.students.hamza, ledger: [{ id: "X", label: "Test", detail: "", kind: "grade" as const, points: 1_000_000, at: NOW }, ...s.students.hamza.ledger] };
+    const eligible = (st: typeof rich) => matchAll(factsFor(st, NOW, [], s.marks)).filter((m) => m.eligible).map((m) => m.programme.id);
+    expect(eligible(rich)).toEqual(eligible(s.students.hamza));
+    for (const p of PROGRAMMES) expect(p.rules.some((r) => (r.field as string) === "points")).toBe(false);
+  });
+  it("asks for a strength the job names, and shows the near miss", () => {
+    const urdu = { ...s.jobs.find((j) => j.id === "tester-job")!, strength: "digital" as const };
+    expect(jobBlock(s.students.ayesha, urdu, NOW, s.marks)).toBe("Needs Digital skills: Strong");
+    const near = matchAll(factsFor(s.students.ayesha, NOW, [], s.marks)).find((m) => m.programme.id === "stem-talent")!;
+    expect(near.results.find((r) => !r.pass)).toMatchObject({ label: "Science and Maths", needed: "Standout or more", actual: "Strong" });
+  });
+  it("shows employers only Strong areas", () => {
+    const shared = shareable(s.students.ayesha, s.marks);
+    expect(shared).toContain("Languages and speaking: Standout");
+    expect(shared.some((x) => x.startsWith("Digital skills"))).toBe(false);
+    const applied = play({ ...s, studentId: "ayesha" }, { type: "sign-in", id: "ayesha" }, { type: "job-apply", id: "tester-job", now: NOW });
+    expect(applied.applications[0]!.strengths).toEqual(shared);
   });
 });

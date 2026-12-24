@@ -7,7 +7,8 @@ import { maskRequest, runDone } from "./agent";
 import { appendBlock } from "./crypto";
 import { assess, dueAfter, issueOf, URGENCY } from "./complaints";
 import { MAX_FILES } from "./evidence";
-import { earnedPoints, pointBalance } from "./eligibility";
+import { pointBalance } from "./eligibility";
+import { LEVELS, levelsOf, shareable, STRENGTHS, STRONG } from "./strengths";
 import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
@@ -126,7 +127,7 @@ export type Action =
   | { type: "rule-set"; rule: PointRuleId; points: number }
   | { type: "reward-set"; id: string; change: Partial<Pick<Reward, "cost" | "stock" | "open">> }
   | { type: "employer-set"; id: EmployerId; status: Employer["status"] }
-  | { type: "job-post"; job: Pick<Job, "title" | "place" | "pay" | "hours" | "minClass" | "minPoints" | "summary">; days: number; now: number }
+  | { type: "job-post"; job: Pick<Job, "title" | "place" | "pay" | "hours" | "minClass" | "strength" | "summary">; days: number; now: number }
   | { type: "job-decide"; id: string; open: boolean }
   | { type: "job-close"; id: string }
   | { type: "job-apply"; id: string; now: number }
@@ -318,13 +319,13 @@ export function rewardBlock(state: World, student: Student, reward: Reward, now:
   return missing > 0 ? `${formatNumber(missing)} points to go` : undefined;
 }
 
-/** Why a student can't apply for a job, or nothing when they can. */
-export function jobBlock(student: Student, job: Job, now: number): string | undefined {
+/** Why a student can't apply for a job, or nothing when they can. Points never decide it; a strength the job names can. */
+export function jobBlock(student: Student, job: Job, now: number, marks: Mark[] = []): string | undefined {
   if (job.status !== "open" || job.closesAt < now) return "Closed";
   if (ageAt(student.dateOfBirth, now) < MIN_JOB_AGE) return `Opens at age ${MIN_JOB_AGE}`;
   if (student.classLevel < job.minClass) return `Needs class ${job.minClass}`;
-  const missing = job.minPoints - earnedPoints(student.ledger);
-  return missing > 0 ? `${formatNumber(missing)} points to go` : undefined;
+  if (job.strength && levelsOf(student, marks)[job.strength] < STRONG) return `Needs ${STRENGTHS[job.strength].label}: ${LEVELS[STRONG]}`;
+  return undefined;
 }
 
 export const schoolOf = (state: AppState) => SCHOOLS[mySchool(state)];
@@ -505,10 +506,10 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "job-apply": {
       const job = state.jobs.find((j) => j.id === action.id);
-      if (!job || jobBlock(student, job, action.now) || state.applications.some((a) => a.jobId === job.id && a.studentId === student.id && a.status !== "withdrawn")) return state;
+      if (!job || jobBlock(student, job, action.now, state.marks) || state.applications.some((a) => a.jobId === job.id && a.studentId === student.id && a.status !== "withdrawn")) return state;
       const application: JobApplication = {
         id: `JA-${310 + state.applications.length}`, jobId: job.id, studentId: student.id, name: student.name, classLabel: student.classLabel,
-        average: averageMark(state.marks, student.id) ?? 0, points: earnedPoints(student.ledger),
+        average: averageMark(state.marks, student.id) ?? 0, strengths: shareable(student, state.marks),
         records: student.records.filter((x) => x.kind !== "attendance").map((x) => (x.percent === undefined ? x.title : `${x.title}, ${x.percent}%`)),
         status: "sent", at: action.now, events: [event(action.now, "Student", "Applied with the Verified CV")],
       };
