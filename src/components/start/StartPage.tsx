@@ -24,6 +24,7 @@ export function StartPage() {
           <motion.div variants={rise} className="flex items-center gap-4"><Logo className="size-14" /><h1 className="text-[40px] leading-none font-extrabold sm:text-6xl">EduEase</h1></motion.div>
           <motion.p variants={rise} className="mt-5 max-w-2xl text-lg text-soft">One app for the whole school system, with five roles: student, school, government, NGO and employer. Tap a person to open their role with the login filled in.</motion.p>
           <motion.p variants={rise} className="glass mt-6 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-3xl px-5 py-3.5 text-[15px]"><KeyRound size={18} className="text-leaf" aria-hidden /> Password for every demo login: <strong className="font-mono">{DEMO_PASSWORD}</strong></motion.p>
+          <motion.p variants={rise} className="mt-4 max-w-2xl text-[15px] text-soft"><strong className="text-ink">Working today:</strong> every screen here, signed records, the AI reading of messages, on-device face blurring and quiz supervision, and all the rules. <strong className="text-ink">Simulated:</strong> links to NADRA, boards and payments, and sign-in checked on a server. All people and amounts are invented.</motion.p>
         </Stagger>
         <Stagger className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-6">
           {ORDER.map((portal, i) => {
