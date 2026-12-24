@@ -1,7 +1,27 @@
 {
-  "shell": { "skip": "Skip to content", "logout": "Log out", "menu": "Main menu", "demo": "Demo. All people, schools and money schemes here are invented." },
-  "nav": { "profile": "Profile", "quizzes": "Quizzes", "careers": "Careers", "funding": "Funding", "help": "Help", "students": "Students", "checks": "Checks", "applications": "Applications", "helpRequests": "Help", "audit": "Log" },
-  "status": { "pending": "Waiting for check", "approved": "Approved", "rejected": "Rejected" },
+  "shell": {
+    "skip": "Skip to content",
+    "logout": "Log out",
+    "menu": "Main menu",
+    "demo": "Demo. All people, schools and money schemes here are invented."
+  },
+  "nav": {
+    "profile": "Profile",
+    "quizzes": "Quizzes",
+    "careers": "Careers",
+    "funding": "Funding",
+    "help": "Help",
+    "students": "Students",
+    "checks": "Checks",
+    "applications": "Applications",
+    "helpRequests": "Help",
+    "audit": "Log"
+  },
+  "status": {
+    "pending": "Waiting for check",
+    "approved": "Approved",
+    "rejected": "Rejected"
+  },
   "errors": {
     "badLogin": "The email or password is wrong.",
     "tooManyTries": "Too many wrong tries. Wait 15 minutes and try again.",
@@ -36,17 +56,33 @@
     "title": "From school to a first job, one step at a time",
     "intro": "See your results, find what to practise, explore careers and apply for support.",
     "demoTitle": "Try the demo",
-    "demo": { "student": "Student, class 6", "student2": "Student, class 10", "teacher": "Teacher", "admin": "Government admin" },
-    "loginTitle": "Log in", "email": "Email", "password": "Password", "login": "Log in",
-    "newTeacher": "New teacher or school?", "register": "Register here"
+    "demo": {
+      "student": "Student, class 6",
+      "student2": "Student, class 10",
+      "teacher": "Teacher",
+      "admin": "Government admin"
+    },
+    "loginTitle": "Log in",
+    "email": "Email",
+    "password": "Password",
+    "login": "Log in",
+    "newTeacher": "New teacher or school?",
+    "register": "Register here"
   },
   "register": {
     "title": "Register as a teacher",
     "intro": "An admin checks every teacher and school. Until then you cannot see any student.",
-    "name": "Your full name", "email": "Email", "password": "Password (8 characters or more)",
-    "school": "Your school", "choose": "Choose a school", "newSchool": "My school is not in the list",
-    "newSchoolDetails": "Only if your school is not in the list", "schoolName": "School name",
-    "registrationNo": "Registration number", "district": "District", "submit": "Register"
+    "name": "Your full name",
+    "email": "Email",
+    "password": "Password (8 characters or more)",
+    "school": "Your school",
+    "choose": "Choose a school",
+    "newSchool": "My school is not in the list",
+    "newSchoolDetails": "Only if your school is not in the list",
+    "schoolName": "School name",
+    "registrationNo": "Registration number",
+    "district": "District",
+    "submit": "Register"
   },
   "consent": {
     "title": "Your permission for {student}",
@@ -60,24 +96,69 @@
     "change": "You can change your mind at any time. Ask for a new link from the profile page.",
     "income": "Family income each month, in rupees (optional)",
     "incomeHelp": "Some schemes need this. Leave it empty to keep it as it is.",
-    "agree": "I agree", "refuse": "I do not agree",
+    "agree": "I agree",
+    "refuse": "I do not agree",
     "expires": "This link works once, until {date}.",
-    "invalidTitle": "This link does not work", "invalid": "It has been used or is too old. Ask for a new one from the student's profile page.",
-    "doneYesTitle": "Thank you. Your permission is saved.", "doneYes": "You can change your mind at any time with a new link.",
-    "doneNoTitle": "Your answer is saved.", "doneNo": "No application can be made. You can change your mind at any time with a new link."
+    "invalidTitle": "This link does not work",
+    "invalid": "It has been used or is too old. Ask for a new one from the student's profile page.",
+    "doneYesTitle": "Thank you. Your permission is saved.",
+    "doneYes": "You can change your mind at any time with a new link.",
+    "doneNoTitle": "Your answer is saved.",
+    "doneNo": "No application can be made. You can change your mind at any time with a new link."
   },
   "consentCard": {
     "title": "Guardian's permission",
-    "state": { "none": "Not given yet", "granted": "Given", "refused": "Not given" },
+    "state": {
+      "none": "Not given yet",
+      "granted": "Given",
+      "refused": "Not given"
+    },
     "text": {
       "none": "{guardian} must agree before you can apply for scholarships or loans.",
       "granted": "{guardian} has agreed. You can apply for scholarships and loans.",
       "refused": "{guardian} has not agreed. You can still use quizzes and careers."
     },
-    "ask": "Ask for permission", "askAgain": "Send a new link to change it",
+    "ask": "Ask for permission",
+    "askAgain": "Send a new link to change it",
     "waiting": "A link is waiting for an answer.",
     "linkDemo": "In a real service this link goes to {guardian} by SMS, and you would not see it.",
     "openLink": "Open the link as the guardian"
   },
-  "profile": { "classLevel": "Class {level}" }
+  "profile": {
+    "classLevel": "Class {level}",
+    "latest": "Latest results",
+    "average": "Average of all subjects",
+    "bySubject": "Marks by subject",
+    "progress": "Progress over time",
+    "progressHelp": "Average mark in each term",
+    "termLong": "Class {classLevel}, {year}, term {term}",
+    "termShort": "{year} T{term}",
+    "noResults": "No checked results yet. Results appear here after an admin approves them.",
+    "certificates": "Certificates",
+    "noCertificates": "No certificates yet.",
+    "allResults": "All results ({count})",
+    "onlyApproved": "The averages and charts count approved results only."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist, or you are not allowed to see it.",
+    "home": "Go to my home page"
+  },
+  "teacher": {
+    "title": "My students",
+    "none": "No students at your school yet.",
+    "notVerified": "An admin is checking your account and school. You will see your students once both are approved.",
+    "addResult": "Add a result",
+    "subject": "Subject",
+    "class": "Class",
+    "year": "Year",
+    "term": "Term",
+    "marks": "Marks",
+    "total": "Out of",
+    "sendForCheck": "Send to be checked",
+    "addCertificate": "Add a certificate",
+    "certTitle": "What is it for?",
+    "issuer": "Given by",
+    "issuedOn": "Date given"
+  }
 }
