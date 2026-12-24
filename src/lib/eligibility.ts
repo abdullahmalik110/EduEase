@@ -1,29 +1,80 @@
-import type { L10n, RuleCheck, RuleField, RuleOp, RuleValue } from "@/db/schema";
+import { PROGRAMMES, REASONS } from "@/data/mockData";
+import { ageAt, formatNumber, formatPkr } from "./format";
+import type { HardshipReason, MatchResult, PointEntry, Programme, Rule, RuleField, RuleResult, Student } from "./types";
 
-/** What is known about a student. null means we do not know, which is never treated as a "no". */
-export type Facts = Record<RuleField, number | string | boolean | null>;
-export type Rule = { field: RuleField; op: RuleOp; value: RuleValue; label: L10n };
-export type Verdict = "eligible" | "not_eligible" | "missing";
+export interface Facts {
+  classLevel: number;
+  score: number;
+  science: number;
+  points: number;
+  attendance: number;
+  age: number;
+  income: number;
+  need: HardshipReason[];
+}
 
-function passes(op: RuleOp, actual: number | string | boolean, wanted: RuleValue): boolean {
-  switch (op) {
-    case "gte":
-      return Number(actual) >= Number(wanted);
-    case "lte":
-      return Number(actual) <= Number(wanted);
-    case "eq":
-      return actual === wanted;
-    case "in":
-      return Array.isArray(wanted) && wanted.includes(actual as number | string);
+/** Points ever earned. Spending points on rewards never lowers a student's eligibility. */
+export const earnedPoints = (ledger: PointEntry[]) => ledger.reduce((sum, e) => sum + Math.max(0, e.points), 0);
+export const pointBalance = (ledger: PointEntry[]) => ledger.reduce((sum, e) => sum + e.points, 0);
+
+export function latestScore(student: Student) {
+  const exams = student.records.filter((r) => r.kind === "exam" && r.percent !== undefined);
+  return exams.sort((a, b) => b.issuedAt - a.issuedAt)[0]?.percent ?? 0;
+}
+
+export const factsFor = (student: Student, now: number, need: HardshipReason[] = []): Facts => ({
+  classLevel: student.classLevel,
+  score: latestScore(student),
+  science: student.sciencePercent,
+  points: earnedPoints(student.ledger),
+  attendance: student.attendance,
+  age: ageAt(student.dateOfBirth, now),
+  income: student.incomeMonthly,
+  need,
+});
+
+const FIELDS: Record<RuleField, { label: string; show: (n: number) => string }> = {
+  classLevel: { label: "Class", show: String },
+  score: { label: "Latest result", show: (n) => `${n}%` },
+  science: { label: "Science marks", show: (n) => `${n}%` },
+  points: { label: "Merit Points", show: formatNumber },
+  attendance: { label: "Attendance", show: (n) => `${n}%` },
+  age: { label: "Age", show: String },
+  income: { label: "Family income", show: (n) => `${formatPkr(n)} a month` },
+  need: { label: "Support need", show: String },
+};
+
+export function checkRule(rule: Rule, facts: Facts): RuleResult {
+  const { label, show } = FIELDS[rule.field];
+  if (rule.field === "need") {
+    const accepted = rule.value as HardshipReason[];
+    const pass = facts.need.some((n) => accepted.includes(n));
+    return {
+      field: rule.field, label, pass,
+      needed: accepted.map((r) => REASONS[r].label.toLowerCase()).join(", or "),
+      actual: pass ? "Shared privately" : "Not shared",
+    };
   }
+  const actual = facts[rule.field];
+  const base = { field: rule.field, label, actual: show(actual) };
+  if (rule.op === "between") {
+    const [low, high] = rule.value as [number, number];
+    return { ...base, needed: `${show(low)} to ${high}`, pass: actual >= low && actual <= high };
+  }
+  const limit = rule.value as number;
+  return rule.op === "min"
+    ? { ...base, needed: `${show(limit)} or more`, pass: actual >= limit }
+    : { ...base, needed: `${show(limit)} or less`, pass: actual <= limit };
 }
 
-/** Plain rules, no AI. Every rule is reported, so the student sees all reasons and not only the first. */
-export function checkRules(rules: Rule[], facts: Facts): { verdict: Verdict; checks: RuleCheck[] } {
-  const checks = rules.map(({ field, op, value, label }): RuleCheck => {
-    const actual = facts[field];
-    return { field, label, actual, outcome: actual === null ? "missing" : passes(op, actual, value) ? "met" : "not_met" };
-  });
-  const verdict = checks.some((c) => c.outcome === "not_met") ? "not_eligible" : checks.some((c) => c.outcome === "missing") ? "missing" : "eligible";
-  return { verdict, checks };
+export function matchProgramme(programme: Programme, facts: Facts): MatchResult {
+  const results = programme.rules.map((r) => checkRule(r, facts));
+  const failed = results.filter((r) => !r.pass).length;
+  return { programme, results, failed, eligible: failed === 0 };
 }
+
+/** Eligible first, then the nearest misses, then by priority. The same facts always give the same order. */
+export const matchAll = (facts: Facts): MatchResult[] =>
+  PROGRAMMES.map((p) => matchProgramme(p, facts)).sort(
+    (a, b) => a.failed - b.failed || b.programme.priority - a.programme.priority,
+  );

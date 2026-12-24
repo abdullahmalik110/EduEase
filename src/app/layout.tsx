@@ -1,24 +1,20 @@
-import type { Metadata, Viewport } from "next";
-import { getLocale } from "next-intl/server";
-import type { ReactNode } from "react";
-import { Shell } from "@/components/shell";
-import { direction, type Locale } from "@/lib/l10n";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "EduEase",
-  description: "Follows a student from early school to a first job. Demo with invented data.",
-  robots: { index: false },
+  description: "One verified passport for every student in Punjab, from class 1 to a first job. HackX 2026 prototype with invented data.",
 };
-export const viewport: Viewport = { themeColor: "#07402f" };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const locale = (await getLocale()) as Locale;
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F6F8FC" };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang={locale} dir={direction(locale)}>
-      <body>
-        <Shell>{children}</Shell>
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

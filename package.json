@@ -1,42 +1,36 @@
 {
   "name": "eduease",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=20.9"
   },
   "scripts": {
-    "dev": "npm run db:ensure && next dev",
+    "dev": "next dev",
     "build": "next build",
-    "start": "npm run db:ensure && next start",
-    "db:ensure": "tsx src/db/reset.ts --if-missing",
-    "db:reset": "tsx src/db/reset.ts",
-    "db:generate": "drizzle-kit generate",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
-    "better-sqlite3": "^13.2.0",
-    "drizzle-orm": "^0.45.4",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
     "next": "^16.5.3",
-    "next-intl": "^4.17.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "drizzle-kit": "^0.31.11",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  },
-  "type": "module"
+  }
 }
