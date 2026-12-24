@@ -8,8 +8,8 @@ import { getActor } from "@/server/session";
 import { NavLink } from "./nav-link";
 
 const NAV = {
-  student: [["/student", "profile"], ["/student/quizzes", "quizzes"], ["/student/careers", "careers"], ["/student/funding", "funding"], ["/help", "help"]],
-  teacher: [["/teacher", "students"], ["/student/careers", "careers"], ["/help", "help"]],
+  student: [["/student", "profile"], ["/student/quizzes", "quizzes"], ["/careers", "careers"], ["/student/funding", "funding"], ["/help", "help"]],
+  teacher: [["/teacher", "students"], ["/careers", "careers"], ["/help", "help"]],
   admin: [["/admin", "checks"], ["/admin/applications", "applications"], ["/admin/help", "helpRequests"], ["/admin/audit", "audit"]],
 } as const satisfies Record<Role, readonly (readonly [string, string])[]>;
 

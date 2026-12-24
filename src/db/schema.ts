@@ -246,7 +246,8 @@ export const eligibilityRules = sqliteTable("eligibility_rules", {
   label: l10n("label").notNull(),
 });
 
-export type RuleSnapshot = { label: L10n; outcome: "met" | "not_met" | "missing"; actual: string | null };
+/** One rule as checked for one student, with the value that decided it. */
+export type RuleCheck = { field: RuleField; label: L10n; outcome: "met" | "not_met" | "missing"; actual: RuleValue | null };
 
 export const applications = sqliteTable(
   "applications",
@@ -256,7 +257,7 @@ export const applications = sqliteTable(
     studentId: integer("student_id").notNull().references(() => students.id),
     statement: text("statement").notNull(),
     /** The rule check as it stood when the student applied. */
-    snapshot: text("snapshot", { mode: "json" }).$type<RuleSnapshot[]>().notNull(),
+    snapshot: text("snapshot", { mode: "json" }).$type<RuleCheck[]>().notNull(),
     status: reviewStatus(),
     decidedBy: integer("decided_by").references(() => users.id),
     decisionReason: text("decision_reason"),

@@ -8,7 +8,9 @@ type Q = [prompt: Text, options: Text[], correct: number, why: Text];
 type Topic = { code: string; name: Text; practice: Text; questions: Q[] };
 
 /** A plain string is the same in both languages, such as a number or a word being tested. */
-const l10n = (t: Text): L10n => (typeof t === "string" ? { en: t, ur: t } : { en: t[0], ur: t[1] });
+const l10n = (t: Text): L10n => (typeof t === "string" ? { en: t, ur: t } : { en: t[0], ur: keepSums(t[1]) });
+/** Sums and temperatures read left to right even inside Urdu, so wrap them in direction marks. */
+const keepSums = (ur: string) => ur.replace(/−?\d(?:[\d\s+−×÷=/.]*\d)?(?:°C)?/g, (sum) => `\u2066${sum}\u2069`);
 
 const PASSAGE = "“Hina waters her plants every morning before school. On Sunday she forgot. By evening the leaves were drooping.”";
 

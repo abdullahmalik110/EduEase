@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { DB } from "@/db";
-import { consents, guardians, students, users } from "@/db/schema";
+import { applications, consents, guardians, students, users } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { audit } from "./audit";
 import { newToken, sha256, type StudentActor } from "./auth";
@@ -65,6 +65,15 @@ export function consentByToken(db: DB, token: string) {
   return row;
 }
 
+/** Removes the income everywhere, including the copies kept with past applications. */
+function forgetIncome(db: DB, studentId: number) {
+  db.update(students).set({ familyIncome: null }).where(eq(students.id, studentId)).run();
+  for (const a of db.select().from(applications).where(eq(applications.studentId, studentId)).all()) {
+    const snapshot = a.snapshot.map((r) => (r.field === "familyIncome" ? { ...r, actual: null } : r));
+    db.update(applications).set({ snapshot }).where(eq(applications.id, a.id)).run();
+  }
+}
+
 /** Income is optional and only stored when the guardian agrees. */
 export function answerConsent(db: DB, token: string, agree: boolean, familyIncome: number | null) {
   if (familyIncome !== null && (!Number.isInteger(familyIncome) || familyIncome < 0 || familyIncome > 100_000_000))
@@ -76,7 +85,7 @@ export function answerConsent(db: DB, token: string, agree: boolean, familyIncom
       .set({ status: agree ? "granted" : "refused", decidedAt: new Date(), tokenHash: null })
       .where(eq(consents.id, row.consent.id))
       .run();
-    if (!agree) tx.update(students).set({ familyIncome: null }).where(eq(students.id, row.consent.studentId)).run();
+    if (!agree) forgetIncome(tx as unknown as DB, row.consent.studentId);
     else if (familyIncome !== null)
       tx.update(students).set({ familyIncome }).where(eq(students.id, row.consent.studentId)).run();
     audit(tx, {

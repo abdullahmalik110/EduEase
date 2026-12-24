@@ -49,6 +49,7 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
           {t("newTeacher")} <Link className="link" href="/register">{t("register")}</Link>
         </p>
       </section>
+      <p><Link className="link" href="/careers">{t("careers")}</Link></p>
     </>
   );
 }

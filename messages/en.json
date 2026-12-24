@@ -67,7 +67,8 @@
     "password": "Password",
     "login": "Log in",
     "newTeacher": "New teacher or school?",
-    "register": "Register here"
+    "register": "Register here",
+    "careers": "See career paths without logging in"
   },
   "register": {
     "title": "Register as a teacher",
@@ -192,5 +193,92 @@
     "correct": "Right answer:",
     "again": "Take this quiz again",
     "back": "All quizzes"
+  },
+  "careers": {
+    "title": "Career paths",
+    "intro": "See what each choice leads to. No choice is wrong, and many paths join up again later.",
+    "canLead": "Can lead to:",
+    "rulesChange": "Admission rules change. Ask your school or board before you decide. Checked on {date} against:",
+    "back": "All career paths",
+    "duration": "How long",
+    "needs": "What you need",
+    "next": "Where it can lead",
+    "before": "Ways to get here"
+  },
+  "funding": {
+    "title": "Scholarships and loans",
+    "intro": "Schemes you can apply for come first. Open one to see the rules and how you match them.",
+    "scholarship": "Scholarship",
+    "loan": "Loan",
+    "verdict": {
+      "eligible": "You can apply",
+      "missing": "Something is missing",
+      "not_eligible": "Not a match now"
+    },
+    "applyBy": "Apply by {date}",
+    "closed": "Closed",
+    "back": "All schemes",
+    "yours": "Your application",
+    "status": {
+      "pending": "A person will read it and decide. No computer makes this decision.",
+      "approved": "A person approved your application.",
+      "rejected": "A person decided not to approve it this time."
+    },
+    "reason": "Their reason:",
+    "why": {
+      "eligible": "Why you can apply",
+      "missing": "What is missing",
+      "not_eligible": "Why you cannot apply now"
+    },
+    "rulesOnly": "This check uses only the rules above. AI is not used.",
+    "consentTitle": "Your guardian must agree first",
+    "consentText": "Children need a guardian's permission to apply. Your guardian can also add the family income there.",
+    "consentLink": "Ask my guardian",
+    "apply": "Apply",
+    "statement": "Why do you need this support?",
+    "statementHelp": "A few sentences are enough. Your checked results are added for you.",
+    "send": "Send my application"
+  },
+  "rules": {
+    "missing": {
+      "average": "No checked results yet.",
+      "classLevel": "Your class is not on record.",
+      "familyIncome": "Your guardian has not given the family income.",
+      "gender": "This is not on record.",
+      "province": "This is not on record.",
+      "schoolVerified": "This is not on record."
+    },
+    "on": {
+      "average": "The average is {value}.",
+      "familyIncome": "The income given is {value}.",
+      "girl": "Girl",
+      "boy": "Boy",
+      "schoolYes": "The school is verified.",
+      "schoolNo": "The school is still being checked."
+    },
+    "outcome": {
+      "met": "Met",
+      "not_met": "Not met",
+      "missing": "Missing"
+    }
+  },
+  "adminApps": {
+    "title": "Applications",
+    "waiting": "Waiting for a decision ({count})",
+    "none": "Nothing is waiting.",
+    "decided": "Decided",
+    "back": "All applications",
+    "sent": "Sent {date}",
+    "noConsent": "The guardian has taken back permission, so the details are hidden and this cannot be approved.",
+    "statement": "What the student wrote",
+    "rules": "Rules when the student applied",
+    "changed": "The student's record has changed and no longer meets every rule. Check before you decide.",
+    "scores": "Latest checked results",
+    "decision": "Decision"
+  },
+  "decide": {
+    "reason": "Your reason (the person affected will see it, and it is logged)",
+    "approve": "Approve",
+    "reject": "Reject"
   }
 }
