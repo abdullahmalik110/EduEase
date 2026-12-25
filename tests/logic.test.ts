@@ -8,6 +8,7 @@ import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
 import { assess, issuesOf, sameIssue } from "@/lib/complaints";
 import { gaze } from "@/lib/companion";
 import { fieldOfStop, routeThrough, throughStop, treeForField, treeFromStop } from "@/lib/careers";
+import { layoutTree, onRoute, opensFor } from "@/lib/careerLayout";
 import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@/lib/agent";
 import { impactOf } from "@/lib/impact";
 import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insights";
@@ -288,6 +289,23 @@ describe("career tree", () => {
     expect(routeThrough(treeFromStop("premed"), "ai-eng", "sci-bio")).toEqual(["premed", "bscs", "ai-eng"]);
     expect(fieldOfStop("doctor")).toBe("health");
     expect(fieldOfStop("bscs")).toBe("computing");
+  });
+  it("lays the tree out with no crossing lines, folded except along the route", () => {
+    const tree = treeFromStop("sci-bio", false);
+    const path = ["sci-bio", "premed", "mbbs", "doctor"];
+    const { items, lines } = layoutTree(tree, new Set(opensFor(path)));
+    expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
+    // Each stop's children sit in a block of rows of their own, so the trunks of two stops never overlap.
+    const spans = new Map<string, [number, number]>();
+    const row = new Map(items.map((i) => [i.key, i.row]));
+    for (const l of lines) { const s = spans.get(l.from) ?? [Infinity, -Infinity]; spans.set(l.from, [Math.min(s[0], row.get(l.to)!), Math.max(s[1], row.get(l.to)!)]); }
+    const byColumn = new Map<number, [number, number][]>();
+    for (const [key, span] of spans) { const c = items.find((i) => i.key === key)!.column; byColumn.set(c, [...(byColumn.get(c) ?? []), span]); }
+    for (const list of byColumn.values()) { list.sort((a, b) => a[0] - b[0]); list.slice(1).forEach((s, i) => expect(s[0]).toBeGreaterThan(list[i]![1])); }
+    expect(items.find((i) => i.key === "sci-bio/premed/mbbs/careers")?.careers).toEqual(["doctor"]);
+    expect(items.find((i) => i.key === "sci-bio/ics")?.folded).toBeGreaterThan(0);
+    expect(onRoute(items.find((i) => i.key === "sci-bio/premed")!, path)).toBe(true);
+    expect(onRoute(items.find((i) => i.key === "sci-bio/ics")!, path)).toBe(false);
   });
 });
 

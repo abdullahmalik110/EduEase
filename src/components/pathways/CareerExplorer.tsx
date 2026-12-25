@@ -25,6 +25,8 @@ export function CareerExplorer() {
   const [fieldId, setFieldId] = useState<FieldId>(student.goalId);
   const [fromId, setFromId] = useState(student.stopId);
   const [picked, setPicked] = useState<string>();
+  /** The route of the stop that was tapped in the tree, so the same branch stays lit. */
+  const [chosen, setChosen] = useState<string[]>();
   const [sheet, setSheet] = useState(false);
   const [switches, setSwitches] = useState(false);
   const [query, setQuery] = useState("");
@@ -33,7 +35,18 @@ export function CareerExplorer() {
   const tree = useMemo(() => (mode === "field" ? treeForField(fieldId, switches) : treeFromStop(fromId, switches)), [mode, fieldId, fromId, switches]);
   const inTree = (id?: string) => !!id && tree.columns.some((c) => c.includes(id));
   const selectedId = inTree(picked) ? picked! : mode === "field" ? field.ends.find(inTree) ?? field.ends[0]! : fromId;
-  const path = useMemo(() => (inTree(selectedId) ? routeThrough(tree, selectedId, student.stopId) : []), [tree, selectedId, student.stopId]);
+  const path = useMemo(() => {
+    const roots = tree.columns.find((c) => c.length > 0) ?? [];
+    const joined = (route: string[]) => roots.includes(route[0]!) && route.slice(1).every((to, i) => tree.routes.some((r) => r.from === route[i] && r.to === to));
+    // Carries a route on from its last stop to a career.
+    const onward = (route: string[]) => { const last = route.at(-1)!; const all = routeThrough(tree, last); return [...route, ...all.slice(all.indexOf(last) + 1)]; };
+    if (picked && inTree(picked) && chosen?.at(-1) === picked && joined(chosen)) return onward(chosen);
+    if (picked && inTree(picked)) return routeThrough(tree, picked, student.stopId);
+    // Nothing tapped yet: the route to the student's goal, if this tree has it.
+    const goal = FIELDS.find((f) => f.id === student.goalId)!.ends.find(inTree);
+    const target = mode === "field" ? selectedId : goal ?? fromId;
+    return inTree(target) ? routeThrough(tree, target, student.stopId) : [];
+  }, [tree, picked, chosen, selectedId, mode, fromId, student.stopId, student.goalId]);
   const found = query.trim().length > 1 ? FINDABLE.filter((s) => `${s.title} ${s.note}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6) : [];
   const jump = (id: string) => {
     setMode("field"); setFieldId(fieldOfStop(id)); setQuery("");
@@ -42,8 +55,9 @@ export function CareerExplorer() {
     show(id);
   };
 
-  const show = (id: string) => {
+  const show = (id: string, route?: string[]) => {
     setPicked(id);
+    setChosen(route);
     // Wide screens show the details beside the tree. Small ones open them on top.
     if (!window.matchMedia("(min-width: 1024px)").matches) setSheet(true);
   };
@@ -94,7 +108,7 @@ export function CareerExplorer() {
             return (
               <li key={id} className="flex items-center gap-1.5">
                 {i > 0 && <ArrowRight size={15} style={{ color: PATH_COLOR }} aria-hidden />}
-                <button type="button" onClick={() => show(id)} className={`glass-inset flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${id === selectedId ? "ring-2 ring-[#e07b1f]" : ""}`}>
+                <button type="button" onClick={() => show(id, path.slice(0, i + 1))} className={`glass-inset flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${id === selectedId ? "ring-2 ring-[#e07b1f]" : ""}`}>
                   {id === student.stopId && <MapPin size={13} aria-hidden />}{s.title}
                   {how === "test" && <span className="rounded-full bg-sky-tint px-1.5 text-[10px] font-extrabold text-[#1f78c1]">Test</span>}
                   {how === "switch" && <span className="rounded-full bg-lilac px-1.5 text-[10px] font-extrabold text-iris">Extra step</span>}
