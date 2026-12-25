@@ -267,6 +267,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
     replyUr = "میں صرف پڑھائی، وظائف، داخلوں، کیریئر اور EduEase کے استعمال میں مدد کر سکتا ہوں۔ ان میں سے کسی کے بارے میں پوچھیں۔";
   } else if (lookingUp && matches.length) {
     const n = matches.length;
+    suggestView = "programmes";
     reply = `You qualify for ${n} ${n === 1 ? "programme" : "programmes"} right now. Tap apply and I'll fill the form from your Verified CV.`;
     replyUr = `آپ ابھی ${n} ${n === 1 ? "پروگرام" : "پروگراموں"} کے اہل ہیں۔ اپلائی دبائیں، فارم آپ کے تصدیق شدہ سی وی سے خود بھر جائے گا۔`;
   } else if (lookingUp) {

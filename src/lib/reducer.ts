@@ -26,7 +26,7 @@ export interface Toast {
   detail?: string;
 }
 
-export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "support", "settings"];
+export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "programmes", "support", "settings"];
 export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes", "concerns", "feedback", "settings"];
 export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding", "settings"];
 export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger", "settings"];

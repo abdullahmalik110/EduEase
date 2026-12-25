@@ -65,7 +65,7 @@ export function SettingsView() {
             <Switch id="set-strengths" Icon={Eye} label="Show my strengths to employers" on={prefs.shareStrengths} onChange={() => dispatch({ type: "prefs", patch: { shareStrengths: !prefs.shareStrengths } })}
               note={prefs.shareStrengths ? t("Employers you apply to see your Strong and Standout areas.") : t("Employers see your verified records only.")} />
             <Switch id="set-popups" Icon={Bell} label="Pop up new matches" on={prefs.popups} onChange={() => dispatch({ type: "prefs", patch: { popups: !prefs.popups } })}
-              note={prefs.popups ? t("A scholarship or job you qualify for pops up by itself.") : t("Matches wait in Ask AI and Pathways.")} />
+              note={prefs.popups ? t("A scholarship or job you qualify for pops up by itself.") : t("Matches wait in Programs and Pathways.")} />
           </div>
           <PhoneCheck />
         </Glass>

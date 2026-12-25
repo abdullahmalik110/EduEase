@@ -24,8 +24,8 @@ export function Dock() {
   const shown = fits ? views : views.slice(0, 4);
   const rest = fits ? [] : views.slice(4);
   const open = (view: ViewId) => { dispatch({ type: "view", view }); setMore(false); };
-  const width = views.length > 6 && fits ? "w-[13vw] max-w-[5.5rem] sm:w-[5.5rem]" : views.length > 5 && fits ? "w-[15vw] max-w-24 sm:w-24" : "w-[18.2vw] max-w-28 sm:w-28";
-  const look = (active: boolean) => `relative flex min-h-14 ${width} flex-col items-center justify-center gap-0.5 rounded-full text-[11px] min-[400px]:text-xs font-semibold transition-colors ${active ? "text-white" : "text-soft hover:text-ink"}`;
+  const width = views.length > 7 && fits ? "w-[11.5vw] max-w-[5.25rem] sm:w-[5.25rem]" : views.length > 6 && fits ? "w-[13vw] max-w-[5.5rem] sm:w-[5.5rem]" : views.length > 5 && fits ? "w-[15vw] max-w-24 sm:w-24" : "w-[18.2vw] max-w-28 sm:w-28";
+  const look = (active: boolean) => `relative flex min-h-14 ${width} flex-col items-center justify-center gap-0.5 rounded-full ${views.length > 7 ? "text-[9px] min-[380px]:text-[10px] min-[420px]:text-[11px]" : "text-[11px] min-[400px]:text-xs"} font-semibold transition-colors ${active ? "text-white" : "text-soft hover:text-ink"}`;
   const bubble = <motion.span layoutId="dock-bubble" transition={GLIDE} className="liquid-leaf absolute inset-0 rounded-full" />;
   return (
     <nav aria-label="Main" className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] ${portal === "student" ? "" : "lg:hidden"}`}>

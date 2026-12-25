@@ -1,4 +1,4 @@
-export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "support" | "settings";
+export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "programmes" | "support" | "settings";
 export type StaffView = "settings" | "overview" | "watch" | "classes" | "concerns" | "feedback" | "checks";
 export type GovernmentView = "settings" | "district" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "settings" | "giving" | "impact" | "groups" | "ledger";
