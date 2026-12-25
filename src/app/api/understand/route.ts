@@ -10,6 +10,8 @@ import { rateLimiter } from "@/lib/rateLimit";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// A reading can take several seconds, longer than some hosts allow by default.
+export const maxDuration = 30;
 
 const MODEL = process.env.EDUEASE_MODEL ?? "claude-opus-5-6";
 const MAX_CHARS = 600;
@@ -47,6 +49,11 @@ const none = (status: number) => Response.json({ reading: null }, { status });
 
 const allowed = rateLimiter(30, 10 * 60_000);
 
+/** A quick check for whoever deploys the app: says whether a key is set, without ever showing it. */
+export async function GET() {
+  return Response.json({ keySet: !!process.env.ANTHROPIC_API_KEY?.trim(), model: MODEL });
+}
+
 export async function POST(request: Request) {
   if (!allowed(request)) return none(429);
   let text: string;
@@ -79,13 +86,16 @@ export async function POST(request: Request) {
       messages: [{ role: "user", content: text }],
     });
     // A refusal, a cut-off answer or one that missed the schema is thrown away, and the fixed rules decide alone.
-    if (response.stop_reason !== "end_turn") return none(502);
+    if (response.stop_reason !== "end_turn") { console.error("Language model stopped early:", response.stop_reason); return none(502); }
     const json = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     const reading = cleanReading(JSON.parse(json));
     // The model can only name phrases that really are in the message.
     if (reading) reading.sensitive = reading.sensitive.filter((s) => text.includes(s));
     return Response.json({ reading: reading ?? null });
   } catch (error) {
+    // The reason goes to the host's logs, never the message itself, so a deployer can see why the model didn't answer.
+    const status = error instanceof Anthropic.APIError ? error.status : undefined;
+    console.error("Language model did not answer", status ?? "", error instanceof Error ? error.message.slice(0, 300) : "");
     // No credentials, or ones that don't work: the browser then treats the model as not set up.
     if (error instanceof Anthropic.CredentialsError || error instanceof Anthropic.AuthenticationError) return none(503);
     if (error instanceof Anthropic.RateLimitError) return none(429);
