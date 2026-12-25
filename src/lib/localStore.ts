@@ -15,10 +15,13 @@ export function localStore<T>(key: string, start: () => T) {
     try { const raw = localStorage.getItem(key); cache = raw ? (JSON.parse(raw) as T) : start(); } catch { cache = start(); }
     return cache!;
   };
-  const write = (next: T) => {
+  /** False when the browser would not keep it, for example when storage is full. */
+  const write = (next: T): boolean => {
+    let kept = true;
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { kept = false; }
     cache = next;
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage off: lasts until reload */ }
     listeners.forEach((l) => l());
+    return kept;
   };
   const subscribe = (l: () => void) => {
     listeners.add(l);

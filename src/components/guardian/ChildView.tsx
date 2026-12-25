@@ -1,6 +1,10 @@
 "use client";
 
-import { BookOpen, CalendarCheck, Megaphone, NotebookPen, PlaySquare, Sparkles } from "lucide-react";
+import { BellRing, BookOpen, CalendarCheck, Download, Megaphone, NotebookPen, PlaySquare, Sparkles, TrendingUp } from "lucide-react";
+import { downloadFile } from "@/lib/download";
+import { alertsFor, family, testTrend } from "@/lib/family";
+import { weeklyReport } from "@/lib/weeklyReport";
+import { LiquidButton } from "../ui/LiquidButton";
 import { pointBalance } from "@/lib/eligibility";
 import { formatAgo, formatDate } from "@/lib/format";
 import { lectures } from "@/lib/lectures";
@@ -25,6 +29,9 @@ export function ChildView() {
   const shared = lectures.use().filter((l) => l.school === school.id).length;
   const overall = averageMark(state.marks, student.id);
   const first = student.name.split(" ")[0];
+  const { leaves } = family.use();
+  const alerts = alertsFor(state, student.id, now);
+  const trend = testTrend(state, student.id);
   return (
     <>
       <Heading title={`${first}'s progress`}>{school.name} · {school.className}. You can see everything here; only the school can change it.</Heading>
@@ -35,6 +42,26 @@ export function ChildView() {
         <Glass><PlaySquare size={20} className="text-leaf" aria-hidden /><p className="mt-2 text-3xl font-extrabold">{shared}</p><p className="text-sm text-soft">Lectures shared by teachers</p></Glass>
       </Stagger>
       <Stagger className="mt-5 grid items-start gap-5 lg:grid-cols-2">
+        <Glass>
+          <h2 className="flex items-center gap-2 text-xl font-bold"><BellRing size={19} className="text-leaf" aria-hidden /> Needs your attention</h2>
+          {alerts.length === 0 ? <p className="mt-2 text-soft">Nothing right now.</p> : (
+            <ul className="mt-2 grid gap-2">{alerts.map((a) => <li key={a.text} className={`rounded-2xl p-3 text-[15px] ${a.tone === "rose" ? "bg-[#fde3e6] text-rose-ink" : "bg-[#fdf1d8]"}`}>{a.text}</li>)}</ul>
+          )}
+          <LiquidButton className="mt-4 w-full" onClick={() => downloadFile(`${student.name.toLowerCase().replace(/\W+/g, "-")}-weekly-report.html`, weeklyReport(state, student.id, Date.now(), leaves), "text/html")}><Download size={17} aria-hidden /> Weekly report, English and Urdu</LiquidButton>
+        </Glass>
+        <Glass>
+          <h2 className="flex items-center gap-2 text-xl font-bold"><TrendingUp size={19} className="text-leaf" aria-hidden /> Monthly tests</h2>
+          <p className="text-sm text-soft">Average of all subjects in each test</p>
+          <div className="mt-4 flex h-40 items-end gap-4">
+            {trend.map((t, i) => (
+              <div key={t.title} className="flex flex-1 flex-col items-center gap-1">
+                <span className="text-sm font-bold">{t.percent}%</span>
+                <div className={`w-full rounded-t-xl ${i === trend.length - 1 ? "bg-leaf" : "bg-leaf-pale"}`} style={{ height: `${t.percent}%` }} />
+                <span className="text-xs text-soft">{t.title.replace(" test", "")}</span>
+              </div>
+            ))}
+          </div>
+        </Glass>
         <Glass>
           <h2 className="text-xl font-bold">Marks by subject</h2>
           <ul className="mt-3 grid gap-3">

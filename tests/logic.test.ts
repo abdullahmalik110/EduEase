@@ -874,3 +874,17 @@ describe("guardian portal", () => {
     expect(tried.homeworkDone).toEqual(s.homeworkDone);
   });
 });
+
+describe("parent alerts and report", () => {
+  it("flags a falling subject and builds a report with Urdu", async () => {
+    const { initialState: init } = await import("@/lib/reducer");
+    const { alertsFor, testTrend } = await import("@/lib/family");
+    const { weeklyReport } = await import("@/lib/weeklyReport");
+    const s = init(NOW);
+    expect(alertsFor(s, "hamza", NOW).some((a) => a.text.startsWith("English went down"))).toBe(true);
+    expect(testTrend(s, "hamza").map((t) => t.title)).toEqual(["September test", "October test", "November test"]);
+    const html = weeklyReport({ ...s, notices: [{ id: "n", schoolId: "township", title: "<b>x</b>", body: "y", at: NOW }] }, "hamza", NOW, []);
+    expect(html).toContain("ہفتہ وار رپورٹ");
+    expect(html).not.toContain("<b>x</b>");
+  });
+});
