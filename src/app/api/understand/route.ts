@@ -1,6 +1,6 @@
 import { maskRequest } from "@/lib/agent";
 import { cleanReading, HARDSHIP_REASONS, TOPICS, WANT_KINDS } from "@/lib/reading";
-import { askGemini, GEMINI_MODEL, geminiKey } from "@/lib/gemini";
+import { askGemini, checkGemini, GEMINI_MODEL, geminiKey } from "@/lib/gemini";
 import { rateLimiter } from "@/lib/rateLimit";
 
 /**
@@ -49,7 +49,14 @@ const none = (status: number) => Response.json({ reading: null }, { status });
 const allowed = rateLimiter(30, 10 * 60_000);
 
 /** A quick check for whoever deploys the app: says whether a key is set, without ever showing it. */
-export async function GET() {
+const checks = rateLimiter(5, 10 * 60_000);
+
+export async function GET(request: Request) {
+  // With ?check=1 it also times one tiny Gemini answer, so a deployer can see why the model doesn't answer.
+  if (new URL(request.url).searchParams.get("check") === "1") {
+    if (!checks(request)) return Response.json({ error: "Too many checks. Try again in 10 minutes." }, { status: 429 });
+    return Response.json(await checkGemini());
+  }
   return Response.json({ keySet: !!geminiKey(), model: GEMINI_MODEL });
 }
 

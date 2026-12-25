@@ -51,3 +51,37 @@ export async function askGemini({ system, user, schema, maxTokens, timeoutMs = 1
     return { ok: false, status: 502, why: error instanceof Error ? error.message.slice(0, 200) : "bad answer" };
   }
 }
+
+/**
+ * A check for whoever deploys the app: lists the Gemini models the key can use and times one tiny answer.
+ * It never shows the key, and it sends no student text.
+ */
+export async function checkGemini() {
+  const key = geminiKey();
+  if (!key) return { keySet: false, model: GEMINI_MODEL };
+  const timed = async (url: string, init: RequestInit, ms: number) => {
+    const start = Date.now();
+    try {
+      const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), "x-goog-api-key": key }, signal: AbortSignal.timeout(ms) });
+      const text = await r.text();
+      return { status: r.status, ms: Date.now() - start, text };
+    } catch (error) {
+      return { status: 0, ms: Date.now() - start, text: error instanceof Error ? error.message : "failed" };
+    }
+  };
+  const base = "https://generativelanguage.googleapis.com/v1beta";
+  const list = await timed(`${base}/models?pageSize=200`, {}, 8000);
+  let models: string[] = [];
+  try { models = ((JSON.parse(list.text) as { models?: { name: string }[] }).models ?? []).map((m) => m.name.replace("models/", "")).filter((n) => n.startsWith("gemini")); } catch { /* not JSON */ }
+  const answer = await timed(`${base}/models/${GEMINI_MODEL}:generateContent`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with the word ok." }] }], generationConfig: { maxOutputTokens: 200, thinkingConfig: { thinkingLevel: "low" } } }),
+  }, 20_000);
+  let finish: string | undefined;
+  try { finish = (JSON.parse(answer.text) as { candidates?: { finishReason?: string }[] }).candidates?.[0]?.finishReason; } catch { /* not JSON */ }
+  return {
+    keySet: true, model: GEMINI_MODEL,
+    list: { status: list.status, ms: list.ms, modelListed: models.includes(GEMINI_MODEL), flashModels: models.filter((m) => m.includes("flash")).slice(0, 20), error: list.status === 200 ? undefined : list.text.slice(0, 300) },
+    answer: { status: answer.status, ms: answer.ms, finish, error: answer.status === 200 ? undefined : answer.text.slice(0, 300) },
+  };
+}
