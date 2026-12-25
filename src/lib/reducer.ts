@@ -28,6 +28,9 @@ export interface Toast {
 
 export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "programmes", "support", "settings"];
 export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes", "concerns", "feedback", "settings"];
+/** A principal sees the whole school and its teachers, and answers complaints and reviews. */
+export const PRINCIPAL_VIEWS: StaffView[] = ["principal", "teachers", "concerns", "feedback", "settings"];
+export const isPrincipal = (id: AccountId) => id.startsWith("head-");
 export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding", "settings"];
 export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger", "settings"];
 export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts", "settings"];
@@ -35,7 +38,7 @@ export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts", 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
 const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS, employer: EMPLOYER_VIEWS };
 /** Each account can open only its own views. */
-export const viewsFor = (id: AccountId): ViewId[] => VIEWS_BY_PORTAL[accountById(id).portal];
+export const viewsFor = (id: AccountId): ViewId[] => (isPrincipal(id) ? PRINCIPAL_VIEWS : VIEWS_BY_PORTAL[accountById(id).portal]);
 
 /** Decisions that belong to one portal. Anyone else who tries is ignored. */
 const ONLY: Partial<Record<Action["type"], Portal>> = {

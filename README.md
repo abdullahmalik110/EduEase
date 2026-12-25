@@ -35,6 +35,7 @@ EduEase is one app with five roles: student, school, government, NGO and employe
 Start at http://localhost:3000. It links to every demo login. Tap a person, then *Sign in*.
 
 The username is the name in small letters with a dot, such as `nadia.rehman`. The password is `EduEase-2026` for everyone.
+Each school also has a principal (`rashid.mahmood` for Township, `saima.noreen` for Samanabad), who sees every section and assigns teachers to subjects.
 A login opens only its own role.
 
 | Role | Address | Accounts | What they do |

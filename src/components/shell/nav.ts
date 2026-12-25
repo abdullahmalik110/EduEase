@@ -32,6 +32,8 @@ export const NAV: Record<ViewId, { label: string; Icon: typeof IdCard }> = {
   groups: { label: "Groups", Icon: UsersRound },
   ledger: { label: "Ledger", Icon: ScrollText },
   hiring: { label: "Overview", Icon: LayoutDashboard },
+  principal: { label: "School", Icon: School },
+  teachers: { label: "Teachers", Icon: UsersRound },
   applicants: { label: "Applicants", Icon: UsersRound },
   posts: { label: "My jobs", Icon: Briefcase },
 };

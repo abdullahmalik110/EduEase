@@ -12,6 +12,7 @@ import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
 import { Stat } from "../ui/Stat";
+import { MyClasses } from "../principal/MyClasses";
 
 export function OverviewView() {
   const { state, dispatch } = useApp();
@@ -31,6 +32,7 @@ export function OverviewView() {
         <Stat value={schoolRating(state.reviews, school.id) ?? "None"} label="Student rating" note="Out of 5" onOpen={() => go("feedback")} />
         <Stat value={held.length + claims.length} label="To verify" note="Certificates and quizzes" onOpen={() => go("checks")} />
       </Stagger>
+      <MyClasses />
       <Stagger className="mt-5 grid items-start gap-5 lg:grid-cols-12">
         <Glass className="lg:col-span-7">
           <h2 className="text-xl font-bold">Courses</h2>

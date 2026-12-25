@@ -1,5 +1,5 @@
 export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "programmes" | "support" | "settings";
-export type StaffView = "settings" | "overview" | "watch" | "classes" | "concerns" | "feedback" | "checks";
+export type StaffView = "settings" | "overview" | "watch" | "classes" | "concerns" | "feedback" | "checks" | "principal" | "teachers";
 export type GovernmentView = "settings" | "district" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "settings" | "giving" | "impact" | "groups" | "ledger";
 export type EmployerView = "settings" | "hiring" | "applicants" | "posts";
@@ -9,7 +9,7 @@ export type ViewId = StudentView | StaffView | GovernmentView | FoundationView |
 export type Portal = "student" | "school" | "government" | "foundation" | "employer";
 
 export type StudentId = "hamza" | "ayesha";
-export type StaffId = "staff-township" | "staff-samanabad";
+export type StaffId = "staff-township" | "staff-samanabad" | "head-township" | "head-samanabad";
 export type OfficeId = "gov-lahore" | "gov-cases";
 export type FoundationId = "org-roshan" | "org-taleem";
 export type EmployerId = "library" | "chenab" | "ravi";

@@ -65,6 +65,7 @@ export const ACCOUNTS: Account[] = [
   { id: "hamza", portal: "student", name: "Hamza Tariq", role: "Student, class 9", schoolId: "township" },
   { id: "ayesha", portal: "student", name: "Ayesha Siddiqui", role: "Student, FSc second year", schoolId: "samanabad" },
   ...Object.values(SCHOOLS).map((s): Account => ({ id: s.staff.id, portal: "school", name: s.staff.name, role: `${s.staff.role}, ${s.area.split(",")[0]}`, schoolId: s.id })),
+  ...Object.values(SCHOOLS).map((s): Account => ({ id: `head-${s.id}` as Account["id"], portal: "school", name: s.head, role: `Principal, ${s.area.split(",")[0]}`, schoolId: s.id })),
   { id: "gov-lahore", portal: "government", name: "Nadia Rehman", role: "District education officer", org: "District Education Office, Lahore" },
   { id: "gov-cases", portal: "government", name: "Imran Qureshi", role: "Case officer", org: "District Education Office, Lahore" },
   { id: "org-roshan", portal: "foundation", name: "Omar Siddique", role: "Roshan Kal Foundation", org: FOUNDATIONS[0] },

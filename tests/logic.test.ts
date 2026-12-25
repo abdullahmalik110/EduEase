@@ -826,3 +826,19 @@ describe("Urdu for every role", () => {
     expect(Object.values(URDU).every((v) => v.trim().length > 0)).toBe(true);
   });
 });
+
+describe("principal", () => {
+  it("has its own login and screens, and starts with two open subjects", async () => {
+    const { findLogin, DEMO_PASSWORD } = await import("@/data/logins");
+    const { viewsFor, PRINCIPAL_VIEWS } = await import("@/lib/reducer");
+    const { defaultAssignments, SECTIONS } = await import("@/data/principal");
+    expect(findLogin("rashid.mahmood", DEMO_PASSWORD)).toBe("head-township");
+    expect(findLogin("saima.noreen", DEMO_PASSWORD)).toBe("head-samanabad");
+    expect(viewsFor("head-township")).toEqual(PRINCIPAL_VIEWS);
+    expect(viewsFor("staff-township")).not.toContain("teachers");
+    for (const school of ["township", "samanabad"] as const) {
+      const slots = SECTIONS[school].flatMap((s) => s.subjects.map((sub) => `${s.id}:${sub}`));
+      expect(slots.filter((k) => !defaultAssignments(school)[k])).toHaveLength(2);
+    }
+  });
+});
