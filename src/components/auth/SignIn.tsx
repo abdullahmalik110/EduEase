@@ -1,5 +1,6 @@
 "use client";
 
+import { LangToggle } from "../shell/LangToggle";
 import { motion } from "framer-motion";
 import { ArrowLeft, Eye, EyeOff, LogIn } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -35,6 +36,7 @@ export function SignIn() {
   const type = (set: (v: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setError(""); };
   return (
     <main className="mx-auto grid min-h-dvh max-w-5xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-14">
+      <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-30"><LangToggle /></div>
       <Stagger className="relative">
         <Guilloche className="pointer-events-none absolute top-1/2 left-1/2 size-[560px] max-w-full -translate-x-1/2 -translate-y-1/2 opacity-25" />
         <motion.div variants={rise} className="relative"><Logo className="size-16" /></motion.div>

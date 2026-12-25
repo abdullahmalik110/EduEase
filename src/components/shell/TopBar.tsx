@@ -10,6 +10,7 @@ import type { Student } from "@/lib/types";
 import { PORTALS } from "../auth/portals";
 import { CountUp } from "../ui/CountUp";
 import { LIQUID } from "../ui/motion";
+import { LangToggle } from "./LangToggle";
 import { Logo } from "./Logo";
 
 export const idPrefix = (s: Student) => (ageAt(s.dateOfBirth, Date.now()) >= 18 ? "CNIC" : "BF");
@@ -38,6 +39,7 @@ export function TopBar() {
         ) : (
           <span className="glass-inset mr-auto flex min-h-9 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold"><Mark size={15} className="shrink-0 text-leaf" aria-hidden /><span className="truncate">{account.org ?? schoolOf(state).name}</span></span>
         )}
+        <LangToggle />
       </div>
     </header>
   );

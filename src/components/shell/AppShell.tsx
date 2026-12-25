@@ -42,6 +42,7 @@ export function Gate(props: Omit<Props, "portal">) {
     <AnimatePresence mode="wait">
       <motion.div key={state.account ? "in" : "out"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
         {state.account ? <Frame {...props} /> : <SignIn />}
+        <UrduText />
       </motion.div>
     </AnimatePresence>
   );
@@ -92,7 +93,6 @@ function Frame({ views, extras }: Omit<Props, "portal">) {
         </div>
       </div>
       {extras}
-      <UrduText />
       <Dock />
       <Toasts />
     </>

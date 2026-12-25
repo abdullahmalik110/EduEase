@@ -67,7 +67,8 @@ export function testTrend(state: AppState, personId: string) {
   });
 }
 
-export interface FamilyAlert { tone: "rose" | "amber"; text: string }
+/** Each alert in English and in Urdu, since parents read it more than anyone. */
+export interface FamilyAlert { tone: "rose" | "amber"; text: string; ur: string }
 
 /** What a parent should look at: absence today, low attendance, falling or failing marks, late homework. */
 export function alertsFor(state: AppState, personId: StudentId, now: number): FamilyAlert[] {
@@ -75,18 +76,18 @@ export function alertsFor(state: AppState, personId: StudentId, now: number): Fa
   const school = SCHOOLS[student.schoolId];
   const out: FamilyAlert[] = [];
   const today = state.register[personId];
-  if (today === "absent" && !onLeave(family.read().leaves, personId, dayOf(now))) out.push({ tone: "rose", text: "Absent from school today, with no approved leave." });
-  if (today === "late") out.push({ tone: "amber", text: "Came late to school today." });
-  if (student.attendance < 90) out.push({ tone: "rose", text: `Attendance this term is ${student.attendance}%, under the 90% the school expects.` });
+  if (today === "absent" && !onLeave(family.read().leaves, personId, dayOf(now))) out.push({ tone: "rose", text: "Absent from school today, with no approved leave.", ur: "آج اسکول سے غیر حاضر، کوئی منظور شدہ چھٹی نہیں۔" });
+  if (today === "late") out.push({ tone: "amber", text: "Came late to school today.", ur: "آج اسکول دیر سے آیا۔" });
+  if (student.attendance < 90) out.push({ tone: "rose", text: `Attendance this term is ${student.attendance}%, under the 90% the school expects.`, ur: `اس ٹرم کی حاضری ${student.attendance}٪ ہے، جو اسکول کے 90٪ کے معیار سے کم ہے۔` });
   for (const c of school.courses) {
     const ms = state.marks.filter((m) => m.personId === personId && m.courseId === c.id).sort((a, b) => a.at - b.at);
     const pc = ms.map((m) => Math.round((m.got / m.of) * 100));
     const last = pc.at(-1), before = pc.at(-2);
-    if (last !== undefined && last < 50) out.push({ tone: "rose", text: `${c.subject}: ${last}% in the ${ms.at(-1)!.title}, under the pass mark.` });
-    else if (last !== undefined && before !== undefined && last < before) out.push({ tone: "amber", text: `${c.subject} went down from ${before}% to ${last}% in the ${ms.at(-1)!.title}.` });
+    if (last !== undefined && last < 50) out.push({ tone: "rose", text: `${c.subject}: ${last}% in the ${ms.at(-1)!.title}, under the pass mark.`, ur: `${c.subject}: آخری ٹیسٹ میں ${last}٪، پاس نمبر سے کم۔` });
+    else if (last !== undefined && before !== undefined && last < before) out.push({ tone: "amber", text: `${c.subject} went down from ${before}% to ${last}% in the ${ms.at(-1)!.title}.`, ur: `${c.subject} میں نمبر ${before}٪ سے کم ہو کر ${last}٪ ہو گئے۔` });
   }
   const late = state.homework.filter((h) => h.schoolId === school.id && h.dueAt < now && !state.homeworkDone.includes(h.id));
-  if (late.length) out.push({ tone: "amber", text: `${late.length} homework ${late.length === 1 ? "task is" : "tasks are"} past the due date and not marked done.` });
-  if (averageMark(state.marks, personId) === undefined) out.push({ tone: "amber", text: "No marks have been entered yet." });
+  if (late.length) out.push({ tone: "amber", text: `${late.length} homework ${late.length === 1 ? "task is" : "tasks are"} past the due date and not marked done.`, ur: `${late.length} ہوم ورک کی آخری تاریخ گزر گئی ہے اور ابھی مکمل نہیں ہوا۔` });
+  if (averageMark(state.marks, personId) === undefined) out.push({ tone: "amber", text: "No marks have been entered yet.", ur: "ابھی کوئی نمبر درج نہیں ہوئے۔" });
   return out;
 }
