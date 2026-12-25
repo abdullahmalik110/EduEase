@@ -1,5 +1,6 @@
 "use client";
 
+import { dayOf, family, onLeave } from "@/lib/family";
 import { Download, MessageSquareText, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { downloadFile, toCsv } from "@/lib/download";
@@ -27,7 +28,10 @@ export function WatchView() {
   const [noteFor, setNoteFor] = useState<Watch | null>(null);
   const now = useNow();
   const sent = state.outbox.filter((m) => m.kind === "note" && school.roster.some((p) => p.id === m.personId));
-  const rows = watchList(school.id, state.marks, state.register);
+  const { leaves } = family.use();
+  // A child on approved leave is not a worry for being away today.
+  const register = Object.fromEntries(Object.entries(state.register).filter(([id, p]) => !(p === "absent" && onLeave(leaves, id, dayOf(now)))));
+  const rows = watchList(school.id, state.marks, register);
   const flagged = rows.filter((r) => r.score > 0);
   const fine = rows.filter((r) => r.score === 0);
   const count = (p: "present" | "late" | "absent") => school.roster.filter((x) => (state.register[x.id] ?? "present") === p).length;
