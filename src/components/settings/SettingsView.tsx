@@ -1,14 +1,15 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bell, Download, Eye, Lock, Phone, ShieldCheck } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Bell, Download, Eye, Lock, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatDate, formatNationalId } from "@/lib/format";
 import { downloadFile } from "@/lib/download";
 import { historyOf } from "@/lib/history";
 import { useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
 import { Glass, Stagger } from "../ui/Glass";
+import { PhoneCheck } from "./PhoneCheck";
 import { AccountCard, LanguageChoice } from "./SettingsParts";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
@@ -35,8 +36,6 @@ export function SettingsView() {
   const prefs = state.prefs[student.id];
   const recovery = state.recovery[student.id];
   const texts = state.outbox.filter((m) => m.studentId === student.id);
-  const [phone, setPhone] = useState("");
-  const phoneOk = /^03\d{9}$/.test(phone.replace(/[\s-]/g, ""));
   const fixed: [string, string][] = [
     ["Name", student.name],
     ["B-Form or CNIC", formatNationalId(student.nationalId)],
@@ -68,14 +67,7 @@ export function SettingsView() {
             <Switch id="set-popups" Icon={Bell} label="Pop up new matches" on={prefs.popups} onChange={() => dispatch({ type: "prefs", patch: { popups: !prefs.popups } })}
               note={prefs.popups ? t("A scholarship or job you qualify for pops up by itself.") : t("Matches wait in Ask AI and Pathways.")} />
           </div>
-          <h3 className="mt-6 flex items-center gap-2 font-bold"><Phone size={18} className="text-leaf" aria-hidden /> {t("Your phone for alerts")}</h3>
-          <p className="text-sm text-soft">{prefs.phone ? `${t("Saved:")} ${prefs.phone}` : t("Not given. Alerts go to your guardian.")}</p>
-          <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (phoneOk) { dispatch({ type: "prefs", patch: { phone } }); setPhone(""); } }}>
-            <label htmlFor="set-phone" className="sr-only">{t("Mobile number")}</label>
-            <input id="set-phone" className="field flex-1" inputMode="tel" placeholder="03XX XXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
-            <LiquidButton type="submit" disabled={!phoneOk}>{t("Save")}</LiquidButton>
-          </form>
-          {prefs.phone && <button type="button" className="mt-2 text-sm font-semibold text-leaf" onClick={() => dispatch({ type: "prefs", patch: { phone: "" } })}>{t("Remove my number")}</button>}
+          <PhoneCheck />
         </Glass>
         <div className="grid gap-5">
           <AccountCard />

@@ -451,7 +451,8 @@ function decide(state: AppState, action: Action): AppState {
         ...state.prefs[state.studentId],
         ...(p.shareStrengths === undefined ? {} : { shareStrengths: p.shareStrengths }),
         ...(p.popups === undefined ? {} : { popups: p.popups }),
-        ...(phone === undefined ? {} : { phone: phone && `03•• ••••${phone.slice(-3)}` }),
+        ...(phone === undefined ? {} : { phone: phone && `03•• ••••${phone.slice(-3)}`, phoneOwner: phone ? p.phoneOwner : undefined, phoneCheckedAt: phone ? p.phoneCheckedAt : undefined }),
+        ...(p.wishCourses === undefined ? {} : { wishCourses: [...new Set(p.wishCourses.map((c) => c.trim().slice(0, 60)).filter(Boolean))].slice(0, 12) }),
       };
       return toast({ ...state, prefs: { ...state.prefs, [state.studentId]: next } }, "prefs", "Settings saved", "Only you can change these.");
     }

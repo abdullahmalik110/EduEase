@@ -75,7 +75,7 @@ export interface Student {
   incomeMonthly: number;
   attendance: number;
   sciencePercent: number;
-  guardian: { name: string; relation: string; phoneMasked: string };
+  guardian: { name: string; relation: string; phoneMasked: string; /** Demo CNIC, for the simulated check of who owns the alert number. */ cnic: string };
   cohortId: string;
   goalId: FieldId;
   /** Where the student stands on the career tree. */
@@ -561,8 +561,13 @@ export interface StudentPrefs {
   shareStrengths: boolean;
   /** New matches pop up by themselves. */
   popups: boolean;
-  /** The student's own number for alerts, kept masked. Empty when not given. */
+  /** The number for alerts, kept masked. Empty when not given. */
   phone: string;
+  /** Who the alert number is registered to, once a code and the guardian's CNIC have confirmed it. Simulated in this demo. */
+  phoneOwner?: string;
+  phoneCheckedAt?: number;
+  /** Extra courses the student would like to take, in their own words or from the suggestions. */
+  wishCourses?: string[];
 }
 
 /** A text message to a guardian. Simulated in the prototype: it is recorded here and never sent. */
