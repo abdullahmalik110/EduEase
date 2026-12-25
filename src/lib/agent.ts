@@ -299,7 +299,7 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
 
   return {
     id, mode: "ask", request, studentId: student.id, stages, cursor: 0, committed: false, newCase,
-    existingCaseId: existing?.id, reply, replyUr, wroteUrdu: writesUrdu(input.text), safety: found.safety, suggestView,
+    existingCaseId: existing?.id, reply, replyUr, wroteUrdu: writesUrdu(input.text) || /urdu/i.test(input.reading?.language ?? ""), safety: found.safety, suggestView,
     matches: lookingUp ? matches.map((m) => m.programme.id) : [],
     nearMisses: lookingUp ? near.map((m) => m.programme.id) : [],
   };

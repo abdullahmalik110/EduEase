@@ -39,12 +39,39 @@ export function listen(lang: "ur" | "en", onText: (text: string) => void, onEnd:
   return () => { try { r.stop(); } catch { /* already stopped */ } };
 }
 
+/**
+ * Waits for the browser's voices. Chrome loads them a moment after the page, so asking straight away can find none,
+ * and an Urdu voice that is there would be missed.
+ */
+export function voicesReady(): Promise<number> {
+  if (!canSpeak()) return Promise.resolve(0);
+  const synth = window.speechSynthesis;
+  if (synth.getVoices().length) return Promise.resolve(synth.getVoices().length);
+  return new Promise((resolve) => {
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      synth.removeEventListener?.("voiceschanged", done);
+      resolve(synth.getVoices().length);
+    };
+    synth.addEventListener?.("voiceschanged", done);
+    setTimeout(done, 2000);
+  });
+}
+
+const isVoiceFor = (v: SpeechSynthesisVoice, lang: "ur" | "en") =>
+  lang === "ur" ? v.lang.toLowerCase().replace("_", "-").startsWith("ur") || /urdu/i.test(v.name) : v.lang.toLowerCase().startsWith("en");
+
+/** True when this browser has an Urdu voice. Microsoft Edge and most Android phones do; Chrome on a computer often doesn't. */
+export const hasUrduVoice = () => canSpeak() && window.speechSynthesis.getVoices().some((v) => isVoiceFor(v, "ur"));
+
 /** Reads text aloud. Urdu text is read only by an Urdu voice; without one this returns false and reads nothing. */
 export function speak(text: string, lang: "ur" | "en"): boolean {
   if (!canSpeak() || !text.trim()) return false;
   const synth = window.speechSynthesis;
   const voices = synth.getVoices();
-  const voice = voices.find((v) => v.lang.toLowerCase().startsWith(lang === "ur" ? "ur" : "en"));
+  const voice = voices.find((v) => isVoiceFor(v, lang));
   if (lang === "ur" && !voice) return false;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);

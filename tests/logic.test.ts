@@ -134,6 +134,10 @@ describe("agent pipeline", () => {
     expect(run.replyUr).toMatch(/[\u0600-\u06FF]/);
     expect(buildAskRun({ text: "find scholarships" }, ctx(initialState(NOW))).wroteUrdu).toBe(false);
   });
+  it("answers in Urdu when the model reads Roman Urdu", () => {
+    const reading: ModelReading = { reasons: [], wants: ["scholarships"], safety: false, language: "Roman Urdu", summary: "", sensitive: [], topic: "education" };
+    expect(buildAskRun({ text: "mujhe wazifa chahiye", reading }, ctx(initialState(NOW))).wroteUrdu).toBe(true);
+  });
   it("gives every answer an Urdu version", () => {
     for (const text of ["I lost my father", "My uncle beats me", "find scholarships", "I want a job", "which subjects for doctor", "quiz me", "hello", "xyz"]) {
       expect(buildAskRun({ text }, ctx(initialState(NOW))).replyUr).toMatch(/[\u0600-\u06FF]/);

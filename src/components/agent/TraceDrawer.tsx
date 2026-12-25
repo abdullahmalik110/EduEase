@@ -7,7 +7,7 @@ import { programmeById } from "@/data/mockData";
 import { runDone } from "@/lib/agent";
 import { useLang, useT } from "@/lib/language";
 import { useApp } from "@/lib/store";
-import { canSpeak, speak, stopSpeaking } from "@/lib/voice";
+import { canSpeak, speak, stopSpeaking, voicesReady } from "@/lib/voice";
 import type { AgentRun, AgentStage, StudentView, TraceLine } from "@/lib/types";
 import { LiquidButton } from "../ui/LiquidButton";
 import { LIQUID, SETTLE } from "../ui/motion";
@@ -154,12 +154,14 @@ function Listen({ text, urdu, english }: { text: string; urdu: boolean; english:
   const t = useT();
   const [can, setCan] = useState(false);
   const [note, setNote] = useState("");
-  useEffect(() => { setCan(canSpeak()); return stopSpeaking; }, []);
+  // Starts loading the voices as soon as the answer shows, so an Urdu voice is ready by the time Listen is pressed.
+  useEffect(() => { setCan(canSpeak()); void voicesReady(); return stopSpeaking; }, []);
   if (!can) return null;
-  function play() {
+  async function play() {
+    await voicesReady();
     if (urdu && speak(text, "ur")) { setNote(""); return; }
     speak(urdu ? english : text, "en");
-    setNote(urdu ? t("This device has no Urdu voice, so the answer is read in English.") : "");
+    setNote(urdu ? t("This browser has no Urdu voice, so the answer is read in English. Microsoft Edge and most Android phones have one.") : "");
   }
   return (
     <>
