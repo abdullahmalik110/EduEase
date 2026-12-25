@@ -14,6 +14,7 @@ import { LEVELS, levelsOf, shareable, STRENGTHS, STRONG } from "./strengths";
 import { isOpen, personName } from "./summary";
 import { ageAt, DAY, formatNumber, HOUR, maskName } from "./format";
 import type {
+  GuardianView,
   AccountId, AgentRun, ApplicationStatus, BoardBand, CaseEvent, Cohort, Complaint, ComplaintKind, Course, Employer, EmployerId, EmployerView, Evidence, FundingBlock, FoundationView, GovernmentView, Homework, Job, JobApplication, Mark, Notice, PointEntry, PointRuleId, PointRules, ProofClaim, Portal, Presence,
   QuizCheck, RecordAccess, Reward, RewardOrder, SchoolAspect, SchoolId, SchoolReview, SchoolTask, GuardianMessage, Transfer, StaffView, Student, StudentId, StudentPrefs, StudentView, SubjectId, SupportCase,
   TeacherRating, Urgency, ViewId, WatchEvent,
@@ -36,7 +37,8 @@ export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups",
 export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts", "settings"];
 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
-const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS, employer: EMPLOYER_VIEWS };
+export const GUARDIAN_VIEWS: GuardianView[] = ["child", "messages", "settings"];
+const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, guardian: GUARDIAN_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS, employer: EMPLOYER_VIEWS };
 /** Each account can open only its own views. */
 export const viewsFor = (id: AccountId): ViewId[] => (isPrincipal(id) ? PRINCIPAL_VIEWS : VIEWS_BY_PORTAL[accountById(id).portal]);
 
@@ -57,7 +59,7 @@ const PRINCIPAL_ONLY = new Set<Action["type"]>(["claim-verify", "claim-refuse", 
 /** Class work that belongs to the teacher who takes the class. */
 const TEACHER_ONLY = new Set<Action["type"]>(["marks-add", "register", "homework-add", "unit-finish"]);
 
-/** Shared by all five roles. Saved in the browser, so an approval in one tab shows in another. */
+/** Shared by all six roles. Saved in the browser, so an approval in one tab shows in another. */
 export interface World {
   /** When this copy of the demo began. All its dates are relative to that moment. */
   seededAt: number;
@@ -440,7 +442,7 @@ function decide(state: AppState, action: Action): AppState {
       };
     case "sign-in":
       return {
-        ...state, account: action.id, studentId: isStudent(action.id) ? action.id : state.studentId,
+        ...state, account: action.id, studentId: isStudent(action.id) ? action.id : accountById(action.id).childId ?? state.studentId,
         view: viewsFor(action.id)[0]!, run: null, popup: [], toasts: [],
       };
     case "sign-out":

@@ -31,10 +31,15 @@ Get a key in Google AI Studio, then put `GEMINI_API_KEY=...` in `.env.local` (it
 environment variables on Vercel. `GEMINI_MODEL` picks another Gemini model; the default is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as a backup when it is slow. `GET /api/understand?check=1` times one tiny answer.
 `GET /api/understand` says whether a key is set, without showing it.
 
-EduEase is one app with five roles: student, school, government, NGO and employer. Each role has its own address, sign-in, colour and screens, and none shows another's.
+EduEase is one app with six roles: student, parent, school, government, NGO and employer. Each role has its own address, sign-in, colour and screens, and none shows another's.
 Start at http://localhost:3000. It links to every demo login. Tap a person, then *Sign in*.
 
 The username is the name in small letters with a dot, such as `nadia.rehman`. The password is `EduEase-2026` for everyone.
+
+In a school, the principal (`rashid.mahmood`, `saima.noreen`) verifies certificates and quizzes, signs moves and answers
+complaints, and can pass a complaint to the teacher it is about. The teacher keeps the register, marks, homework and
+lectures, and answers passed complaints under *Issues*. Parents (`sadia.tariq`, `imran.siddiqui`) sign in at `/guardian` and see
+their own child's attendance, marks, homework, notices and messages, without changing anything.
 Each school also has a principal (`rashid.mahmood` for Township, `saima.noreen` for Samanabad), who sees every section and assigns teachers to subjects.
 A login opens only its own role.
 
@@ -290,13 +295,13 @@ a real service must keep them on a server.
 | Accounts | Demo usernames and one public password, checked in the browser. They protect nothing. A real service needs a server |
 | Government, NGO, employer, school and NADRA links | Simulated. There is no payment, delivery or outside service |
 | Separate roles | Real separate pages and code. A real service also needs separate logins checked on a server |
-| Data | Shared by the five roles in this browser only. It starts again after 12 hours, or when you reset it |
+| Data | Shared by the six roles in this browser only. It starts again after 12 hours, or when you reset it |
 
 ## Where things are
 
 ```
 src/app/                  the start page, one page for each role, layout and global styles
-src/components/apps/      the five roles and the screens each one has
+src/components/apps/      the six roles and the screens each one has
 src/components/ui/        glass cards, liquid buttons, tabs, sheets, rings
 src/components/shell/     top bar, side bar, dock, page transitions
 src/components/passport/  profile card, points summary, ledger, Verified CV

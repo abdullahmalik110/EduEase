@@ -12,9 +12,9 @@ import { Logo } from "../shell/Logo";
 import { Stagger } from "../ui/Glass";
 import { LIQUID, rise } from "../ui/motion";
 
-const ORDER: Portal[] = ["student", "government", "school", "foundation", "employer"];
+const ORDER: Portal[] = ["student", "guardian", "school", "government", "foundation", "employer"];
 
-/** Links the five roles for a demo. Inside a role nothing leads to another one. */
+/** Links the six roles for a demo. Inside a role nothing leads to another one. */
 export function StartPage() {
   return (
     <MotionConfig reducedMotion="user">
@@ -22,7 +22,7 @@ export function StartPage() {
       <main className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-16">
         <Stagger>
           <motion.div variants={rise} className="flex items-center gap-4"><Logo className="size-14" /><h1 className="text-[40px] leading-none font-extrabold sm:text-6xl">EduEase</h1></motion.div>
-          <motion.p variants={rise} className="mt-5 max-w-2xl text-lg text-soft">One app for the whole school system, with five roles: student, school, government, NGO and employer. Tap a person to open their role with the login filled in.</motion.p>
+          <motion.p variants={rise} className="mt-5 max-w-2xl text-lg text-soft">One app for the whole school system, with six roles: student, parent, school, government, NGO and employer. Tap a person to open their role with the login filled in.</motion.p>
           <motion.p variants={rise} className="glass mt-6 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-3xl px-5 py-3.5 text-[15px]"><KeyRound size={18} className="text-leaf" aria-hidden /> Password for every demo login: <strong className="font-mono">{DEMO_PASSWORD}</strong></motion.p>
           <motion.p variants={rise} className="mt-4 max-w-2xl text-[15px] text-soft"><strong className="text-ink">Working today:</strong> every screen here, signed records, the AI reading of messages, on-device face blurring and quiz supervision, and all the rules. <strong className="text-ink">Simulated:</strong> links to NADRA, boards and payments, and sign-in checked on a server. All people and amounts are invented.</motion.p>
         </Stagger>
@@ -30,7 +30,7 @@ export function StartPage() {
           {ORDER.map((portal, i) => {
             const { label, note, Icon } = PORTALS[portal];
             return (
-              <motion.section key={portal} data-portal={portal} variants={rise} className={`glass flex flex-col rounded-[28px] p-5 sm:p-6 ${i < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}>
+              <motion.section key={portal} data-portal={portal} variants={rise} className={`glass flex flex-col rounded-[28px] p-5 sm:p-6 lg:col-span-2`}>
                 <div className="flex items-center gap-4"><span className="liquid-leaf grid size-14 shrink-0 place-items-center rounded-[20px]"><Icon size={26} aria-hidden /></span><h2 className="text-2xl font-extrabold">{label}</h2></div>
                 <p className="mt-3 text-[15px] text-soft">{note}</p>
                 <ul className="mt-auto grid gap-3 pt-5">

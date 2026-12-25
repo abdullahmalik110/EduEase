@@ -1,6 +1,6 @@
 import type { Portal } from "./types";
 
-const PATHS: Record<Portal, string> = { student: "student", government: "government", foundation: "ngo", school: "school", employer: "jobs" };
+const PATHS: Record<Portal, string> = { student: "student", guardian: "guardian", government: "government", foundation: "ngo", school: "school", employer: "jobs" };
 
 /** The downloadable demo is one file with no server, so each app opens with ?app= instead of its own address. */
 const ONE_FILE = process.env.NEXT_PUBLIC_ONE_FILE === "1";

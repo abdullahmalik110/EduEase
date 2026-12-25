@@ -5,13 +5,14 @@ import { VIEWS as GovernmentViews } from "@/components/apps/GovernmentApp";
 import { VIEWS as NgoViews } from "@/components/apps/NgoApp";
 import { VIEWS as SchoolViews } from "@/components/apps/SchoolApp";
 import { VIEWS as StudentViews } from "@/components/apps/StudentApp";
+import { VIEWS as GuardianViews } from "@/components/apps/GuardianApp";
 import { initialState, reducer, viewsFor } from "@/lib/reducer";
 import { Ready } from "@/lib/store";
 import { Gate } from "@/components/shell/AppShell";
 import type { AccountId, Portal } from "@/lib/types";
 
-const APPS = { student: StudentViews, school: SchoolViews, government: GovernmentViews, foundation: NgoViews, employer: EmployerViews } as const;
-const PEOPLE: [AccountId, Portal][] = [["hamza", "student"], ["ayesha", "student"], ["staff-township", "school"], ["staff-samanabad", "school"], ["gov-lahore", "government"], ["gov-cases", "government"], ["org-roshan", "foundation"], ["job-chenab", "employer"], ["job-library", "employer"]];
+const APPS = { student: StudentViews, guardian: GuardianViews, school: SchoolViews, government: GovernmentViews, foundation: NgoViews, employer: EmployerViews } as const;
+const PEOPLE: [AccountId, Portal][] = [["hamza", "student"], ["ayesha", "student"], ["parent-hamza", "guardian"], ["parent-ayesha", "guardian"], ["head-township", "school"], ["staff-township", "school"], ["staff-samanabad", "school"], ["gov-lahore", "government"], ["gov-cases", "government"], ["org-roshan", "foundation"], ["job-chenab", "employer"], ["job-library", "employer"]];
 
 /** Draws every screen of every role, signed in, as the server would. A screen that throws fails here. */
 describe("every screen draws", () => {

@@ -64,6 +64,8 @@ export const SCHOOLS: Record<SchoolId, School> = {
 export const ACCOUNTS: Account[] = [
   { id: "hamza", portal: "student", name: "Hamza Tariq", role: "Student, class 9", schoolId: "township" },
   { id: "ayesha", portal: "student", name: "Ayesha Siddiqui", role: "Student, FSc second year", schoolId: "samanabad" },
+  { id: "parent-hamza", portal: "guardian", name: "Sadia Tariq", role: "Mother of Hamza Tariq", schoolId: "township", childId: "hamza" },
+  { id: "parent-ayesha", portal: "guardian", name: "Imran Siddiqui", role: "Father of Ayesha Siddiqui", schoolId: "samanabad", childId: "ayesha" },
   ...Object.values(SCHOOLS).map((s): Account => ({ id: s.staff.id, portal: "school", name: s.staff.name, role: `${s.staff.role}, ${s.area.split(",")[0]}`, schoolId: s.id })),
   ...Object.values(SCHOOLS).map((s): Account => ({ id: `head-${s.id}` as Account["id"], portal: "school", name: s.head, role: `Principal, ${s.area.split(",")[0]}`, schoolId: s.id })),
   { id: "gov-lahore", portal: "government", name: "Nadia Rehman", role: "District education officer", org: "District Education Office, Lahore" },

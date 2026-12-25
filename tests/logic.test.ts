@@ -863,3 +863,14 @@ describe("lectures", () => {
     expect(youTubeId("https://evil.example/watch?v=dQw4w9WgXcQ")).toBeUndefined();
   });
 });
+
+describe("guardian portal", () => {
+  it("follows the parent's own child and cannot act for them", async () => {
+    const { initialState: init, reducer: r } = await import("@/lib/reducer");
+    const s = r(init(NOW), { type: "sign-in", id: "parent-ayesha" });
+    expect(s.studentId).toBe("ayesha");
+    expect(s.view).toBe("child");
+    const tried = r(s, { type: "homework", id: s.homework[0]!.id });
+    expect(tried.homeworkDone).toEqual(s.homeworkDone);
+  });
+});

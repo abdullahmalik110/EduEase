@@ -21,6 +21,7 @@
 }
 
 /* Each app has its own colour. Everything green in the student app follows these. */
+[data-portal="guardian"] { --color-leaf: #b0306a; --color-leaf-deep: #86224f; --color-mint: #fbe1ed; --color-leaf-soft: #e47fab; --color-leaf-pale: #f8c4dc; }
 [data-portal="school"] { --color-leaf: #5546b5; --color-leaf-deep: #40338f; --color-mint: #e7e2fb; --color-leaf-soft: #9c90e6; --color-leaf-pale: #cfc6fa; }
 [data-portal="government"] { --color-leaf: #1c4f8f; --color-leaf-deep: #143b6d; --color-mint: #dbe8f8; --color-leaf-soft: #6b9fdc; --color-leaf-pale: #b5d2f5; }
 [data-portal="foundation"] { --color-leaf: #9a4714; --color-leaf-deep: #74340c; --color-mint: #fbe5d5; --color-leaf-soft: #e09a63; --color-leaf-pale: #fccfae; }

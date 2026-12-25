@@ -3,10 +3,11 @@ export type StaffView = "settings" | "overview" | "watch" | "classes" | "concern
 export type GovernmentView = "settings" | "district" | "risk" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "settings" | "giving" | "impact" | "groups" | "ledger";
 export type EmployerView = "settings" | "hiring" | "applicants" | "posts";
-export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView;
+export type GuardianView = "settings" | "child" | "messages";
+export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView | GuardianView;
 
-/** One app with five roles. Each role has its own address, sign-in and dashboard. */
-export type Portal = "student" | "school" | "government" | "foundation" | "employer";
+/** One app with six roles. Each role has its own address, sign-in and dashboard. */
+export type Portal = "student" | "guardian" | "school" | "government" | "foundation" | "employer";
 
 export type StudentId = "hamza" | "ayesha";
 export type StaffId = "staff-township" | "staff-samanabad" | "head-township" | "head-samanabad";
@@ -14,7 +15,9 @@ export type OfficeId = "gov-lahore" | "gov-cases";
 export type FoundationId = "org-roshan" | "org-taleem";
 export type EmployerId = "library" | "chenab" | "ravi";
 export type HirerId = "job-library" | "job-chenab";
-export type AccountId = StudentId | StaffId | OfficeId | FoundationId | HirerId;
+/** A parent or guardian who follows one child. */
+export type GuardianId = "parent-hamza" | "parent-ayesha";
+export type AccountId = StudentId | GuardianId | StaffId | OfficeId | FoundationId | HirerId;
 
 export interface Account {
   id: AccountId;
@@ -26,6 +29,8 @@ export interface Account {
   /** The office or foundation the person works for. */
   org?: string;
   employerId?: EmployerId;
+  /** For a guardian: the child they follow. */
+  childId?: StudentId;
 }
 export type SchoolId = "township" | "samanabad";
 
