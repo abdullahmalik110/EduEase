@@ -901,3 +901,13 @@ describe("leave requests", () => {
     expect(canApprove({ ...base, files: [file], report: { ok: true, at: NOW, by: "T" }, call: { confirmed: false, note: "", at: NOW, by: "T" } })).toBe(false);
   });
 });
+
+describe("lecture quick check", () => {
+  it("counts right answers and keeps the best score", async () => {
+    const { lectures, lectureScores, scoreLecture } = await import("@/lib/lectures");
+    const l = lectures.read().find((x) => x.questions)!;
+    expect(scoreLecture(l, "hamza", [1, 0, 0])).toBe(2);
+    expect(scoreLecture(l, "hamza", [0, 0, 0])).toBe(1);
+    expect(lectureScores.read()[l.id]!.hamza!.got).toBe(2);
+  });
+});

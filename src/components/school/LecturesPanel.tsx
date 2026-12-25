@@ -9,6 +9,7 @@ import { useApp } from "@/lib/store";
 import { useNow } from "@/lib/useNow";
 import { Glass, Stagger } from "../ui/Glass";
 import { Segmented } from "../ui/Segmented";
+import { LectureQuiz } from "./LectureQuiz";
 
 /** Lessons the student's teachers shared, newest first, with the video where there is one. */
 export function LecturesPanel() {
@@ -32,6 +33,7 @@ export function LecturesPanel() {
               <h3 className="mt-1 text-lg font-extrabold" dir="auto">{l.title}</h3>
               <p className="text-sm text-soft">{l.by} · {formatAgo(l.at, now)}</p>
               {l.note && <p className="mt-3 text-[15px] whitespace-pre-line" dir="auto">{l.note}</p>}
+              <LectureQuiz lecture={l} />
             </div>
           </Glass>
         ))}
