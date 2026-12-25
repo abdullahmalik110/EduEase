@@ -911,3 +911,14 @@ describe("lecture quick check", () => {
     expect(lectureScores.read()[l.id]!.hamza!.got).toBe(2);
   });
 });
+
+describe("offer letter", () => {
+  it("names the job and escapes the applicant's name", async () => {
+    const { offerLetter } = await import("@/lib/offerLetter");
+    const { initialState: init } = await import("@/lib/reducer");
+    const s = init(NOW);
+    const html = offerLetter("Chenab Softworks", "Maryam Iqbal", s.jobs[0]!, { ...s.applications[0]!, name: "<i>Ali</i>" }, NOW);
+    expect(html).toContain(s.jobs[0]!.title.replace(/&/g, "&amp;"));
+    expect(html).not.toContain("<i>Ali</i>");
+  });
+});
