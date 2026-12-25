@@ -1,6 +1,6 @@
 "use client";
 
-import { Calculator, Download, HandHeart } from "lucide-react";
+import { Calculator, Download, HandHeart, Printer } from "lucide-react";
 import { useState } from "react";
 import { accountById } from "@/data/schools";
 import { firstBrokenBlock } from "@/lib/crypto";
@@ -38,6 +38,28 @@ export function ImpactView() {
       ...mine.map((b) => [new Date(b.at).toISOString().slice(0, 10), state.cohorts.find((c) => c.id === b.cohortId)?.title ?? b.cohortId, b.students, b.tuition, b.stipend, b.hash.slice(0, 16)]),
     ]));
   }
+  /** A one-page report for donors, opened ready to print or save as PDF. Groups only, never a student. */
+  function printable() {
+    const esc = (v: string | number) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const rows = state.cohorts.map((c) => {
+      const paid = mine.filter((b) => b.cohortId === c.id);
+      const n = paid.reduce((t, b) => t + b.students, 0);
+      const pkr = paid.reduce((t, b) => t + b.tuition + b.stipend, 0);
+      return `<tr><td>${esc(c.title)}<br><small>${esc(c.area)}</small></td><td>${n}</td><td>${esc(formatPkr(pkr))}</td><td>${c.funded} of ${c.students}</td></tr>`;
+    }).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(org)} impact report</title><style>
+      body{font-family:system-ui,sans-serif;color:#13283d;max-width:760px;margin:40px auto;padding:0 20px}h1{margin:0 0 4px}p{color:#4f6b61}
+      .k{display:flex;gap:16px;margin:24px 0}.k div{flex:1;border:1px solid #d6e3dc;border-radius:14px;padding:14px}.k b{display:block;font-size:26px;color:#0b6b4c}
+      table{width:100%;border-collapse:collapse;margin-top:12px}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid #e3ebe7}small{color:#6b7f76}
+      footer{margin-top:28px;font-size:13px;color:#6b7f76}@media print{button{display:none}}</style></head><body>
+      <button onclick="print()" style="float:right;padding:8px 14px;border-radius:999px;border:0;background:#0b6b4c;color:#fff">Print or save as PDF</button>
+      <h1>${esc(org)}</h1><p>What your gifts paid for, by EduEase, ${esc(new Date().toLocaleDateString("en-PK", { day: "numeric", month: "long", year: "numeric" }))}</p>
+      <div class="k"><div><b>${students}</b>student terms paid for</div><div><b>${esc(formatPkr(given))}</b>given</div><div><b>${broken === -1 ? "Intact" : "Check needed"}</b>public ledger, ${state.funding.length} entries</div></div>
+      <table><tr><th>Group</th><th>Students you paid for</th><th>Amount</th><th>Group funded now</th></tr>${rows}</table>
+      <footer>Students are shown only in groups of five or more, never by name. Fees go to schools and stipends to guardians. Every gift has a ledger entry anyone can check.</footer>
+      </body></html>`;
+    downloadFile(`${org.toLowerCase().replace(/\W+/g, "-")}-impact-report.html`, html, "text/html");
+  }
   return (
     <>
       <Heading title="Impact">Plan your next gift and report what the last ones paid for. Students stay in groups of five or more, never named.</Heading>
@@ -70,8 +92,9 @@ export function ImpactView() {
           </Glass>
           <Glass>
             <h2 className="text-xl font-bold">Report for your board</h2>
-            <p className="text-[15px] text-soft">Every gift with its ledger entry, so anyone can check it. No student names.</p>
-            <LiquidButton tone="clear" className="mt-4 w-full" onClick={report}><Download size={18} aria-hidden /> Download the impact report</LiquidButton>
+            <p className="text-[15px] text-soft">A one-page report to print or save as PDF, and every gift with its ledger entry. No student names.</p>
+            <LiquidButton className="mt-4 w-full" onClick={printable}><Printer size={18} aria-hidden /> One-page report for donors</LiquidButton>
+            <LiquidButton tone="clear" className="mt-3 w-full" onClick={report}><Download size={18} aria-hidden /> Download every gift as a spreadsheet</LiquidButton>
           </Glass>
         </div>
       </Stagger>
