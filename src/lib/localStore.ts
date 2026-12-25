@@ -6,6 +6,16 @@ import { useSyncExternalStore } from "react";
  * A small shared value kept on this device, like the rest of the demo, so what one role saves another sees in the
  * same browser. Changes reach every open tab.
  */
+const all: { reset: () => void }[] = [];
+/** Every key made with localStore, so a reset reaches stores this page has not loaded yet. */
+const KEYS = ["eduease-family-v1", "eduease-routing-v1", "eduease-lectures-v1", "eduease-lecture-scores-v1", "eduease-district-notices-v1"];
+
+/** Back to the start for every store, with the rest of the demo data. */
+export function resetLocalStores() {
+  try { KEYS.forEach((k) => localStorage.removeItem(k)); } catch { /* storage off */ }
+  all.forEach((s) => s.reset());
+}
+
 export function localStore<T>(key: string, start: () => T) {
   const listeners = new Set<() => void>();
   let cache: T | undefined;
@@ -31,5 +41,7 @@ export function localStore<T>(key: string, start: () => T) {
   };
   const startJson = JSON.stringify(start());
   const use = (): T => JSON.parse(useSyncExternalStore(subscribe, () => JSON.stringify(read()), () => startJson)) as T;
-  return { read, write, use, update: (fn: (v: T) => T) => write(fn(read())) };
+  const store = { read, write, use, update: (fn: (v: T) => T) => write(fn(read())), reset: () => { write(start()); } };
+  all.push(store);
+  return store;
 }

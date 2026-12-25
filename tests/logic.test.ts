@@ -922,3 +922,14 @@ describe("offer letter", () => {
     expect(html).not.toContain("<i>Ali</i>");
   });
 });
+
+describe("device stores", () => {
+  it("list every key they use, so a reset clears them all", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readdirSync("src/lib").filter((f) => f.endsWith(".ts")).map((f) => fs.readFileSync(`src/lib/${f}`, "utf8")).join("\n");
+    const used = [...src.matchAll(/= localStore\b[^\n]*?\("(eduease-[\w-]+)"/g)].map((m) => m[1]);
+    const listed = fs.readFileSync("src/lib/localStore.ts", "utf8");
+    expect(used.length).toBeGreaterThan(3);
+    for (const k of used) expect(listed).toContain(`"${k}"`);
+  });
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { resetLocalStores } from "@/lib/localStore";
 import { Languages, LogOut, RotateCcw, UsersRound } from "lucide-react";
 import { accountById } from "@/data/schools";
 import { setLang, useLang, useT } from "@/lib/language";
@@ -44,7 +45,7 @@ export function AccountCard() {
       <LiquidButton size="lg" className="mt-4 w-full" onClick={() => dispatch({ type: "sign-out" })}><LogOut size={18} aria-hidden /> {t("Log out")}</LiquidButton>
       <h3 className="mt-6 flex items-center gap-2 font-bold"><UsersRound size={18} aria-hidden /> {t("Switch account")}</h3>
       <div className="mt-3"><AccountList current={state.account} onPick={(id) => dispatch({ type: "sign-in", id })} /></div>
-      <LiquidButton tone="clear" className="mt-5 w-full" onClick={() => dispatch({ type: "reset", now: Date.now() })}><RotateCcw size={18} aria-hidden /> {t("Reset the demo data")}</LiquidButton>
+      <LiquidButton tone="clear" className="mt-5 w-full" onClick={() => { resetLocalStores(); dispatch({ type: "reset", now: Date.now() }); }}><RotateCcw size={18} aria-hidden /> {t("Reset the demo data")}</LiquidButton>
       <p className="mt-2 text-center text-sm text-soft">{t("Resets the shared demo data in this browser.")}</p>
     </Glass>
   );

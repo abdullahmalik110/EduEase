@@ -1,5 +1,6 @@
 "use client";
 
+import { resetLocalStores } from "./localStore";
 import { createContext, use, useCallback, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from "react";
 import { accountById } from "@/data/schools";
 import { buildApplyRun, buildAskRun, maskRequest, runDone, triage, type AskInput } from "./agent";
@@ -51,6 +52,8 @@ function open(portal: Portal): AppState {
   const start = initialState(Date.now());
   try {
     const world = parseWorld(localStorage.getItem(WORLD_KEY));
+    // A demo that has started again starts again everywhere: notes, leave, lectures and notices too.
+    if (!world) resetLocalStores();
     const saved = JSON.parse(sessionStorage.getItem(sessionKey(portal)) ?? "null") as Pick<Session, "account" | "view" | "studentId"> | null;
     // A demo link names the person to sign in, so an earlier sign-in does not get in the way.
     const mine = !demoFromAddress() && saved?.account && accountById(saved.account)?.portal === portal && viewsFor(saved.account).includes(saved.view);

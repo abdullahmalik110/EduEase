@@ -1,9 +1,10 @@
 import { URDU_SCREENS } from "./urduScreens";
 import { URDU_STAFF } from "./urduStaff";
+import { URDU_NEW } from "./urduNew";
 
 /** Urdu for the student app, keyed by the English text. Anything missing stays in English. */
 export const URDU: Record<string, string> = {
-  ...URDU_STAFF, ...URDU_SCREENS,
+  ...URDU_NEW, ...URDU_STAFF, ...URDU_SCREENS,
   // Navigation
   Profile: "پروفائل",
   Settings: "ترتیبات",
