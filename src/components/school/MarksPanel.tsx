@@ -8,6 +8,7 @@ import { Bar } from "../ui/Bar";
 import { Glass, Stagger } from "../ui/Glass";
 import { SETTLE } from "../ui/motion";
 import { ProgressRing } from "../ui/ProgressRing";
+import { WishCourses } from "./WishCourses";
 
 export function MarksPanel() {
   const { state, student } = useApp();
@@ -42,6 +43,7 @@ export function MarksPanel() {
           <div className="mt-auto pt-5"><p className="mb-1.5 flex justify-between gap-2 text-sm"><span className="font-semibold">Now: {unitOf(state, course).name}</span><span className="whitespace-nowrap text-soft">Unit {unitOf(state, course).done} of {course.unitsTotal}</span></p><Bar value={unitOf(state, course).done / course.unitsTotal} label={`${course.subject} syllabus covered`} /></div>
         </Glass>
       ))}
+      <WishCourses />
     </Stagger>
   );
 }
