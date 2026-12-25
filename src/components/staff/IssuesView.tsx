@@ -12,6 +12,7 @@ import { useNow } from "@/lib/useNow";
 import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { LiquidButton } from "../ui/LiquidButton";
+import { FamilyPanel } from "./FamilyPanel";
 import { Pill } from "../ui/Pill";
 
 /** Complaints the principal passed to this teacher. The teacher replies to the principal, who answers the student. */
@@ -25,7 +26,7 @@ export function IssuesView() {
   const mine = state.complaints.filter((c) => me && routed[c.id]?.teacherId === me.id);
   return (
     <>
-      <Heading title="Issues for you">Complaints your principal passed to you. Write back to the principal; the principal answers the student.</Heading>
+      <Heading title="Issues for you">Complaints your principal passed to you, and leave requests and messages from parents.</Heading>
       {mine.length === 0 && <p className="glass mt-6 max-w-2xl rounded-[28px] p-6 text-soft"><Inbox size={18} className="mr-2 inline text-leaf" aria-hidden />Nothing for you right now.</p>}
       <Stagger className="mt-6 grid items-start gap-5 xl:grid-cols-2">
         {mine.map((c) => {
@@ -49,6 +50,7 @@ export function IssuesView() {
           );
         })}
       </Stagger>
+      <FamilyPanel />
     </>
   );
 }

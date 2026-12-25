@@ -39,7 +39,9 @@ The username is the name in small letters with a dot, such as `nadia.rehman`. Th
 In a school, the principal (`rashid.mahmood`, `saima.noreen`) verifies certificates and quizzes, signs moves and answers
 complaints, and can pass a complaint to the teacher it is about. The teacher keeps the register, marks, homework and
 lectures, and answers passed complaints under *Issues*. Parents (`sadia.tariq`, `imran.siddiqui`) sign in at `/guardian` and see
-their own child's attendance, marks, homework, notices and messages, without changing anything.
+their own child's attendance, marks, alerts, a monthly test trend, homework, notices and messages, and can download a
+weekly report in English and Urdu. They can write to the class teacher or ask for a call, and ask for leave with a
+report attached: the teacher checks the report, calls to confirm, and only then can approve it.
 Each school also has a principal (`rashid.mahmood` for Township, `saima.noreen` for Samanabad), who sees every section and assigns teachers to subjects.
 A login opens only its own role.
 

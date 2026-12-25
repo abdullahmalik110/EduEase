@@ -888,3 +888,16 @@ describe("parent alerts and report", () => {
     expect(html).not.toContain("<b>x</b>");
   });
 });
+
+describe("leave requests", () => {
+  it("can be approved only after a confirming call and a checked report", async () => {
+    const { canApprove } = await import("@/lib/family");
+    const base = { id: "l", studentId: "hamza" as const, school: "township" as const, from: "Sadia Tariq", reason: "Fever", first: "2026-12-26", last: "2026-12-27", at: NOW };
+    const file = { name: "note.png", type: "image/png", size: 10, data: "data:image/png;base64,AA" };
+    expect(canApprove({ ...base, files: [] })).toBe(false);
+    expect(canApprove({ ...base, files: [], call: { confirmed: true, note: "", at: NOW, by: "T" } })).toBe(true);
+    expect(canApprove({ ...base, files: [file], call: { confirmed: true, note: "", at: NOW, by: "T" } })).toBe(false);
+    expect(canApprove({ ...base, files: [file], report: { ok: true, at: NOW, by: "T" }, call: { confirmed: true, note: "", at: NOW, by: "T" } })).toBe(true);
+    expect(canApprove({ ...base, files: [file], report: { ok: true, at: NOW, by: "T" }, call: { confirmed: false, note: "", at: NOW, by: "T" } })).toBe(false);
+  });
+});

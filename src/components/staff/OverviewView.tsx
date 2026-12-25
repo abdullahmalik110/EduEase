@@ -15,6 +15,7 @@ import { MyClasses } from "../principal/MyClasses";
 import { TEACHERS } from "@/data/principal";
 import { accountById } from "@/data/schools";
 import { routing } from "@/lib/routing";
+import { family } from "@/lib/family";
 
 export function OverviewView() {
   const { state, dispatch } = useApp();
@@ -22,7 +23,9 @@ export function OverviewView() {
   const go = (view: ViewId) => dispatch({ type: "view", view });
   const routed = routing.use();
   const me = state.account ? TEACHERS[school.id].find((t) => t.name === accountById(state.account!).name) : undefined;
-  const issues = state.complaints.filter((c) => me && routed[c.id]?.teacherId === me.id).length;
+  const fam = family.use();
+  const issues = state.complaints.filter((c) => me && routed[c.id]?.teacherId === me.id).length
+    + fam.leaves.filter((l) => l.school === school.id && !l.decision).length + fam.notes.filter((n) => n.school === school.id && !n.answeredAt).length;
   const held = state.quizChecks.filter((c) => c.status === "held" && state.students[c.studentId].schoolId === school.id);
   const claims = state.claims.filter((c) => c.status === "waiting" && school.roster.some((p) => p.id === c.personId));
   const rows = school.roster.map((p) => ({ ...p, average: averageMark(state.marks, p.id) ?? 0 })).sort((a, b) => a.average - b.average);
@@ -31,7 +34,7 @@ export function OverviewView() {
       <Heading title={school.name}>{school.area}. Head: {school.head}. {formatNumber(school.studentCount)} students.</Heading>
       <Stagger className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat value={`${classAverage(state.marks, school.roster)}%`} label="Class average" note={school.className} onOpen={() => go("classes")} />
-        <Stat value={issues} label="Issues for you" note={issues ? "Passed on by the principal" : "None waiting"} alert={issues > 0} onOpen={() => go("issues")} />
+        <Stat value={issues} label="Issues for you" note={issues ? "From the principal and parents" : "None waiting"} alert={issues > 0} onOpen={() => go("issues")} />
         <Stat value={schoolRating(state.reviews, school.id) ?? "None"} label="Student rating" note="Out of 5" />
         <Stat value={held.length + claims.length} label="Waiting for the principal" note="Certificates and quizzes to verify" />
       </Stagger>

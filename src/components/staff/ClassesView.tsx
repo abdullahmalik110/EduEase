@@ -13,6 +13,7 @@ import { Segmented } from "../ui/Segmented";
 import { RewardsPanel } from "./RewardsPanel";
 import { UnitsForm } from "./UnitsForm";
 import { LecturesForm } from "./LecturesForm";
+import { dayOf, family, onLeave } from "@/lib/family";
 
 type Tab = "marks" | "register" | "units" | "homework" | "lectures" | "notice" | "rewards";
 
@@ -89,13 +90,15 @@ function Register() {
   const { state, dispatch } = useApp();
   const school = schoolOf(state);
   const [entries, setEntries] = useState<Record<string, Presence>>(() => Object.fromEntries(school.roster.map((p) => [p.id, state.register[p.id] ?? "present"])));
+  const { leaves } = family.use();
+  const today = dayOf(Date.now());
   return (
     <Glass>
       <h2 className="text-xl font-bold">Today's register</h2>
       <ul className="mt-2">
         {school.roster.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 border-b border-[#dbe5f0]/80 py-2">
-            <span className="font-semibold">{p.name}</span>
+            <span className="font-semibold">{p.name}{onLeave(leaves, p.id, today) && <span className="ml-2 rounded-full bg-mint px-2 py-0.5 text-xs font-bold text-leaf-deep">On approved leave</span>}</span>
             <Segmented id={`register-${p.id}`} kind="chips" label={`Attendance for ${p.name}`} value={entries[p.id]!} onChange={(v) => setEntries({ ...entries, [p.id]: v })} options={[{ value: "present", label: "Present" }, { value: "late", label: "Late" }, { value: "absent", label: "Absent" }]} />
           </li>
         ))}

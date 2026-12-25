@@ -37,7 +37,7 @@ export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups",
 export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts", "settings"];
 
 export const isStudent = (id: AccountId): id is StudentId => id === "hamza" || id === "ayesha";
-export const GUARDIAN_VIEWS: GuardianView[] = ["child", "messages", "settings"];
+export const GUARDIAN_VIEWS: GuardianView[] = ["child", "messages", "leave", "settings"];
 const VIEWS_BY_PORTAL: Record<Portal, ViewId[]> = { student: STUDENT_VIEWS, guardian: GUARDIAN_VIEWS, school: STAFF_VIEWS, government: GOVERNMENT_VIEWS, foundation: FOUNDATION_VIEWS, employer: EMPLOYER_VIEWS };
 /** Each account can open only its own views. */
 export const viewsFor = (id: AccountId): ViewId[] => (isPrincipal(id) ? PRINCIPAL_VIEWS : VIEWS_BY_PORTAL[accountById(id).portal]);

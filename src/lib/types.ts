@@ -3,7 +3,7 @@ export type StaffView = "settings" | "overview" | "watch" | "classes" | "concern
 export type GovernmentView = "settings" | "district" | "risk" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "settings" | "giving" | "impact" | "groups" | "ledger";
 export type EmployerView = "settings" | "hiring" | "applicants" | "posts";
-export type GuardianView = "settings" | "child" | "messages";
+export type GuardianView = "settings" | "child" | "messages" | "leave";
 export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView | GuardianView;
 
 /** One app with six roles. Each role has its own address, sign-in and dashboard. */
