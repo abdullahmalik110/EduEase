@@ -30,21 +30,63 @@ function arrange(ids: Set<string>, routes: CareerRoute[]): Branch {
   return { columns, routes };
 }
 
-const between = (ids: Set<string>) => ROUTES.filter((r) => ids.has(r.from) && ids.has(r.to));
+/** Changes of field are hidden unless the student asks to see them, so the first look stays simple. */
+const usable = (switches: boolean) => (switches ? ROUTES : ROUTES.filter((r) => r.how !== "switch"));
+const between = (ids: Set<string>, routes: CareerRoute[]) => routes.filter((r) => ids.has(r.from) && ids.has(r.to));
 
 /** Every route that ends in one of the field's jobs, plus its marked exits. */
-export function treeForField(id: FieldId) {
+export function treeForField(id: FieldId, switches = true) {
   const field = FIELDS.find((f) => f.id === id)!;
-  const ids = reach(field.ends, ROUTES, false);
-  for (const exit of field.exits ?? []) ids.add(exit);
+  const routes = usable(switches);
+  const ids = reach(field.ends, routes, false);
   // An exit brings in only itself, so the tree does not grow back into the other field.
-  return arrange(ids, between(ids));
+  if (switches) for (const exit of field.exits ?? []) ids.add(exit);
+  return arrange(ids, between(ids, routes));
 }
 
 /** Everything a student can still reach from one stop. */
-export function treeFromStop(id: string) {
-  const ids = reach([id], ROUTES, true);
-  return arrange(ids, between(ids));
+export function treeFromStop(id: string, switches = true) {
+  const routes = usable(switches);
+  const ids = reach([id], routes, true);
+  return arrange(ids, between(ids, routes));
+}
+
+/** The first field whose tree holds this stop, so a search can open the right tab. */
+export const fieldOfStop = (id: string): FieldId => (FIELDS.find((f) => f.ends.includes(id)) ?? FIELDS.find((f) => treeForField(f.id, false).columns.some((c) => c.includes(id))) ?? FIELDS[0]!).id;
+
+/**
+ * One route through the chosen stop, from where the student stands (or the tree's first column) to a career.
+ * Straight-on steps are preferred to tests, and tests to changes of field.
+ */
+export function routeThrough(tree: Branch, id: string, hereId?: string): string[] {
+  const cost = (r: CareerRoute) => (r.how === "direct" ? 1 : r.how === "test" ? 1.4 : 3);
+  const walk = (start: string, forward: boolean, done: (at: string) => boolean) => {
+    const best = new Map<string, { d: number; prev?: string }>([[start, { d: 0 }]]);
+    const open = [start];
+    while (open.length) {
+      open.sort((a, b) => best.get(a)!.d - best.get(b)!.d);
+      const at = open.shift()!;
+      if (done(at)) {
+        const path = [at];
+        for (let p = best.get(at)!.prev; p; p = best.get(p)!.prev) path.push(p);
+        return forward ? path.reverse() : path;
+      }
+      for (const r of tree.routes) {
+        const [from, to] = forward ? [r.from, r.to] : [r.to, r.from];
+        if (from !== at) continue;
+        const d = best.get(at)!.d + cost(r);
+        if (d < (best.get(to)?.d ?? Infinity)) { best.set(to, { d, prev: at }); open.push(to); }
+      }
+    }
+    return [start];
+  };
+  const first = tree.columns.find((c) => c.length > 0) ?? [];
+  const here = hereId && tree.columns.some((c) => c.includes(hereId)) ? hereId : undefined;
+  const back = walk(id, false, (at) => (here ? at === here : first.includes(at)));
+  // When the student's own stop can't reach this one, start from the tree's first column instead.
+  const start = here && back.at(0) !== here ? walk(id, false, (at) => first.includes(at)) : back;
+  const ahead = walk(id, true, (at) => !tree.routes.some((r) => r.from === at));
+  return [...start, ...ahead.slice(1)];
 }
 
 /** Every stop on any route that passes through this one, inside the tree on screen. */

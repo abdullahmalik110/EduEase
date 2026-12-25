@@ -7,7 +7,7 @@ import { ACCOUNTS } from "@/data/schools";
 import { drawQuestions, QUIZZES, quizPoints } from "@/data/quizzes";
 import { assess, issuesOf, sameIssue } from "@/lib/complaints";
 import { gaze } from "@/lib/companion";
-import { throughStop, treeForField, treeFromStop } from "@/lib/careers";
+import { fieldOfStop, routeThrough, throughStop, treeForField, treeFromStop } from "@/lib/careers";
 import { buildApplyRun, buildAskRun, maskRequest, mergeReading, triage } from "@/lib/agent";
 import { impactOf } from "@/lib/impact";
 import { compareSchools, fundingGap, planBudget, watchList } from "@/lib/insights";
@@ -273,6 +273,21 @@ describe("career tree", () => {
     expect(tree.columns.flat()).toContain("bscs");
     expect([...throughStop(tree, "mbbs")].sort()).toEqual(["arts", "doctor", "mbbs", "premed", "sci-bio", "sci-cs"]);
     for (const f of FIELDS) expect(treeForField(f.id).columns.flat()).toEqual(expect.arrayContaining(f.ends));
+  });
+  it("hides changes of field until asked, and keeps every field's careers", () => {
+    const plain = treeForField("health", false);
+    expect(plain.routes.some((r) => r.how === "switch")).toBe(false);
+    expect(plain.columns.flat()).not.toContain("bscs");
+    for (const f of FIELDS) expect(treeForField(f.id, false).columns.flat()).toEqual(expect.arrayContaining(f.ends));
+  });
+  it("draws one route from where the student is, through the chosen stop, to a career", () => {
+    const tree = treeForField("health", false);
+    expect(routeThrough(tree, "mbbs", "sci-bio")).toEqual(["sci-bio", "premed", "mbbs", "doctor"]);
+    expect(routeThrough(tree, "premed", "sci-bio")).toEqual(["sci-bio", "premed", expect.any(String), expect.any(String)]);
+    // A stop the student can't reach from their own group starts from the tree's first column.
+    expect(routeThrough(treeFromStop("premed"), "ai-eng", "sci-bio")).toEqual(["premed", "bscs", "ai-eng"]);
+    expect(fieldOfStop("doctor")).toBe("health");
+    expect(fieldOfStop("bscs")).toBe("computing");
   });
 });
 

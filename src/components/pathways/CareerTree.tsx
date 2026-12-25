@@ -21,12 +21,17 @@ export const ROUTE_STYLE: Record<CareerRoute["how"], { label: string; color: str
   switch: { label: "Change of field, with an extra step", color: "#6a5bd0", dash: "7 6" },
 };
 
+/** The one route the student is looking at, drawn over the others. */
+export const PATH_COLOR = "#e07b1f";
+
 interface Props { tree: Branch; selectedId: string; hereId?: string;
+  /** Stops of the chosen route, in order. */
+  path: string[];
   /** Scroll sideways to the chosen stop. Off at first, so the tree opens at its start. */
   follow: boolean;
   onSelect: (id: string) => void }
 
-export function CareerTree({ tree, selectedId, hereId, follow, onSelect }: Props) {
+export function CareerTree({ tree, selectedId, hereId, path, follow, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   useEffect(() => {
@@ -59,7 +64,11 @@ export function CareerTree({ tree, selectedId, hereId, follow, onSelect }: Props
     if (follow && room > 0 && x !== undefined) box.current?.scrollTo({ left: x - (room - nodeW) / 2 });
   }, [follow, room, x, nodeW]);
 
-  const routes = tree.routes.map((r) => ({ ...r, on: lit.has(r.from) && lit.has(r.to) })).sort((a, b) => Number(a.on) - Number(b.on));
+  const onPath = new Set(path.slice(1).map((to, i) => `${path[i]}>${to}`));
+  const routes = tree.routes.map((r) => ({ ...r, on: lit.has(r.from) && lit.has(r.to), mine: onPath.has(`${r.from}>${r.to}`) }))
+    .sort((a, b) => Number(a.on) + 2 * Number(a.mine) - Number(b.on) - 2 * Number(b.mine));
+  // A small tag on any stop that a test leads into, on this tree.
+  const tested = new Set(tree.routes.filter((r) => r.how === "test").map((r) => r.to));
   return (
     <div className="glass rounded-[28px] p-4 sm:p-5">
       <div ref={box} role="group" aria-label="Career tree" className="no-scrollbar -mx-3 overflow-x-auto overscroll-x-contain scroll-smooth px-3 pb-1">
@@ -74,7 +83,7 @@ export function CareerTree({ tree, selectedId, hereId, follow, onSelect }: Props
                 const look = ROUTE_STYLE[r.how];
                 return (
                   <motion.path key={`${r.from}-${r.to}`} d={`M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`} fill="none" strokeLinecap="round" strokeDasharray={look.dash}
-                    initial={{ opacity: 0 }} animate={{ opacity: r.on ? 0.9 : 0.45, stroke: r.on ? look.color : "#c3d1e1", strokeWidth: r.on ? 2.5 : 1.5 }}
+                    initial={{ opacity: 0 }} animate={{ opacity: r.mine ? 1 : r.on ? 0.8 : 0.4, stroke: r.mine ? PATH_COLOR : r.on ? look.color : "#c3d1e1", strokeWidth: r.mine ? 4 : r.on ? 2.5 : 1.5 }}
                     transition={{ duration: 0.25, opacity: { duration: 0.3, delay: 0.15 + a.column * 0.12 } }} />
                 );
               })}
@@ -87,13 +96,15 @@ export function CareerTree({ tree, selectedId, hereId, follow, onSelect }: Props
                     const stop = stopById(id);
                     const p = placed.get(id)!;
                     const active = id === selectedId;
+                    const mine = path.includes(id);
                     return (
                       <motion.button key={id} type="button" aria-pressed={active} onClick={() => onSelect(id)}
                         initial={{ opacity: 0, x: -36, scale: 0.8 }} animate={{ opacity: lit.has(id) ? 1 : 0.6, x: 0, scale: 1 }}
                         whileHover={{ scale: 1.04 }} whileTap={{ scaleX: 1.06, scaleY: 0.94 }}
                         transition={{ ...LIQUID, stiffness: 260, damping: 20, x: { type: "spring", stiffness: 220, damping: 20, delay: column * 0.12 + i * 0.025 }, opacity: { duration: 0.25 } }}
                         style={{ left: p.x, top: p.y, width: nodeW, height: NODE_H }}
-                        className={`absolute flex flex-col items-center justify-center rounded-[20px] px-2 text-center ${active ? "liquid-leaf" : "liquid-clear bg-white!"}`}>
+                        className={`absolute flex flex-col items-center justify-center rounded-[20px] px-2 text-center ${active ? "liquid-leaf" : "liquid-clear bg-white!"} ${mine && !active ? "ring-2 ring-[#e07b1f]" : ""}`}>
+                        {tested.has(id) && <span className={`absolute top-1.5 right-2 rounded-full px-1.5 text-[10px] leading-4 font-extrabold ${active ? "bg-white/25 text-white" : "bg-sky-tint text-[#1f78c1]"}`}>Test</span>}
                         {id === hereId && <span className="absolute -top-3 flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-xs font-bold whitespace-nowrap text-white"><MapPin size={11} aria-hidden />You are here</span>}
                         <span className="text-sm leading-tight font-extrabold">{stop.title}</span>
                         <span className={`mt-0.5 text-xs leading-tight ${active ? "text-white/90" : "text-soft"}`}>{stop.note}</span>
@@ -107,7 +118,8 @@ export function CareerTree({ tree, selectedId, hereId, follow, onSelect }: Props
         )}
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-soft">
-        {Object.values(ROUTE_STYLE).map((s) => <li key={s.label} className="flex items-center gap-2"><svg aria-hidden width="28" height="6"><path d="M2 3h24" stroke={s.color} strokeWidth="3" strokeLinecap="round" strokeDasharray={s.dash} /></svg>{s.label}</li>)}
+        <li className="flex items-center gap-2"><svg aria-hidden width="28" height="6"><path d="M2 3h24" stroke={PATH_COLOR} strokeWidth="4" strokeLinecap="round" /></svg>Your route</li>
+        {Object.values(ROUTE_STYLE).filter((s) => tree.routes.some((r) => ROUTE_STYLE[r.how] === s)).map((s) => <li key={s.label} className="flex items-center gap-2"><svg aria-hidden width="28" height="6"><path d="M2 3h24" stroke={s.color} strokeWidth="3" strokeLinecap="round" strokeDasharray={s.dash} /></svg>{s.label}</li>)}
       </ul>
     </div>
   );
