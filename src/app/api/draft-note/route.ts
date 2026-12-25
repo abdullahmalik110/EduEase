@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { CONCERNS } from "@/lib/guardian";
+import { askGemini } from "@/lib/gemini";
 import { rateLimiter } from "@/lib/rateLimit";
 
 /**
@@ -9,7 +9,6 @@ import { rateLimiter } from "@/lib/rateLimit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MODEL = process.env.EDUEASE_MODEL ?? "claude-opus-5-6";
 const allowed = rateLimiter(30, 10 * 60_000);
 
 const SYSTEM = `You draft one short text message from a class teacher in a government school in Punjab, Pakistan, to a student's parent or guardian.
@@ -45,38 +44,16 @@ export async function POST(request: Request) {
     return none(400);
   }
 
-  let client: Anthropic;
-  try {
-    client = new Anthropic();
-  } catch {
-    return none(503);
-  }
-
   const asked = [
     `Language: ${lang === "ur" ? "Urdu in Urdu script" : "simple English"}.`,
     `What the school noticed: ${concerns.length ? concerns.map((c) => WHAT[c]).join("; ") : "nothing specific, a general check-in"}.`,
     subject ? `The subject: ${subject}.` : "",
   ].join("\n");
 
-  try {
-    const response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 2000,
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM,
-      messages: [{ role: "user", content: asked }],
-    });
-    if (response.stop_reason !== "end_turn") return none(502);
-    const json = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    const text = String((JSON.parse(json) as { text?: unknown }).text ?? "").trim();
-    // A draft without the name gap, or too long for a text, is thrown away and the fixed draft stays.
-    if (!text.includes("{name}") || text.length > 400) return none(502);
-    return Response.json({ text });
-  } catch (error) {
-    if (error instanceof Anthropic.CredentialsError || error instanceof Anthropic.AuthenticationError) return none(503);
-    if (error instanceof Anthropic.RateLimitError) return none(429);
-    return none(502);
-  }
+  const result = await askGemini({ system: SYSTEM, user: asked, schema: SCHEMA, maxTokens: 800 });
+  if (!result.ok) return none(result.status);
+  const text = String((result.json as { text?: unknown } | null)?.text ?? "").trim();
+  // A draft without the name gap, or too long for a text, is thrown away and the fixed draft stays.
+  if (!text.includes("{name}") || text.length > 400) return none(502);
+  return Response.json({ text });
 }

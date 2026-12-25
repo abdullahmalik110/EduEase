@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { maskRequest } from "@/lib/agent";
 import { cleanReading, HARDSHIP_REASONS, TOPICS, WANT_KINDS } from "@/lib/reading";
+import { askGemini, GEMINI_MODEL, geminiKey } from "@/lib/gemini";
 import { rateLimiter } from "@/lib/rateLimit";
 
 /**
@@ -13,7 +13,6 @@ export const dynamic = "force-dynamic";
 // A reading can take several seconds, longer than some hosts allow by default.
 export const maxDuration = 30;
 
-const MODEL = process.env.EDUEASE_MODEL ?? "claude-opus-5-6";
 const MAX_CHARS = 600;
 
 const SYSTEM = `You read one message from a school student or guardian in Punjab, Pakistan, sent to EduEase, a student support service.
@@ -34,7 +33,7 @@ const SCHEMA = {
   properties: {
     reasons: { type: "array", items: { type: "string", enum: HARDSHIP_REASONS } },
     wants: { type: "array", items: { type: "string", enum: WANT_KINDS } },
-    statedClass: { anyOf: [{ type: "integer" }, { type: "null" }] },
+    statedClass: { type: ["integer", "null"] },
     safety: { type: "boolean" },
     language: { type: "string" },
     summary: { type: "string" },
@@ -51,7 +50,7 @@ const allowed = rateLimiter(30, 10 * 60_000);
 
 /** A quick check for whoever deploys the app: says whether a key is set, without ever showing it. */
 export async function GET() {
-  return Response.json({ keySet: !!process.env.ANTHROPIC_API_KEY?.trim(), model: MODEL });
+  return Response.json({ keySet: !!geminiKey(), model: GEMINI_MODEL });
 }
 
 export async function POST(request: Request) {
@@ -65,40 +64,15 @@ export async function POST(request: Request) {
     return none(400);
   }
 
-  let client: Anthropic;
-  try {
-    // Reads ANTHROPIC_API_KEY, or a profile from `ant auth login`. Without one, the app keeps to its fixed rules.
-    client = new Anthropic();
-  } catch {
-    return none(503);
-  }
-
-  try {
-    const response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 4000,
-      // A short labelling job, so low effort keeps the answer quick.
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-      // If a safety check declines the message, Anthropic's recommended fallback model reads it instead.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM,
-      messages: [{ role: "user", content: text }],
-    });
-    // A refusal, a cut-off answer or one that missed the schema is thrown away, and the fixed rules decide alone.
-    if (response.stop_reason !== "end_turn") { console.error("Language model stopped early:", response.stop_reason); return none(502); }
-    const json = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    const reading = cleanReading(JSON.parse(json));
-    // The model can only name phrases that really are in the message.
-    if (reading) reading.sensitive = reading.sensitive.filter((s) => text.includes(s));
-    return Response.json({ reading: reading ?? null });
-  } catch (error) {
+  // Google's Gemini reads the message. Without GEMINI_API_KEY the browser keeps to the fixed rules.
+  const result = await askGemini({ system: SYSTEM, user: text, schema: SCHEMA, maxTokens: 1500 });
+  if (!result.ok) {
     // The reason goes to the host's logs, never the message itself, so a deployer can see why the model didn't answer.
-    const status = error instanceof Anthropic.APIError ? error.status : undefined;
-    console.error("Language model did not answer", status ?? "", error instanceof Error ? error.message.slice(0, 300) : "");
-    // No credentials, or ones that don't work: the browser then treats the model as not set up.
-    if (error instanceof Anthropic.CredentialsError || error instanceof Anthropic.AuthenticationError) return none(503);
-    if (error instanceof Anthropic.RateLimitError) return none(429);
-    return none(502);
+    console.error("Language model did not answer:", result.why);
+    return none(result.status);
   }
+  const reading = cleanReading(result.json);
+  // The model can only name phrases that really are in the message.
+  if (reading) reading.sensitive = reading.sensitive.filter((s) => text.includes(s));
+  return Response.json({ reading: reading ?? null });
 }

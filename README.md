@@ -25,13 +25,11 @@ Other checks: `npm test` and `npm run typecheck`.
 
 ### Turn on the language model (optional)
 
-The companion reads messages with Claude when the server has credentials, and with its fixed rules alone when it doesn't.
+The companion reads messages with Google Gemini when the server has a key, and with its fixed rules alone when it doesn't.
 
-```bash
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-```
-
-On a hosted server, put `ANTHROPIC_API_KEY=...` in `.env.local` (it is never committed). `EDUEASE_MODEL` picks another model; the default is `claude-opus-5-6`.
+Get a key in Google AI Studio, then put `GEMINI_API_KEY=...` in `.env.local` (it is never committed), or in the host's
+environment variables on Vercel. `GEMINI_MODEL` picks another Gemini model; the default is `gemini-3.8-flash`.
+`GET /api/understand` says whether a key is set, without showing it.
 
 EduEase is one app with five roles: student, school, government, NGO and employer. Each role has its own address, sign-in, colour and screens, and none shows another's.
 Start at http://localhost:3000. It links to every demo login. Tap a person, then *Sign in*.
@@ -165,7 +163,7 @@ schools in the list are invented and can't sign anyone in, and in the demo the c
 ## Notes and texts to guardians
 
 - **A teacher's note, drafted by AI.** In the school's *Needs help* list, *Write a note to the guardian* opens a draft in
-  Urdu or English. *Draft it with AI* asks Claude for a warmer one through `/api/draft-note`; the model gets only the
+  Urdu or English. *Draft it with AI* asks Gemini for a warmer one through `/api/draft-note`; the model gets only the
   concerns (such as "absent today" or "finding one subject hard") and a subject name, never the child's name, a mark or
   a number. The teacher reads it, can change every word, and nothing goes until they press *Approve and send*. Without
   a model key the fixed draft stays and works the same way.
@@ -222,7 +220,7 @@ A screen that throws, or shows `NaN` or `undefined%`, fails the tests.
 
 ## The language model
 
-`src/app/api/understand/route.ts` asks Claude to read one message in English, Roman Urdu, Urdu script or a mix, and to say which hardship,
+`src/app/api/understand/route.ts` asks Gemini to read one message in English, Roman Urdu, Urdu script or a mix, and to say which hardship,
 wish, class or danger it states. `src/lib/agent.ts` joins that reading with the fixed rules: either can raise a reason or a safety alarm,
 and the model can never remove what the rules found. Everything after that, eligibility and the human review, is unchanged.
 
@@ -232,7 +230,7 @@ and the model can never remove what the rules found. Everything after that, elig
 - **Limits:** each address may ask 30 times in 10 minutes, so nobody who finds the route can spend the account's credit.
 - **When it fails:** no credentials, a slow answer (12 seconds), a refusal or an answer that misses the schema all fall back to the fixed rules,
   and the trace says so. The one-file demo never calls it.
-- **Data:** messages go to Anthropic's API under Anthropic's data policy. Claude Opus 5.6 needs the account's 30-day data retention.
+- **Data:** masked messages go to Google's Gemini API under Google's terms for that API. On the free tier Google may use them to improve its products, so use a paid key for real students.
 
 ## Impact measures
 
@@ -284,7 +282,7 @@ a real service must keep them on a server.
 | Funding ledger | Real SHA-256 hash chain, kept in this browser only |
 | Eligibility | Real rules in `src/lib/eligibility.ts`, the same answer every time |
 | Strengths profile | Real rules in `src/lib/strengths.ts`, read from the signed records and class marks |
-| AI companion | Claude reads each message when the server has credentials, beside fixed rules for English and Roman Urdu that always run |
+| AI companion | Gemini reads each message when the server has credentials, beside fixed rules for English and Roman Urdu that always run |
 | Face blurring | Real, on the device, with the same face model as the quizzes |
 | Impact measures | Real numbers from the demo records |
 | Quiz supervision | Real camera and microphone checks on the device. Nothing leaves it |

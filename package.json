@@ -16,7 +16,6 @@
     "prebuild": "node scripts/copy-vision.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@mediapipe/tasks-vision": "^1.5.0",
