@@ -28,7 +28,7 @@ Other checks: `npm test` and `npm run typecheck`.
 The companion reads messages with Google Gemini when the server has a key, and with its fixed rules alone when it doesn't.
 
 Get a key in Google AI Studio, then put `GEMINI_API_KEY=...` in `.env.local` (it is never committed), or in the host's
-environment variables on Vercel. `GEMINI_MODEL` picks another Gemini model; the default is `gemini-3.8-flash`.
+environment variables on Vercel. `GEMINI_MODEL` picks another Gemini model; the default is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as a backup when it is slow. `GET /api/understand?check=1` times one tiny answer.
 `GET /api/understand` says whether a key is set, without showing it.
 
 EduEase is one app with five roles: student, school, government, NGO and employer. Each role has its own address, sign-in, colour and screens, and none shows another's.

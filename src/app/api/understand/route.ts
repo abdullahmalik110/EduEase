@@ -49,13 +49,14 @@ const none = (status: number) => Response.json({ reading: null }, { status });
 const allowed = rateLimiter(30, 10 * 60_000);
 
 /** A quick check for whoever deploys the app: says whether a key is set, without ever showing it. */
-const checks = rateLimiter(5, 10 * 60_000);
+const checks = rateLimiter(10, 10 * 60_000);
 
 export async function GET(request: Request) {
   // With ?check=1 it also times one tiny Gemini answer, so a deployer can see why the model doesn't answer.
-  if (new URL(request.url).searchParams.get("check") === "1") {
+  const params = new URL(request.url).searchParams;
+  if (params.get("check") === "1") {
     if (!checks(request)) return Response.json({ error: "Too many checks. Try again in 10 minutes." }, { status: 429 });
-    return Response.json(await checkGemini());
+    return Response.json(await checkGemini(params.get("model") ?? undefined));
   }
   return Response.json({ keySet: !!geminiKey(), model: GEMINI_MODEL });
 }
