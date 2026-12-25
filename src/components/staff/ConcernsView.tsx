@@ -8,6 +8,7 @@ import { isOpen } from "@/lib/summary";
 import { Heading } from "../ui/Heading";
 import { ComplaintCard } from "./ComplaintCard";
 import { IssueCard } from "./IssueCard";
+import { PassToTeacher } from "../principal/PassToTeacher";
 
 export function ConcernsView() {
   const { state } = useApp();
@@ -26,6 +27,7 @@ export function ConcernsView() {
           {done.map((c) => <ComplaintCard key={`done-${c.id}`} complaint={c} />)}
         </AnimatePresence>
       </ul>
+      <PassToTeacher />
     </>
   );
 }

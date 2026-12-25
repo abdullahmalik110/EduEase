@@ -27,9 +27,9 @@ export interface Toast {
 }
 
 export const STUDENT_VIEWS: StudentView[] = ["passport", "pathways", "school", "rewards", "companion", "programmes", "support", "settings"];
-export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes", "concerns", "feedback", "settings"];
+export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "classes", "issues", "settings"];
 /** A principal sees the whole school and its teachers, and answers complaints and reviews. */
-export const PRINCIPAL_VIEWS: StaffView[] = ["principal", "teachers", "concerns", "feedback", "settings"];
+export const PRINCIPAL_VIEWS: StaffView[] = ["principal", "teachers", "concerns", "checks", "feedback", "settings"];
 export const isPrincipal = (id: AccountId) => id.startsWith("head-");
 export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "risk", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding", "settings"];
 export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger", "settings"];
@@ -51,6 +51,11 @@ const ONLY: Partial<Record<Action["type"], Portal>> = {
   "complaint-add": "student", "complaint-close": "student", "complaint-reopen": "student", review: "student", "case-withdraw": "student",
   recovery: "student", homework: "student", prefs: "student", "guardian-note": "school", "transfer-out": "school", "transfer-in": "school",
 };
+
+/** School decisions only the principal takes: what the school has verified, and how it answers complaints. */
+const PRINCIPAL_ONLY = new Set<Action["type"]>(["claim-verify", "claim-refuse", "check-accept", "check-retake", "transfer-out", "transfer-in"]);
+/** Class work that belongs to the teacher who takes the class. */
+const TEACHER_ONLY = new Set<Action["type"]>(["marks-add", "register", "homework-add", "unit-finish"]);
 
 /** Shared by all five roles. Saved in the browser, so an approval in one tab shows in another. */
 export interface World {
@@ -311,7 +316,7 @@ const news = (state: AppState, c: SupportCase): AppState => ping(state, c.studen
 const portalOf = (state: AppState): Portal | undefined => (state.account ? accountById(state.account).portal : undefined);
 const mySchool = (state: AppState) => accountById(state.account ?? state.studentId).schoolId ?? state.students[state.studentId].schoolId;
 const event = (at: number, actor: string, text: string): CaseEvent => ({ at, actor, text });
-const holds = (state: AppState, c: Complaint) => (c.handler === "district" ? portalOf(state) === "government" : portalOf(state) === "school" && mySchool(state) === c.schoolId);
+const holds = (state: AppState, c: Complaint) => (c.handler === "district" ? portalOf(state) === "government" : portalOf(state) === "school" && !!state.account && isPrincipal(state.account) && mySchool(state) === c.schoolId);
 /** After a school could not solve it. */
 const DISTRICT_HOURS = 48;
 const office = (c: Complaint) => (c.handler === "district" ? "District officer" : "School");
@@ -417,6 +422,9 @@ export function reducer(state: AppState, action: Action): AppState {
 function decide(state: AppState, action: Action): AppState {
   const owner = ONLY[action.type];
   if (owner && portalOf(state) !== owner) return state;
+  // Within a school, verifying certificates and quizzes is the principal's. Teachers keep their own classes.
+  if (PRINCIPAL_ONLY.has(action.type) && !(state.account && isPrincipal(state.account))) return state;
+  if (TEACHER_ONLY.has(action.type) && state.account && isPrincipal(state.account)) return state;
   const student = state.students[state.studentId];
   switch (action.type) {
     case "sync":

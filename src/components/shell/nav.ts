@@ -1,4 +1,4 @@
-import { Award, Banknote, Briefcase, ChartColumn, Settings, Sprout, TriangleAlert, ClipboardCheck, FileCheck, Gift, HandHeart, IdCard, LayoutDashboard, MessageSquareWarning, NotebookPen, Route, School, ScrollText, Sparkles, Star, UsersRound } from "lucide-react";
+import { Award, Banknote, Inbox, Briefcase, ChartColumn, Settings, Sprout, TriangleAlert, ClipboardCheck, FileCheck, Gift, HandHeart, IdCard, LayoutDashboard, MessageSquareWarning, NotebookPen, Route, School, ScrollText, Sparkles, Star, UsersRound } from "lucide-react";
 import { schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
 import type { ViewId } from "@/lib/types";
@@ -35,6 +35,7 @@ export const NAV: Record<ViewId, { label: string; Icon: typeof IdCard }> = {
   principal: { label: "School", Icon: School },
   risk: { label: "At risk", Icon: TriangleAlert },
   teachers: { label: "Teachers", Icon: UsersRound },
+  issues: { label: "Issues", Icon: Inbox },
   applicants: { label: "Applicants", Icon: UsersRound },
   posts: { label: "My jobs", Icon: Briefcase },
 };

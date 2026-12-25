@@ -14,6 +14,7 @@ import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { Pill } from "../ui/Pill";
 import { Stat } from "../ui/Stat";
+import { TransfersCard } from "../staff/TransfersCard";
 import { teacherName, useSections } from "./usePrincipal";
 
 /** The principal's view of the whole school: every section today, what needs them, and the teachers. */
@@ -67,6 +68,7 @@ export function PrincipalView() {
               {worry.length === 0 && open.length === 0 && <li className="text-soft">Nothing today.</li>}
             </ul>
           </Glass>
+          <TransfersCard />
           <Glass>
             <h2 className="flex items-center gap-2 text-xl font-bold"><UsersRound size={19} className="text-leaf" aria-hidden /> Staff</h2>
             <p className="mt-2 text-[15px]">{TEACHERS[school.id].length} teachers. Students rate the school <strong>{schoolRating(state.reviews, school.id) ?? "not yet"}</strong> out of 5.</p>

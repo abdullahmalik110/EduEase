@@ -241,9 +241,9 @@ describe("school", () => {
     expect(s.complaints[0]).toMatchObject({ handler: "school", authorName: "A student" });
     s = play(s, { type: "complaint-close", id, now: NOW });
     expect(s.complaints[0]!.status).toBe("sent");
-    s = play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", ids: [id], text: "Fixed", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-reopen", id, now: NOW });
+    s = play(s, { type: "sign-in", id: "head-township" }, { type: "complaint-answer", ids: [id], text: "Fixed", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-reopen", id, now: NOW });
     expect(s.complaints[0]).toMatchObject({ handler: "district", status: "sent" });
-    expect(play(s, { type: "sign-in", id: "staff-township" }, { type: "complaint-answer", ids: [id], text: "No", now: NOW }).complaints[0]!.status).toBe("sent");
+    expect(play(s, { type: "sign-in", id: "head-township" }, { type: "complaint-answer", ids: [id], text: "No", now: NOW }).complaints[0]!.status).toBe("sent");
     s = play(s, { type: "sign-in", id: "gov-lahore" }, { type: "complaint-answer", ids: [id], text: "New pump fitted", now: NOW }, { type: "sign-in", id: "hamza" }, { type: "complaint-close", id, now: NOW });
     expect(s.complaints[0]!.status).toBe("closed");
   });
@@ -321,7 +321,7 @@ describe("supervised quiz", () => {
     const held = play(hamza, finish([1, 2, 3].map((second) => ({ kind: "left", second, weight: 1 }))));
     expect(pointBalance(held.students.hamza.ledger)).toBe(695);
     const id = held.quizChecks[0]!.id;
-    const staff = play(held, { type: "sign-in", id: "staff-township" });
+    const staff = play(held, { type: "sign-in", id: "head-township" });
     expect(pointBalance(play(staff, { type: "check-accept", id, now: NOW }).students.hamza.ledger)).toBe(708);
     expect(triesUsed(play(staff, { type: "check-retake", id }), "hamza", "physics9")).toBe(0);
   });
@@ -443,8 +443,8 @@ describe("logins and verification", () => {
   it("adds a certificate to the CV only after the right school verifies it, and pays once", () => {
     const s = play(initialState(NOW), { type: "sign-in", id: "hamza" }, { type: "claim-add", title: "Football winner", issuer: "Sports Board", now: NOW });
     const verify: Action = { type: "claim-verify", id: s.claims[0]!.id, now: NOW };
-    expect(play(s, verify, { type: "sign-in", id: "staff-samanabad" }, verify).claims[0]!.status).toBe("waiting");
-    const done = play(s, { type: "sign-in", id: "staff-township" }, verify, verify, { type: "award", personId: "hamza", rule: "certificate", note: "football winner", now: NOW });
+    expect(play(s, verify, { type: "sign-in", id: "head-samanabad" }, verify).claims[0]!.status).toBe("waiting");
+    const done = play(s, { type: "sign-in", id: "head-township" }, verify, verify, { type: "award", personId: "hamza", rule: "certificate", note: "football winner", now: NOW });
     expect(pointBalance(done.students.hamza.ledger)).toBe(745);
     expect(done.students.hamza.records[0]!.title).toBe("Football winner");
     expect(verifyRecord(signRecord(done.students.hamza.records[0]!))).toBe(true);
@@ -514,8 +514,8 @@ describe("complaints about one issue", () => {
     const s = initialState(NOW);
     const ids = township(s)[0]!.reports.map((c) => c.id);
     const change: Action = { type: "complaint-urgency", ids, urgency: "low", now: NOW };
-    expect(play(s, { type: "sign-in", id: "staff-samanabad" }, change).complaints).toEqual(s.complaints);
-    const staff = play(s, { type: "sign-in", id: "staff-township" });
+    expect(play(s, { type: "sign-in", id: "head-samanabad" }, change).complaints).toEqual(s.complaints);
+    const staff = play(s, { type: "sign-in", id: "head-township" });
     expect(township(play(staff, change)).find((i) => i.students === 3)).toMatchObject({ urgency: "low", raised: false });
     const done = play(staff, { type: "complaint-answer", ids, text: "New fans fitted", now: NOW });
     expect(done.complaints.filter((c) => ids.includes(c.id)).every((c) => c.status === "answered")).toBe(true);
@@ -590,9 +590,9 @@ describe("who may do what", () => {
   it("lets only the student's own school accept a held quiz", () => {
     let s = play(initialState(NOW), { type: "sign-in", id: "hamza" }, { type: "quiz-finish", subject: "physics9", correct: 4, total: 5, questions: [], events: [], stopped: true, now: NOW });
     const id = s.quizChecks[0]!.id;
-    const other = play(s, { type: "sign-in", id: "staff-samanabad" }, { type: "check-accept", id, now: NOW });
+    const other = play(s, { type: "sign-in", id: "head-samanabad" }, { type: "check-accept", id, now: NOW });
     expect(other.quizChecks[0]!.status).toBe("held");
-    s = play(s, { type: "sign-in", id: "staff-township" }, { type: "check-accept", id, now: NOW });
+    s = play(s, { type: "sign-in", id: "head-township" }, { type: "check-accept", id, now: NOW });
     expect(s.quizChecks[0]!.status).toBe("accepted");
   });
   it("records a withdrawal once", () => {
@@ -793,21 +793,21 @@ describe("voice", () => {
 
 describe("moving between schools", () => {
   it("signs leaving and joining, and shows a child who has not arrived", () => {
-    let s = play(initialState(NOW), { type: "sign-in", id: "staff-township" }, { type: "transfer-out", personId: "hamza", to: "Govt. Graduate College for Women, Samanabad", now: NOW });
+    let s = play(initialState(NOW), { type: "sign-in", id: "head-township" }, { type: "transfer-out", personId: "hamza", to: "Govt. Graduate College for Women, Samanabad", now: NOW });
     const t = s.transfers[0]!;
     expect(transferLines(t).every(checkLine)).toBe(true);
     expect(notJoined(s.transfers)).toHaveLength(1);
     expect(historyOf("hamza", s.transfers).at(-1)!.kind).toBe("transfer-out");
     // Only the school named can sign the student in.
     expect(play(s, { type: "transfer-in", id: t.id, now: NOW }).transfers[0]!.joinedAt).toBeUndefined();
-    s = play(s, { type: "sign-in", id: "staff-samanabad" }, { type: "transfer-in", id: t.id, now: NOW + 1000 });
+    s = play(s, { type: "sign-in", id: "head-samanabad" }, { type: "transfer-in", id: t.id, now: NOW + 1000 });
     expect(notJoined(s.transfers)).toHaveLength(0);
     expect(transferLines(s.transfers[0]!).map((l) => l.kind)).toEqual(["transfer-out", "transfer-in"]);
     expect(transferLines(s.transfers[0]!).every(checkLine)).toBe(true);
   });
 
   it("refuses a second open move, a move to the same school, and a move by another role", () => {
-    const start = play(initialState(NOW), { type: "sign-in", id: "staff-township" });
+    const start = play(initialState(NOW), { type: "sign-in", id: "head-township" });
     const once = play(start, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW });
     expect(play(once, { type: "transfer-out", personId: "tw-03", to: "Govt. Boys High School, Model Town", now: NOW }).transfers).toHaveLength(1);
     expect(play(start, { type: "transfer-out", personId: "tw-03", to: "Govt. Boys High School, Township", now: NOW }).transfers).toHaveLength(0);
@@ -815,7 +815,7 @@ describe("moving between schools", () => {
   });
 
   it("fails the check when a signed move is changed", () => {
-    const s = play(initialState(NOW), { type: "sign-in", id: "staff-township" }, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW });
+    const s = play(initialState(NOW), { type: "sign-in", id: "head-township" }, { type: "transfer-out", personId: "tw-03", to: "Govt. High School No. 1, Kasur", now: NOW });
     expect(transferLines({ ...s.transfers[0]!, to: "Somewhere else" }).every(checkLine)).toBe(false);
   });
 });
@@ -840,5 +840,17 @@ describe("principal", () => {
       const slots = SECTIONS[school].flatMap((s) => s.subjects.map((sub) => `${s.id}:${sub}`));
       expect(slots.filter((k) => !defaultAssignments(school)[k])).toHaveLength(2);
     }
+  });
+});
+
+describe("school roles", () => {
+  it("lets only the principal verify and answer, and only the teacher take the register", async () => {
+    const { initialState: init, reducer: r } = await import("@/lib/reducer");
+    const s0 = init(NOW);
+    const teacher = r(s0, { type: "sign-in", id: "staff-township" });
+    const head = r(s0, { type: "sign-in", id: "head-township" });
+    const reg = { type: "register" as const, entries: { hamza: "absent" as const }, now: NOW };
+    expect(r(teacher, reg).register.hamza).toBe("absent");
+    expect(r(head, reg).register).toEqual(head.register);
   });
 });
