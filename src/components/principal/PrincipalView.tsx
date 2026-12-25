@@ -14,6 +14,7 @@ import { Glass, Stagger } from "../ui/Glass";
 import { Heading } from "../ui/Heading";
 import { Pill } from "../ui/Pill";
 import { Stat } from "../ui/Stat";
+import { DistrictInbox } from "./DistrictInbox";
 import { TransfersCard } from "../staff/TransfersCard";
 import { teacherName, useSections } from "./usePrincipal";
 
@@ -34,6 +35,7 @@ export function PrincipalView() {
   return (
     <>
       <Heading title={school.name}>{school.area}. You are the principal. {formatNumber(school.studentCount)} students on the roll; the sections below are the ones in this demo.</Heading>
+      <DistrictInbox />
       <Stagger className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat value={`${present}%`} label="Present today" note={`${sections.length} sections`} alert={present < 85} />
         <Stat value={`${average}%`} label="School average" note="This session's tests" />
