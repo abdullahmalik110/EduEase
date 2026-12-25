@@ -1,6 +1,6 @@
 export type StudentView = "passport" | "pathways" | "school" | "rewards" | "companion" | "programmes" | "support" | "settings";
 export type StaffView = "settings" | "overview" | "watch" | "classes" | "concerns" | "feedback" | "checks" | "principal" | "teachers";
-export type GovernmentView = "settings" | "district" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
+export type GovernmentView = "settings" | "district" | "risk" | "insights" | "requests" | "rewards-desk" | "schools" | "students" | "jobs-desk" | "complaints" | "funding";
 export type FoundationView = "settings" | "giving" | "impact" | "groups" | "ledger";
 export type EmployerView = "settings" | "hiring" | "applicants" | "posts";
 export type ViewId = StudentView | StaffView | GovernmentView | FoundationView | EmployerView;

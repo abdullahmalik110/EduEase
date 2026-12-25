@@ -31,7 +31,7 @@ export const STAFF_VIEWS: StaffView[] = ["overview", "watch", "checks", "classes
 /** A principal sees the whole school and its teachers, and answers complaints and reviews. */
 export const PRINCIPAL_VIEWS: StaffView[] = ["principal", "teachers", "concerns", "feedback", "settings"];
 export const isPrincipal = (id: AccountId) => id.startsWith("head-");
-export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding", "settings"];
+export const GOVERNMENT_VIEWS: GovernmentView[] = ["district", "risk", "insights", "complaints", "students", "requests", "rewards-desk", "schools", "jobs-desk", "funding", "settings"];
 export const FOUNDATION_VIEWS: FoundationView[] = ["giving", "impact", "groups", "ledger", "settings"];
 export const EMPLOYER_VIEWS: EmployerView[] = ["hiring", "applicants", "posts", "settings"];
 
