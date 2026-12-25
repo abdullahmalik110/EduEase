@@ -9,7 +9,7 @@ export const URDU_SCREENS: Record<string, string> = {
   "Listening. Speak now, then check the words before you send.": "سن رہا ہوں۔ اب بولیں، پھر بھیجنے سے پہلے الفاظ دیکھ لیں۔",
   "You can also speak. Your browser turns speech into text, and some browsers use their maker's online service for it.": "آپ بول بھی سکتے ہیں۔ آپ کا براؤزر آواز کو الفاظ میں بدلتا ہے، اور کچھ براؤزر اس کے لیے اپنی آن لائن سروس استعمال کرتے ہیں۔",
   Listen: "سنیں",
-  "This device has no Urdu voice, or this answer has no Urdu yet, so it is read in English.": "اس آلے پر اردو آواز نہیں، یا اس جواب کا اردو ابھی نہیں، اس لیے انگریزی میں سنایا جا رہا ہے۔",
+  "This device has no Urdu voice, so the answer is read in English.": "اس آلے پر اردو آواز نہیں، اس لیے جواب انگریزی میں سنایا جا رہا ہے۔",
   "Texts sent about you": "آپ کے بارے میں بھیجے گئے پیغامات",
   "Every message EduEase or your school sent to your guardian or to you. Simulated in this demo.": "ہر پیغام جو EduEase یا آپ کے اسکول نے آپ کے سرپرست یا آپ کو بھیجا۔ اس ڈیمو میں فرضی۔",
   "None yet.": "ابھی کوئی نہیں۔",

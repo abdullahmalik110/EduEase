@@ -113,6 +113,32 @@ describe("agent pipeline", () => {
     expect(run.safety).toBe(true);
     expect(run.reply).toContain("1121");
   });
+  it("says hello and steers back to studies", () => {
+    const run = buildAskRun({ text: "Assalam o alaikum" }, ctx(initialState(NOW)));
+    expect(run.reply).toContain("studies");
+    expect(run.replyUr).toContain("پڑھائی");
+  });
+  it("keeps to education when the model reads another topic", () => {
+    const reading: ModelReading = { reasons: [], wants: [], safety: false, language: "English", summary: "Asks about cricket", sensitive: [], topic: "other" };
+    const run = buildAskRun({ text: "Who won the cricket match?", reading }, ctx(initialState(NOW)));
+    expect(run.reply).toContain("only help with studies");
+    expect(run.newCase).toBeUndefined();
+  });
+  it("still puts danger first, whatever the topic", () => {
+    const reading: ModelReading = { reasons: [], wants: [], safety: true, language: "English", summary: "", sensitive: [], topic: "other" };
+    expect(buildAskRun({ text: "someone is hurting me", reading }, ctx(initialState(NOW))).safety).toBe(true);
+  });
+  it("answers in Urdu when the student writes in Urdu script", () => {
+    const run = buildAskRun({ text: "مجھے وظیفہ چاہیے" }, ctx(initialState(NOW)));
+    expect(run.wroteUrdu).toBe(true);
+    expect(run.replyUr).toMatch(/[\u0600-\u06FF]/);
+    expect(buildAskRun({ text: "find scholarships" }, ctx(initialState(NOW))).wroteUrdu).toBe(false);
+  });
+  it("gives every answer an Urdu version", () => {
+    for (const text of ["I lost my father", "My uncle beats me", "find scholarships", "I want a job", "which subjects for doctor", "quiz me", "hello", "xyz"]) {
+      expect(buildAskRun({ text }, ctx(initialState(NOW))).replyUr).toMatch(/[\u0600-\u06FF]/);
+    }
+  });
   it("asks for more when the request is unclear", () => {
     const run = buildAskRun({ text: "hello" }, ctx(initialState(NOW)));
     expect([run.matches.length, run.newCase]).toEqual([0, undefined]);
@@ -463,7 +489,7 @@ describe("language model reading", () => {
   const urdu = "میں نویں جماعت میں ہوں، میرے والد فوت ہو گئے، فیس کی مدد چاہیے";
   const reading: ModelReading = {
     reasons: ["guardian-loss"], wants: ["support"], statedClass: 9, safety: false,
-    language: "Urdu", summary: "A class 9 student with a private family hardship needs fee support.", sensitive: ["میرے والد فوت ہو گئے"],
+    language: "Urdu", summary: "A class 9 student with a private family hardship needs fee support.", sensitive: ["میرے والد فوت ہو گئے"], topic: "education",
   };
   it("finds and seals a reason that only the model understood", () => {
     expect(triage(urdu).reasons).toEqual([]);
@@ -484,7 +510,7 @@ describe("language model reading", () => {
   });
   it("keeps only known values from the model", () => {
     const clean = cleanReading({ reasons: ["guardian-loss", "pay me"], wants: ["job", "hack"], statedClass: 99, safety: "yes", language: "Roman Urdu", summary: "ok", sensitive: ["ab", "abbu guzar gaye"] });
-    expect(clean).toEqual({ reasons: ["guardian-loss"], wants: ["job"], statedClass: undefined, safety: false, language: "Roman Urdu", summary: "ok", sensitive: ["abbu guzar gaye"] });
+    expect(clean).toEqual({ reasons: ["guardian-loss"], wants: ["job"], statedClass: undefined, safety: false, language: "Roman Urdu", summary: "ok", sensitive: ["abbu guzar gaye"], topic: "education" });
     expect(cleanReading("nonsense")).toBeUndefined();
   });
   it("hides the student's name before anything is sent", () => {

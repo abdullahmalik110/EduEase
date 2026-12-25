@@ -1,4 +1,5 @@
 import { REASONS, programmeById } from "@/data/mockData";
+import { URDU } from "@/data/urdu";
 import { shortCode, signRecord, verifyRecord } from "./crypto";
 import { factsFor, matchAll, matchProgramme } from "./eligibility";
 import { HOUR, ageAt, maskName } from "./format";
@@ -35,6 +36,13 @@ const WANTS: [Triage["wants"][number], RegExp][] = [
   ["complaint", /\b(?:complain(?:t|ts|ing)?|shikayat|report (?:my|a|the) (?:school|teacher)|review my school)\b/i],
   ["quiz", /\b(?:quiz|practice|test me|revise|revision)\b/i],
 ];
+
+const GREETING = /^\s*(?:hi+|hello|hey|salaam?|salam|assalam[\w\s]*|aoa|good (?:morning|evening|afternoon)|how are you|kaise ho|kese ho|kya hal hai|السلام[\s\S]*|سلام|ہیلو|آپ کیسے ہیں|کیسے ہو)[\s!.?,]*$/i;
+/** True for a message that is only a greeting, so the answer can say hello and point back to school matters. */
+export const isGreeting = (text: string) => text.trim().length <= 60 && GREETING.test(text.trim());
+/** Urdu script in the message means the answer comes back in Urdu. */
+export const writesUrdu = (text: string) => /[\u0600-\u06FF]/.test(text);
+const ur = (text: string) => URDU[text] ?? text;
 
 export function triage(text: string): Triage {
   const reasons = new Set<HardshipReason>();
@@ -232,33 +240,66 @@ export function buildAskRun(input: AskInput, ctx: AgentContext): AgentRun {
           },
   ];
 
+  // Every answer has an English and an Urdu version. The screen shows the one that fits the app language and the message.
   let reply: string;
+  let replyUr: string;
   let suggestView: AgentRun["suggestView"];
+  const nothingAsked = !reasons.length && !found.wants.length;
   if (found.safety) {
     reply = "Your safety comes first. If you are in danger, call Rescue 1122 now. For child protection in Punjab, call 1121. An adult you trust can call for you.";
+    replyUr = "آپ کی حفاظت سب سے پہلے ہے۔ اگر آپ خطرے میں ہیں تو ابھی ریسکیو 1122 پر کال کریں۔ پنجاب میں بچوں کے تحفظ کے لیے 1121 پر کال کریں۔ کوئی بھروسے والا بڑا آپ کی طرف سے بھی کال کر سکتا ہے۔";
   } else if (newCase) {
-    reply = `I'm sorry you're dealing with this. Your request for the ${newCase.programmeTitle} is with a human reviewer, who should answer within ${urgent ? 24 : 72} hours. Your reason stays private.`;
+    const hours = urgent ? 24 : 72;
+    reply = `I'm sorry you're dealing with this. Your request for the ${newCase.programmeTitle} is with a human reviewer, who should answer within ${hours} hours. Your reason stays private.`;
+    replyUr = `مجھے افسوس ہے کہ آپ اس مشکل میں ہیں۔ ${ur(newCase.programmeTitle)} کے لیے آپ کی درخواست ایک انسانی جائزہ کار کے پاس ہے، جو ${hours} گھنٹوں میں جواب دے گا۔ آپ کی وجہ نجی رہے گی۔`;
   } else if (existing) {
     reply = `Your request ${existing.ticket} is already open, so I linked this message to it. You don't need to apply again.`;
+    replyUr = `آپ کی درخواست ${existing.ticket} پہلے سے کھلی ہے، اس لیے یہ پیغام اسی سے جوڑ دیا گیا ہے۔ دوبارہ درخواست دینے کی ضرورت نہیں۔`;
   } else if (reasons.length) {
     reply = "Your record doesn't fit an aid programme, but a person can still look. Please send the form in Support.";
+    replyUr = "آپ کا ریکارڈ کسی امدادی پروگرام پر پورا نہیں اترتا، لیکن ایک شخص پھر بھی دیکھ سکتا ہے۔ براہِ کرم سپورٹ میں فارم بھیجیں۔";
     suggestView = "support";
+  } else if (nothingAsked && (input.reading?.topic === "greeting" || (!input.reading && isGreeting(input.text)))) {
+    reply = "Hello! I'm here to help with your studies, scholarships, admissions and career. What would you like help with today?";
+    replyUr = "السلام علیکم! میں آپ کی پڑھائی، وظائف، داخلوں اور کیریئر میں مدد کے لیے حاضر ہوں۔ آج آپ کو کس چیز میں مدد چاہیے؟";
+  } else if (nothingAsked && input.reading?.topic === "other") {
+    reply = "I can only help with studies, scholarships, admissions, careers and using EduEase. Ask me about one of those.";
+    replyUr = "میں صرف پڑھائی، وظائف، داخلوں، کیریئر اور EduEase کے استعمال میں مدد کر سکتا ہوں۔ ان میں سے کسی کے بارے میں پوچھیں۔";
   } else if (lookingUp && matches.length) {
-    reply = `You qualify for ${matches.length} ${matches.length === 1 ? "programme" : "programmes"} right now. Tap apply and I'll fill the form from your Verified CV.`;
+    const n = matches.length;
+    reply = `You qualify for ${n} ${n === 1 ? "programme" : "programmes"} right now. Tap apply and I'll fill the form from your Verified CV.`;
+    replyUr = `آپ ابھی ${n} ${n === 1 ? "پروگرام" : "پروگراموں"} کے اہل ہیں۔ اپلائی دبائیں، فارم آپ کے تصدیق شدہ سی وی سے خود بھر جائے گا۔`;
   } else if (lookingUp) {
-    reply = found.wants.includes("job") && !adult
-      ? "Verified jobs open at 18. If your family needs income now, tell me what happened and I can ask for a household stipend."
-      : applied.size ? "You have applied for everything you qualify for today. New matches will pop up as your strengths grow." : "Nothing fits today. The closest options are below, with what each one still needs.";
+    if (found.wants.includes("job") && !adult) {
+      reply = "Verified jobs open at 18. If your family needs income now, tell me what happened and I can ask for a household stipend.";
+      replyUr = "تصدیق شدہ نوکریاں 18 سال کی عمر میں کھلتی ہیں۔ اگر آپ کے گھر کو ابھی آمدنی چاہیے تو بتائیں کیا ہوا، گھریلو وظیفے کی درخواست بھیجی جا سکتی ہے۔";
+    } else if (applied.size) {
+      reply = "You have applied for everything you qualify for today. New matches will pop up as your strengths grow.";
+      replyUr = "آپ آج ہر اُس پروگرام کے لیے درخواست دے چکے ہیں جس کے آپ اہل ہیں۔ آپ کی خوبیاں بڑھنے پر نئے مواقع خود سامنے آئیں گے۔";
+    } else {
+      reply = "Nothing fits today. The closest options are below, with what each one still needs.";
+      replyUr = "آج کوئی پروگرام پورا نہیں اترتا۔ قریب ترین مواقع نیچے ہیں، ساتھ لکھا ہے کہ ہر ایک کے لیے ابھی کیا چاہیے۔";
+    }
   } else if (found.wants.length) {
     suggestView = found.wants.includes("complaint") ? "school" : "pathways";
-    reply = found.wants.includes("complaint") ? "You can send a complaint in School. It is tracked until you say it is solved, and safety problems go past the school to the district officer." : found.wants.includes("quiz") ? "The quizzes are in Pathways. Each right answer adds Merit Points." : "The career map in Pathways shows each step, the subjects you need and other routes.";
+    if (found.wants.includes("complaint")) {
+      reply = "You can send a complaint in School. It is tracked until you say it is solved, and safety problems go past the school to the district officer.";
+      replyUr = "آپ اسکول والے حصے میں شکایت بھیج سکتے ہیں۔ جب تک آپ نہ کہیں کہ مسئلہ حل ہو گیا، اس پر نظر رکھی جاتی ہے، اور حفاظت کے مسائل اسکول سے آگے ضلعی افسر تک جاتے ہیں۔";
+    } else if (found.wants.includes("quiz")) {
+      reply = "The quizzes are in Pathways. Each right answer adds Merit Points.";
+      replyUr = "کوئز پاتھ ویز میں ہیں۔ ہر درست جواب پر میرٹ پوائنٹس ملتے ہیں۔";
+    } else {
+      reply = "The career map in Pathways shows each step, the subjects you need and other routes.";
+      replyUr = "پاتھ ویز میں کیریئر کا نقشہ ہر قدم، ضروری مضامین اور دوسرے راستے دکھاتا ہے۔";
+    }
   } else {
     reply = "I'm not sure what you need yet. Tell me your class and what is hard right now, or ask me to find scholarships.";
+    replyUr = "مجھے ابھی واضح نہیں کہ آپ کو کیا چاہیے۔ اپنی کلاس اور اس وقت کی مشکل بتائیں، یا مجھ سے وظائف ڈھونڈنے کو کہیں۔";
   }
 
   return {
     id, mode: "ask", request, studentId: student.id, stages, cursor: 0, committed: false, newCase,
-    existingCaseId: existing?.id, reply, safety: found.safety, suggestView,
+    existingCaseId: existing?.id, reply, replyUr, wroteUrdu: writesUrdu(input.text), safety: found.safety, suggestView,
     matches: lookingUp ? matches.map((m) => m.programme.id) : [],
     nearMisses: lookingUp ? near.map((m) => m.programme.id) : [],
   };
@@ -276,6 +317,7 @@ export function buildApplyRun(programmeId: string, ctx: AgentContext): AgentRun 
     id: `run-${now}`, mode: "apply", request: `Apply for ${programme.title}`, studentId: student.id,
     cursor: 0, committed: false, newCase, matches: [], nearMisses: [], safety: false,
     reply: `Your application for the ${programme.title} is with a human reviewer. You didn't have to fill in a single field.`,
+    replyUr: `${ur(programme.title)} کے لیے آپ کی درخواست ایک انسانی جائزہ کار کے پاس ہے۔ آپ کو ایک بھی خانہ نہیں بھرنا پڑا۔`,
     stages: [
       {
         id: "triage", name: "Triage agent", outcome: "Routine request",

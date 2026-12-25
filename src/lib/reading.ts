@@ -15,7 +15,12 @@ export interface ModelReading {
   summary: string;
   /** Exact phrases from the message that reveal a private hardship, so they can be hidden too. */
   sensitive: string[];
+  /** Whether the message is about studies and EduEase, only a greeting, or something else. */
+  topic: Topic;
 }
+
+export type Topic = "education" | "greeting" | "other";
+export const TOPICS: Topic[] = ["education", "greeting", "other"];
 
 export const HARDSHIP_REASONS: HardshipReason[] = ["guardian-loss", "child-labour", "income-shock", "illness"];
 export const WANT_KINDS: Triage["wants"] = ["support", "scholarships", "job", "career", "quiz", "complaint"];
@@ -38,6 +43,7 @@ export function cleanReading(raw: unknown): ModelReading | undefined {
     language: typeof r.language === "string" ? r.language.slice(0, 30) : "Unknown",
     summary: typeof r.summary === "string" ? r.summary.slice(0, 240) : "",
     sensitive: list(r.sensitive).map((s) => s.trim()).filter((s) => s.length >= 3 && s.length <= 120).slice(0, 8),
+    topic: (TOPICS as unknown[]).includes(r.topic) ? (r.topic as Topic) : "education",
   };
 }
 

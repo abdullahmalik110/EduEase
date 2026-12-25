@@ -405,6 +405,10 @@ export interface AgentRun {
   matches: string[];
   nearMisses: string[];
   reply: string;
+  /** The same answer in Urdu, shown when the app is in Urdu or the student wrote in Urdu script. */
+  replyUr?: string;
+  /** True when the student wrote in Urdu script, so the answer comes back in Urdu whatever the app language. */
+  wroteUrdu?: boolean;
   safety: boolean;
   suggestView?: StudentView;
 }

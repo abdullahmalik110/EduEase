@@ -106,8 +106,7 @@ function Outcome({ run }: { run: AgentRun }) {
   const filed = run.newCase ?? run.existingCaseId;
   return (
     <motion.section initial={{ opacity: 0, y: 26, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SETTLE} className="glass-inset rounded-[28px] bg-white/85! p-5" role="status">
-      <p className="text-lg leading-snug font-bold">{run.reply}</p>
-      <Listen text={run.reply} />
+      <Answer run={run} />
       {run.safety && (
         <div className="mt-4 grid grid-cols-2 gap-3">
           {[["1122", "Rescue"], ["1121", "Child protection"]].map(([n, label]) => <a key={n} href={`tel:${n}`} className="flex min-h-14 items-center gap-3 rounded-3xl bg-rose-tint px-4 font-bold text-rose-ink"><Phone size={18} aria-hidden /><span>{n}<span className="block text-xs font-semibold">{label}</span></span></a>)}
@@ -137,19 +136,30 @@ function Outcome({ run }: { run: AgentRun }) {
   );
 }
 
-/** Reads the answer aloud, in Urdu where the device has an Urdu voice and the answer has an Urdu version. */
-function Listen({ text }: { text: string }) {
+/** The answer in Urdu when the app is in Urdu or the student wrote in Urdu script, otherwise in English. */
+function Answer({ run }: { run: AgentRun }) {
   const lang = useLang();
+  const urdu = !!run.replyUr && (lang === "ur" || !!run.wroteUrdu);
+  const text = urdu ? run.replyUr! : run.reply;
+  return (
+    <>
+      <p lang={urdu ? "ur" : "en"} dir={urdu ? "rtl" : undefined} className="text-lg leading-snug font-bold">{text}</p>
+      <Listen text={text} urdu={urdu} english={run.reply} />
+    </>
+  );
+}
+
+/** Reads the answer aloud. Urdu answers use an Urdu voice; a device without one reads the English version and says so. */
+function Listen({ text, urdu, english }: { text: string; urdu: boolean; english: string }) {
   const t = useT();
   const [can, setCan] = useState(false);
   const [note, setNote] = useState("");
   useEffect(() => { setCan(canSpeak()); return stopSpeaking; }, []);
   if (!can) return null;
   function play() {
-    const urdu = t(text);
-    if (lang === "ur" && urdu !== text && speak(urdu, "ur")) { setNote(""); return; }
-    speak(text, "en");
-    setNote(lang === "ur" ? t("This device has no Urdu voice, or this answer has no Urdu yet, so it is read in English.") : "");
+    if (urdu && speak(text, "ur")) { setNote(""); return; }
+    speak(urdu ? english : text, "en");
+    setNote(urdu ? t("This device has no Urdu voice, so the answer is read in English.") : "");
   }
   return (
     <>
