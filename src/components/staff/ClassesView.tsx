@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BookCheck, CalendarCheck, Gift, Megaphone, NotebookPen, PencilRuler } from "lucide-react";
+import { BookCheck, CalendarCheck, Gift, Megaphone, NotebookPen, PencilRuler, PlaySquare } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { averageMark, schoolOf } from "@/lib/reducer";
 import { useApp } from "@/lib/store";
@@ -12,8 +12,9 @@ import { SETTLE } from "../ui/motion";
 import { Segmented } from "../ui/Segmented";
 import { RewardsPanel } from "./RewardsPanel";
 import { UnitsForm } from "./UnitsForm";
+import { LecturesForm } from "./LecturesForm";
 
-type Tab = "marks" | "register" | "units" | "homework" | "notice" | "rewards";
+type Tab = "marks" | "register" | "units" | "homework" | "lectures" | "notice" | "rewards";
 
 export function ClassesView() {
   const { state } = useApp();
@@ -26,10 +27,10 @@ export function ClassesView() {
       <div className="mt-5"><Segmented id="class-tab" label="Class tools" value={tab} onChange={setTab} options={[
         { value: "marks", label: "Marks", icon: <PencilRuler size={16} /> }, { value: "register", label: "Register", icon: <CalendarCheck size={16} /> },
         { value: "units", label: "Units", icon: <BookCheck size={16} /> },
-        { value: "homework", label: "Homework", icon: <NotebookPen size={16} /> }, { value: "notice", label: "Notices", icon: <Megaphone size={16} /> }, { value: "rewards", label: "Rewards", icon: <Gift size={16} /> }]} /></div>
+        { value: "homework", label: "Homework", icon: <NotebookPen size={16} /> }, { value: "lectures", label: "Lectures", icon: <PlaySquare size={16} /> }, { value: "notice", label: "Notices", icon: <Megaphone size={16} /> }, { value: "rewards", label: "Rewards", icon: <Gift size={16} /> }]} /></div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0, transition: SETTLE }} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="mt-6 max-w-3xl">
-          <Stagger>{tab === "marks" ? <MarksForm /> : tab === "register" ? <Register /> : tab === "units" ? <UnitsForm /> : tab === "rewards" ? <RewardsPanel /> : tab === "homework" ? <HomeworkForm /> : <NoticeForm />}</Stagger>
+          <Stagger>{tab === "marks" ? <MarksForm /> : tab === "register" ? <Register /> : tab === "units" ? <UnitsForm /> : tab === "rewards" ? <RewardsPanel /> : tab === "homework" ? <HomeworkForm /> : tab === "lectures" ? <LecturesForm /> : <NoticeForm />}</Stagger>
         </motion.div>
       </AnimatePresence>
     </>

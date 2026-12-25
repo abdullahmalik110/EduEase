@@ -854,3 +854,12 @@ describe("school roles", () => {
     expect(r(head, reg).register).toEqual(head.register);
   });
 });
+
+describe("lectures", () => {
+  it("turns only a YouTube link into a video", async () => {
+    const { youTubeId } = await import("@/lib/lectures");
+    expect(youTubeId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+    expect(youTubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")).toBe("dQw4w9WgXcQ");
+    expect(youTubeId("https://evil.example/watch?v=dQw4w9WgXcQ")).toBeUndefined();
+  });
+});
