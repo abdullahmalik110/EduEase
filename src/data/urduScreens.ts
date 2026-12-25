@@ -447,4 +447,17 @@ export const URDU_SCREENS: Record<string, string> = {
   // Ask AI and programmes, on two tabs
   "You qualify for {n} programmes. See them": "آپ {n} پروگراموں کے اہل ہیں۔ دیکھیں",
   "Scholarships, fee help and jobs matched to your signed records.": "وظائف، فیس میں مدد اور نوکریاں، آپ کے دستخط شدہ ریکارڈ کے مطابق۔",
+  // Rewards road
+  "Your rewards road": "آپ کے انعامات کا راستہ",
+  "{n} more points to the {reward}": "{reward} تک مزید {n} پوائنٹس",
+  "Your points reach every reward": "آپ کے پوائنٹس ہر انعام تک پہنچتے ہیں",
+  "{n} of {all} within reach": "{all} میں سے {n} آپ کی پہنچ میں",
+  "Points towards the next reward": "اگلے انعام کی طرف پوائنٹس",
+  You: "آپ",
+  pts: "پوائنٹس",
+  "Small reward": "چھوٹا انعام",
+  "Fee paid for you": "آپ کی فیس ادا",
+  "Big reward": "بڑا انعام",
+  "Next: {n} points to go": "اگلا: {n} پوائنٹس باقی",
+  "{n} points to go": "{n} پوائنٹس باقی",
 };

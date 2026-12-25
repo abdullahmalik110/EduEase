@@ -19,6 +19,7 @@ import { Segmented } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
 import { PointsTable } from "./PointsTable";
 import { RewardCard } from "./RewardCard";
+import { RewardRoad } from "./RewardRoad";
 import { ORDER_STATUS } from "./status";
 
 const TIERS = [
@@ -53,6 +54,7 @@ function Shop({ onDone }: { onDone: () => void }) {
   const [picked, setPicked] = useState<Reward>();
   return (
     <>
+      <RewardRoad onPick={setPicked} />
       {TIERS.map((t) => (
         <section key={t.id} className="mb-10 last:mb-0">
           <h2 className="text-2xl font-extrabold">{t.title}</h2>
