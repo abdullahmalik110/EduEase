@@ -444,4 +444,7 @@ export const URDU_SCREENS: Record<string, string> = {
   "Support need": "مدد کی ضرورت",
   "Shared privately": "نجی طور پر بتایا گیا",
   "Not shared": "نہیں بتایا",
+  // Ask AI and programmes, on two tabs
+  "You qualify for {n} programmes. See them": "آپ {n} پروگراموں کے اہل ہیں۔ دیکھیں",
+  "Scholarships, fee help and jobs matched to your signed records.": "وظائف، فیس میں مدد اور نوکریاں، آپ کے دستخط شدہ ریکارڈ کے مطابق۔",
 };
