@@ -13,6 +13,7 @@ import { Heading } from "../ui/Heading";
 import { SETTLE } from "../ui/motion";
 import { Pill } from "../ui/Pill";
 import { useSections } from "./usePrincipal";
+import { TeacherReport } from "./TeacherReport";
 
 /** The principal gives each subject of each section to a teacher, and sees how busy every teacher is. */
 export function TeachersView() {
@@ -76,6 +77,7 @@ export function TeachersView() {
           </ul>
         </Glass>
       </Stagger>
+      <TeacherReport load={load} />
     </>
   );
 }
