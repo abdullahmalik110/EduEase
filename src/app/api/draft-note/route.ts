@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     subject ? `The subject: ${subject}.` : "",
   ].join("\n");
 
-  const result = await askGemini({ system: SYSTEM, user: asked, schema: SCHEMA, maxTokens: 800 });
+  const result = await askGemini({ system: SYSTEM, user: asked, schema: SCHEMA, maxTokens: 3000 });
   if (!result.ok) return none(result.status);
   const text = String((result.json as { text?: unknown } | null)?.text ?? "").trim();
   // A draft without the name gap, or too long for a text, is thrown away and the fixed draft stays.

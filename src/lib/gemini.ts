@@ -12,7 +12,7 @@ export type GeminiResult = { ok: true; json: unknown } | { ok: false; status: nu
 
 interface Ask { system: string; user: string; schema: object; maxTokens: number; timeoutMs?: number }
 
-export async function askGemini({ system, user, schema, maxTokens, timeoutMs = 25_000 }: Ask): Promise<GeminiResult> {
+export async function askGemini({ system, user, schema, maxTokens, timeoutMs = 18_000 }: Ask): Promise<GeminiResult> {
   const key = geminiKey();
   if (!key) return { ok: false, status: 503, why: "GEMINI_API_KEY is not set" };
   let response: Response;
@@ -24,7 +24,11 @@ export async function askGemini({ system, user, schema, maxTokens, timeoutMs = 2
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, maxOutputTokens: maxTokens, temperature: 0.2 },
+        generationConfig: {
+          responseMimeType: "application/json", responseJsonSchema: schema, maxOutputTokens: maxTokens, temperature: 0.2,
+          // A short labelling job. Gemini 3 thinks at "medium" by default, which made answers too slow; "low" is the lowest every current Flash model takes.
+          thinkingConfig: { thinkingLevel: "low" },
+        },
       }),
     });
   } catch (error) {

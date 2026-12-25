@@ -228,7 +228,7 @@ and the model can never remove what the rules found. Everything after that, elig
   The server hides ID and phone numbers again. Phrases the model marks as private are hidden in everything EduEase keeps.
 - **What the model can't do:** decide on money, apply for anything, or see records. It only labels the message.
 - **Limits:** each address may ask 30 times in 10 minutes, so nobody who finds the route can spend the account's credit.
-- **When it fails:** no credentials, a slow answer (12 seconds), a refusal or an answer that misses the schema all fall back to the fixed rules,
+- **When it fails:** no credentials, a slow answer (20 seconds), a refusal or an answer that misses the schema all fall back to the fixed rules,
   and the trace says so. The one-file demo never calls it.
 - **Data:** masked messages go to Google's Gemini API under Google's terms for that API. On the free tier Google may use them to improve its products, so use a paid key for real students.
 

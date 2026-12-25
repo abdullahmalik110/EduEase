@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   }
 
   // Google's Gemini reads the message. Without GEMINI_API_KEY the browser keeps to the fixed rules.
-  const result = await askGemini({ system: SYSTEM, user: text, schema: SCHEMA, maxTokens: 1500 });
+  const result = await askGemini({ system: SYSTEM, user: text, schema: SCHEMA, maxTokens: 4000 });
   if (!result.ok) {
     // The reason goes to the host's logs, never the message itself, so a deployer can see why the model didn't answer.
     console.error("Language model did not answer:", result.why);

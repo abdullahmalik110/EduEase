@@ -27,7 +27,7 @@ export const WANT_KINDS: Triage["wants"] = ["support", "scholarships", "job", "c
 
 /** The downloadable one-file demo has no server, so it keeps to the fixed rules. */
 const ONE_FILE = process.env.NEXT_PUBLIC_ONE_FILE === "1";
-const WAIT_MS = 12_000;
+const WAIT_MS = 20_000;
 
 /** Keeps only the fields and values the app knows, whatever comes back. */
 export function cleanReading(raw: unknown): ModelReading | undefined {
